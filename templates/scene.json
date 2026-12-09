@@ -1,0 +1,17 @@
+{
+  "title": "Untitled",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "fov": 40,
+  "depthNear": 4,
+  "depthFar": 20,
+  "shutter": 1,
+  "shutterAngle": 0.5,
+  "background": "#000000",
+  "grade": { "exposure": 1, "contrast": 1.04, "saturation": 1.0, "vignette": 0.25, "grain": 0.03, "temperature": 0 },
+  "fx": { "haze": { "color": "#a9b8cc", "amount": 0.0 }, "dof": 0 },
+  "fonts": [],
+  "audio": { "music": null, "musicGain": 0, "voice": null, "cues": [], "lufs": -14 },
+  "shots": []
+}

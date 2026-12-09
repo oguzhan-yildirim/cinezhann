@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 120" font-family="sans-serif" font-size="14">
+  <rect width="960" height="120" fill="#111"/>
+  <g fill="#1f2937" stroke="#4b5563">
+    <rect x="10" y="35" width="130" height="50" rx="8"/><rect x="170" y="35" width="150" height="50" rx="8"/>
+    <rect x="350" y="35" width="150" height="50" rx="8"/><rect x="530" y="35" width="160" height="50" rx="8"/>
+    <rect x="720" y="35" width="110" height="50" rx="8"/><rect x="860" y="35" width="90" height="50" rx="8"/>
+  </g>
+  <g fill="#e5e7eb" text-anchor="middle">
+    <text x="75" y="65">görsel</text><text x="245" y="58">Nano Banana 3</text><text x="245" y="76" font-size="12" fill="#9ca3af">katmanlar + yazı</text>
+    <text x="425" y="58">scene.json</text><text x="425" y="76" font-size="12" fill="#9ca3af">derinlik, hareket</text>
+    <text x="610" y="58">three.js 2.5D</text><text x="610" y="76" font-size="12" fill="#9ca3af">headless Chrome</text>
+    <text x="775" y="65">ffmpeg</text><text x="905" y="65">MP4</text>
+  </g>
+  <g stroke="#9ca3af" stroke-width="2" marker-end="url(#a)">
+    <line x1="140" y1="60" x2="166" y2="60"/><line x1="320" y1="60" x2="346" y2="60"/><line x1="500" y1="60" x2="526" y2="60"/>
+    <line x1="690" y1="60" x2="716" y2="60"/><line x1="830" y1="60" x2="856" y2="60"/>
+  </g>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9ca3af"/></marker></defs>
+</svg>
