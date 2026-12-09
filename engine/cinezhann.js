@@ -9,147 +9,51 @@
 // URL params: scene=../scene.json  w,h (output size)  scale=0.5 (draft)  shutter=4 (motion-blur samples)
 //             shots=s1,s3 (render only these)  capture=1 (no preview UI)  format=jpeg|png  quality=0.92
 import * as THREE from './vendor/three.module.js';
+import { clamp, lerp, prog, cameraAt, layerAt, poseCamera, coverNeed, reliefDepth, depthGrid, sampleGrid } from './motion.js';
 
 const Q = new URLSearchParams(location.search);
 const SCENE_URL = new URL(Q.get('scene') || '../scene.json', location.href);
 
-// ------------------------------------------------------------------ math helpers (all pure)
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const lerp = (a, b, t) => a + (b - a) * t;
-const TAU = Math.PI * 2;
-export const EASE = {
-  linear: (t) => t,
-  inSine: (t) => 1 - Math.cos((t * Math.PI) / 2),
-  outSine: (t) => Math.sin((t * Math.PI) / 2),
-  inOutSine: (t) => -(Math.cos(Math.PI * t) - 1) / 2,
-  inQuad: (t) => t * t,
-  outQuad: (t) => 1 - (1 - t) * (1 - t),
-  inOutQuad: (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2),
-  inCubic: (t) => t ** 3,
-  outCubic: (t) => 1 - (1 - t) ** 3,
-  inOutCubic: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2),
-  outExpo: (t) => (t >= 1 ? 1 : 1 - 2 ** (-10 * t)),
-  inOutExpo: (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? 2 ** (20 * t - 10) / 2 : (2 - 2 ** (-20 * t + 10)) / 2),
-  outBack: (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2; },
-  outElastic: (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 2 ** (-10 * t) * Math.sin((t * 10 - 0.75) * (TAU / 3)) + 1),
-};
-const ease = (name) => EASE[name] || EASE.inOutSine;
-// windowed progress: 0 before `at`, 1 after `at+dur`, eased in between
-const prog = (t, at = 0, dur = 1, e = 'inOutCubic') => ease(e)(clamp((t - at) / Math.max(1e-6, dur)));
-
-function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123; return s - Math.floor(s); }
-// smooth 1D value noise, deterministic, in [-1, 1]
-export function noise1(x, seed = 0) {
-  const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
-  return lerp(hash(i + seed * 57.3), hash(i + 1 + seed * 57.3), u) * 2 - 1;
-}
-
-// ------------------------------------------------------------------ camera
-// The camera starts at the origin looking down -z. `amount` scales every preset (1 = the default strength).
-// Returns { x, y, z, yaw, pitch, roll, fov } for a shot-local time t in [0, dur].
-export function cameraAt(cam = {}, t, dur, baseFov) {
-  const a = cam.amount ?? 1;
-  const p = ease(cam.ease || 'inOutSine')(clamp(t / dur));
-  const c = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: baseFov };
-  switch (cam.move || 'static') {
-    case 'push-in': c.z = -1.4 * a * p; break;
-    case 'pull-out': c.z = -1.4 * a * (1 - p); break;
-    case 'pan-left': c.x = lerp(0.7, -0.7, p) * a; break;
-    case 'pan-right': c.x = lerp(-0.7, 0.7, p) * a; break;
-    case 'tilt-up': c.y = lerp(-0.45, 0.45, p) * a; break;
-    case 'tilt-down': c.y = lerp(0.45, -0.45, p) * a; break;
-    case 'crane-up': c.y = lerp(-0.5, 0.5, p) * a; c.z = -0.6 * a * p; break;
-    case 'orbit-left': case 'orbit-right': {
-      const s = cam.move === 'orbit-left' ? -1 : 1, f = cam.focus ?? 8;      // focus: distance kept in place
-      const ang = lerp(-0.07, 0.07, p) * a * s;
-      c.x = Math.sin(ang) * f; c.z = f - Math.cos(ang) * f; c.yaw = -ang; break;
-    }
-    case 'drift':
-      c.x = 0.25 * a * Math.sin(TAU * t / (cam.period ?? 14));
-      c.y = 0.12 * a * Math.sin(TAU * t / ((cam.period ?? 14) * 1.37) + 1.1);
-      c.z = -0.5 * a * p; break;
-    case 'dolly-zoom': {                                                     // vertigo: subject plane holds its size
-      const f = cam.focus ?? 6;
-      c.z = -1.6 * a * p;
-      const d0 = f, d1 = f + c.z;
-      c.fov = 2 * Math.atan(Math.tan((baseFov * Math.PI) / 360) * (d0 / d1)) * 180 / Math.PI; break;
-    }
-    case 'keys': Object.assign(c, keyframes(cam.keys || [], t, c)); break;
-    default: break;                                                         // static
-  }
-  if (cam.shake) {                                                           // handheld: smooth noise, seeded
-    const s = cam.shake, f = cam.shakeFreq ?? 0.7, seed = cam.seed ?? 1;
-    c.x += 0.05 * s * noise1(t * f, seed); c.y += 0.04 * s * noise1(t * f, seed + 1);
-    c.roll += 0.004 * s * noise1(t * f * 0.8, seed + 2);
-  }
-  return c;
-}
-
-// keys: [{ t, x, y, z, yaw, pitch, roll, fov, scale, rot, opacity, ease }]; each key's ease shapes the move INTO it
-export function keyframes(keys, t, base = {}) {
-  if (!keys.length) return {};
-  const ks = [...keys].sort((a, b) => a.t - b.t);
-  if (t <= ks[0].t) return { ...base, ...strip(ks[0]) };
-  if (t >= ks[ks.length - 1].t) return { ...base, ...strip(ks[ks.length - 1]) };
-  let i = 0; while (ks[i + 1].t < t) i++;
-  const A = { ...base, ...strip(ks[i]) }, B = { ...A, ...strip(ks[i + 1]) };
-  const u = ease(ks[i + 1].ease || 'inOutSine')((t - ks[i].t) / (ks[i + 1].t - ks[i].t));
-  const out = {};
-  for (const k of Object.keys(B)) out[k] = typeof B[k] === 'number' && typeof A[k] === 'number' ? lerp(A[k], B[k], u) : B[k];
-  return out;
-}
-const strip = (k) => { const { t, ease: _e, ...rest } = k; return rest; };
-
-// ------------------------------------------------------------------ layer motion
-// Offsets are in frame units (1 = frame height at the layer's depth); rot in degrees; scale multiplies.
-export function layerAt(L, t, dur) {
-  const s = { x: 0, y: 0, rot: 0, scale: 1, opacity: L.opacity ?? 1, blur: 0, chars: Infinity };
-  for (const m of L.motion || []) {
-    const ph = (m.phase ?? 0) * TAU, per = m.period ?? 4, amp = m.amp ?? 0.01;
-    switch (m.type) {
-      case 'float': s.y += (Array.isArray(amp) ? amp[1] : amp) * Math.sin(TAU * t / per + ph);
-        if (Array.isArray(amp)) s.x += amp[0] * Math.sin(TAU * t / (per * 1.31) + ph + 0.7); break;
-      case 'sway': s.rot += (m.deg ?? 2) * Math.sin(TAU * t / per + ph); break;
-      case 'breathe': s.scale *= 1 + amp * Math.sin(TAU * t / per + ph); break;
-      case 'wiggle': { const f = m.freq ?? 0.8, sd = m.seed ?? 3;
-        s.x += amp * noise1(t * f, sd); s.y += amp * noise1(t * f, sd + 9); s.rot += (m.deg ?? 0) * noise1(t * f, sd + 17); break; }
-      case 'drift': { const v = m.velocity ?? [0.02, 0]; s.x += v[0] * t; s.y += v[1] * t; break; }
-      case 'spin': s.rot += (m.dps ?? 10) * t; break;
-      case 'zoom': s.scale *= lerp(m.from ?? 1, m.to ?? 1.1, prog(t, m.at ?? 0, m.dur ?? dur, m.ease || 'inOutSine')); break;
-      case 'enter': case 'exit': {
-        const k = prog(t, m.at ?? 0, m.dur ?? 1, m.ease || (m.type === 'enter' ? 'outCubic' : 'inCubic'));
-        const off = m.type === 'enter' ? 1 - k : k, d = m.distance ?? 1.2;
-        const dir = { left: [-d, 0], right: [d, 0], top: [0, -d], bottom: [0, d] }[m.from || m.to || 'bottom'];
-        s.x += dir[0] * off; s.y += dir[1] * off; break;
-      }
-      case 'fade': s.opacity *= lerp(m.from ?? 0, m.to ?? 1, prog(t, m.at ?? 0, m.dur ?? 1, m.ease || 'inOutSine')); break;
-      case 'pop': { const k = prog(t, m.at ?? 0, m.dur ?? 0.6, 'outBack'); s.scale *= Math.max(0, k); s.opacity *= clamp(k * 3); break; }
-      case 'rise': { const k = prog(t, m.at ?? 0, m.dur ?? 0.9, m.ease || 'outCubic');
-        s.y += (m.distance ?? 0.04) * (1 - k); s.opacity *= k; break; }
-      case 'flicker': s.opacity *= 1 - (m.amount ?? 0.3) * (0.5 + 0.5 * noise1(t * (m.freq ?? 6), m.seed ?? 5)); break;
-      case 'focus': s.blur += lerp(m.from ?? 3, m.to ?? 0, prog(t, m.at ?? 0, m.dur ?? 1.5, m.ease || 'inOutSine')); break;
-      case 'type': { const k = prog(t, m.at ?? 0, m.dur ?? 1.5, 'linear'); s.chars = Math.floor(k * (L.text || '').length + 1e-6); break; }
-      case 'keys': { const k = keyframes(m.keys || [], t, {});
-        s.x += k.x ?? 0; s.y += k.y ?? 0; s.rot += k.rot ?? 0; s.scale *= k.scale ?? 1; s.opacity *= k.opacity ?? 1; break; }
-      default: break;
-    }
-  }
-  return s;
-}
-
 // ------------------------------------------------------------------ shaders
-const LAYER_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
-const LAYER_FS = `
-uniform sampler2D map; uniform float opacity; uniform float bias; uniform vec3 haze; uniform float hazeAmt;
-uniform float exposure; varying vec2 vUv;
+// A layer is a plane that fills the frame at its distance. With a depth map ("relief") every vertex slides along its
+// ray from the rest camera (the world origin) to its own distance: from the rest position the picture looks exactly
+// the same, and as soon as the camera moves the near parts shift more than the far ones.
+const LAYER_VS = `
+varying vec2 vUv;
+#ifdef RELIEF
+attribute float slide; attribute float vdepth; varying float vDepth;   // slide = own distance / the plane's distance
+#endif
 void main(){
-  vec4 c = texture2D(map, vUv, bias);                       // premultiplied; mip bias = depth-of-field blur
-  c.rgb = mix(c.rgb, haze * c.a, hazeAmt) * exposure;      // atmospheric perspective toward the haze colour
+  vUv = uv;
+  #ifdef RELIEF
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  wp.xyz *= slide;
+  vDepth = vdepth;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+  #else
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  #endif
+}`;
+const LAYER_FS = `
+uniform sampler2D map; uniform float opacity; uniform float bias; uniform float dofK; uniform float focusDepth;
+uniform vec3 haze; uniform float hazeAmt; uniform float layerDepth; uniform float exposure; varying vec2 vUv;
+#ifdef RELIEF
+varying float vDepth;
+#endif
+void main(){
+  #ifdef RELIEF
+  float d = vDepth;
+  #else
+  float d = layerDepth;
+  #endif
+  vec4 c = texture2D(map, vUv, bias + dofK * abs(d - focusDepth));   // premultiplied; mip bias = depth-of-field blur
+  float hz = hazeAmt * pow(max(0.0, 1.0 - d), 1.5);                   // atmospheric perspective toward the haze colour
+  c.rgb = mix(c.rgb, haze * c.a, hz) * exposure;
   gl_FragColor = c * opacity;
 }`;
 const POST_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const POST_FS = `
-uniform sampler2D tA; uniform sampler2D tB; uniform float mixAmt; uniform int kind; uniform float frame;
+uniform sampler2D tA; uniform sampler2D tB; uniform float mixAmt; uniform int kind; uniform float frame; uniform float fade;
 uniform float exposure, contrast, saturation, vignette, grain, aberration, temperature;
 uniform vec3 lift; uniform vec3 gain; uniform vec2 res; varying vec2 vUv;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
@@ -184,7 +88,7 @@ void main(){
   vec2 q = vUv - 0.5; q.x *= res.x / res.y;
   c *= 1.0 - vignette * smoothstep(0.35, 1.05, length(q) * 1.25);
   c += (h(vUv * res + frame * 17.13) - 0.5) * grain;
-  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0) * fade, 1.0);     // fade: the whole video in from black and out to black
 }`;
 const TRANSITIONS = { crossfade: 0, dip: 1, flash: 2, 'wipe-left': 3, 'wipe-right': 4, 'wipe-up': 5, cut: 6 };
 
@@ -228,6 +132,43 @@ function makeTexture(img) {
   tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
+}
+
+// ------------------------------------------------------------------ relief
+const DEPTH_GRID_W = 384;                       // a depth map is read at this width, whatever the size of its file
+async function loadDepthGrid(url, L) {
+  const img = await loadImage(url);
+  const w = DEPTH_GRID_W, h = Math.max(2, Math.round((w * img.height) / img.width));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, w, h);
+  return depthGrid(g.getImageData(0, 0, w, h).data, w, h, (L.depthBlur ?? 0.006) * w);
+}
+
+// A segmented plane whose vertices carry the relief: `slide` (own distance / the plane's distance) and `vdepth`.
+// Returns the nearest distance along the border too: that is where the frame edge shows first during a move.
+function reliefGeometry(grid, L, D0, distOf, aspect) {
+  const sx = Math.max(8, Math.round(L.reliefGrid ?? 256)), sy = Math.max(4, Math.round(sx / aspect));
+  const geo = new THREE.PlaneGeometry(1, 1, sx, sy);
+  const n = (sx + 1) * (sy + 1), slide = new Float32Array(n), vdepth = new Float32Array(n);
+  let nearD = D0;
+  for (let j = 0; j <= sy; j++) for (let i = 0; i <= sx; i++) {
+    const k = j * (sx + 1) + i, d = reliefDepth(sampleGrid(grid, i / sx, j / sy), L), D = distOf(d);
+    vdepth[k] = d; slide[k] = D / D0;
+    if (i === 0 || j === 0 || i === sx || j === sy) nearD = Math.min(nearD, D);
+  }
+  geo.setAttribute('slide', new THREE.BufferAttribute(slide, 1));
+  geo.setAttribute('vdepth', new THREE.BufferAttribute(vdepth, 1));
+  // far triangles first: where the sheet folds over itself during a move, the near side stays on top
+  const idx = geo.index.array, tris = idx.length / 3;
+  const keys = new Float32Array(tris);
+  for (let t = 0; t < tris; t++) keys[t] = slide[idx[t * 3]] + slide[idx[t * 3 + 1]] + slide[idx[t * 3 + 2]];
+  const order = Array.from(keys.keys()).sort((a, b) => keys[b] - keys[a] || a - b);
+  const sorted = new idx.constructor(idx.length);
+  order.forEach((t, o) => { sorted[o * 3] = idx[t * 3]; sorted[o * 3 + 1] = idx[t * 3 + 1]; sorted[o * 3 + 2] = idx[t * 3 + 2]; });
+  geo.setIndex(new THREE.BufferAttribute(sorted, 1));
+  return { geo, nearD };
 }
 
 function drawText(L, chars, H) {
@@ -276,32 +217,42 @@ class Shot {
   visH(D, fov = this.fov) { return 2 * D * Math.tan((fov * Math.PI) / 360); }
 
   async build(base) {
-    const layers = [...(this.def.layers || [])].sort((a, b) => (a.depth ?? 0.5) - (b.depth ?? 0.5));
-    for (const L of layers) {
-      const D = this.dist(L.depth ?? 0.5);
-      let tex, aspect;
+    const defs = this.def.layers || [];
+    // relief: a picture layer with a depth map. The first one is the shot's ground: a layer with "ground": [x, y]
+    // stands on that point of it, at exactly the distance the depth map gives there.
+    const grids = new Map();
+    for (const L of defs) if (L.type !== 'text' && L.depthMap) grids.set(L, await loadDepthGrid(new URL(L.depthMap, base).href, L));
+    const floor = defs.find((L) => grids.has(L));
+    const depthOf = (L) => (L.ground && floor && L !== floor
+      ? reliefDepth(sampleGrid(grids.get(floor), L.ground[0], L.ground[1]), floor) : L.depth ?? 0.5);
+    const layers = defs.map((L) => ({ L, depth: depthOf(L) })).sort((a, b) => a.depth - b.depth);
+    for (const { L, depth } of layers) {
+      const D = this.dist(depth);
+      let tex, aspect, frameH, geo, nearD;
       if (L.type === 'text') {
         const canvas = drawText(L, Infinity, this.H);
         tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.NoColorSpace; tex.premultiplyAlpha = true;
         tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
         aspect = canvas.width / canvas.height;
-        var frameH = canvas.height / (2 * this.H);              // canvas is drawn at 2x the output size
+        frameH = canvas.height / (2 * this.H);                  // canvas is drawn at 2x the output size
       } else {
         if (!L.src) throw new Error(`layer "${L.name}" has no src`);
         const img = await loadImage(new URL(L.src, base).href);
         tex = makeTexture(img); aspect = img.width / img.height;
+        if (grids.has(L)) ({ geo, nearD } = reliefGeometry(grids.get(L), L, D, (d) => this.dist(d), aspect));
       }
       const mat = new THREE.ShaderMaterial({
         vertexShader: LAYER_VS, fragmentShader: LAYER_FS, transparent: true, depthWrite: false, depthTest: false,
-        premultipliedAlpha: true, blending: THREE.NormalBlending,
-        uniforms: { map: { value: tex }, opacity: { value: 1 }, bias: { value: 0 }, haze: { value: new THREE.Color(this.fx.haze?.color || '#9fb3c8') },
-          hazeAmt: { value: 0 }, exposure: { value: L.exposure ?? 1 } },
+        premultipliedAlpha: true, blending: THREE.NormalBlending, defines: geo ? { RELIEF: 1 } : {},
+        uniforms: { map: { value: tex }, opacity: { value: 1 }, bias: { value: 0 }, dofK: { value: 0 }, focusDepth: { value: 0 },
+          haze: { value: new THREE.Color(this.fx.haze?.color || '#9fb3c8') }, hazeAmt: { value: 0 }, layerDepth: { value: depth },
+          exposure: { value: L.exposure ?? 1 } },
       });
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+      const mesh = new THREE.Mesh(geo || new THREE.PlaneGeometry(1, 1), mat);
+      if (geo) mesh.frustumCulled = false;                     // the vertex shader moves the vertices
       const pivot = new THREE.Group(); pivot.add(mesh); (L.screen ? this.hud : this.scene).add(pivot);
       mesh.renderOrder = this.items.length; pivot.renderOrder = this.items.length;
-      this.items.push({ L, D, tex, mat, mesh, pivot, aspect, chars: Infinity, frameH });
-      frameH = undefined;
+      this.items.push({ L, D, depth, nearD, tex, mat, mesh, pivot, aspect, chars: Infinity, frameH });
     }
     for (const p of [].concat(this.fx.particles || [])) this.addParticles(p);
   }
@@ -326,40 +277,28 @@ class Shot {
     pts.position.z = -(D - 2.5 - box[2] / 2) + 0;   // centre the box around the chosen depth
     pts.renderOrder = 1000 + (P.depth ?? 0.7) * 100;
     // insert by depth: particles in front of layers nearer than them would be wrong, so order by depth
-    const order = this.items.filter((it) => (it.L.depth ?? 0.5) <= (P.depth ?? 0.7)).length;
+    const order = this.items.filter((it) => it.depth <= (P.depth ?? 0.7)).length;
     pts.renderOrder = order - 0.5;
     for (const it of this.items) if (it.mesh.renderOrder >= order) { it.mesh.renderOrder += 1; it.pivot.renderOrder += 1; }
     this.scene.add(pts);
     this.items.push({ particles: pts, mat });
   }
 
-  // overscan: the smallest uniform scale that keeps the opaque layers covering the frame for the whole move
-  computeOverscan(samples = 48) {
-    const dur = this.def.duration;
+  // overscan: the smallest uniform scale that keeps the layers covering the frame for the whole move.
+  // Opaque layers must cover the whole frame; a cut-out layer only along the frame edges it touches ("edges": "lrtb").
+  computeOverscan() {
+    const shot = { camera: this.def.camera, duration: this.def.duration, fov: this.fov, aspect: this.W / this.H };
     let need = 1;
-    // opaque layers must cover the whole frame; a cut-out layer only along the frame edges it touches ("edges": "lrtb")
-    const watch = this.items.filter((it) => it.L && it.L.type !== 'text').map((it) => {
-      const full = it.L.cover ?? (it.L.depth ?? 0.5) <= 0.05;
-      const e = full ? 'lrtb' : (it.L.edges || '');
-      return { it, x: /[lr]/.test(e), y: /[tb]/.test(e) };
-    }).filter((w) => w.x || w.y);
-    for (const { it, x, y } of watch) {
+    for (const it of this.items) {
+      if (!it.L || it.L.type === 'text') continue;
       const { w, h } = this.restSize(it, 1);
-      for (let i = 0; i <= samples; i++) {
-        const t = (i / samples) * dur;
-        const c = cameraAt(this.def.camera, t, dur, this.fov);
-        const s = layerAt(it.L, t, dur);
-        const dist = it.D + c.z;
-        const vh = this.visH(dist, c.fov) * 1.02, vw = vh * this.W / this.H;
-        const cx = Math.abs(c.x + Math.tan(c.yaw) * dist) + Math.abs(s.x) * this.visH(it.D);
-        const cy = Math.abs(c.y + Math.tan(c.pitch) * dist) + Math.abs(s.y) * this.visH(it.D);
-        const rotPad = 1 + Math.abs(Math.sin(((s.rot + c.roll * 57.3) * Math.PI) / 180)) * 0.9;
-        if (x) need = Math.max(need, ((vw / 2 + cx) * rotPad) / (w * s.scale / 2));
-        if (y) need = Math.max(need, ((vh / 2 + cy) * rotPad) / (h * s.scale / 2));
-      }
+      it.need = coverNeed(shot, { D: it.D, nearD: it.nearD, halfW: w / 2, halfH: h / 2, x: true, y: true, L: it.L });
+      const e = (it.L.cover ?? (it.L.depth ?? 0.5) <= 0.05) ? 'lrtb' : (it.L.edges || '');
+      if (/[lr]/.test(e)) need = Math.max(need, it.need.x);
+      if (/[tb]/.test(e)) need = Math.max(need, it.need.y);
     }
     this.overscan = Math.min(need, 2.5);
-    if (need > 1.25) console.warn(`[cinezhann] shot ${this.def.id}: the camera move needs ${need.toFixed(2)}x overscan (the picture is cropped that much); lower camera.amount or move near layers back`);
+    if (need > 1.25) console.warn(`[cinezhann] shot ${this.def.id}: the camera move needs ${need.toFixed(2)}x overscan (the picture is cropped that much); lower camera.amount, lower the relief or move near layers back`);
   }
 
   // size of a full-frame layer at rest (camera at origin): covers the frame, image aspect kept
@@ -386,8 +325,7 @@ class Shot {
     if (typeof r !== 'number') return 0;
     const bg = this.items.find((it) => it.L && it.L.type !== 'text');
     if (!bg) return 0;
-    const { w } = this.restSize(bg), vw = this.visH(bg.D) * this.W / this.H;
-    const lim = Math.max(0, (w - vw) / (2 * w));
+    const lim = Math.max(0, (this.overscan - bg.need.x) / (2 * this.overscan));   // the width the camera move leaves spare
     return clamp(0.5 - r, -lim, lim);                       // fraction of the picture's width
   }
 
@@ -397,8 +335,7 @@ class Shot {
     const c = cameraAt(this.def.camera, t, dur, this.fov);
     const cam = this.camera;
     cam.fov = c.fov; cam.aspect = this.W / this.H; cam.updateProjectionMatrix();
-    cam.position.set(c.x, c.y, c.z);
-    cam.rotation.set(c.pitch, c.yaw, c.roll, 'YXZ');
+    poseCamera(cam, c);
     const focus = this.def.camera?.focusDepth;
     const dof = this.fx.dof ?? 0;
     const haze = this.fx.haze?.amount ?? 0;
@@ -430,9 +367,10 @@ class Shot {
       pivot.scale.setScalar(s.scale);
       pivot.rotation.z = (-s.rot * Math.PI) / 180;
       mat.uniforms.opacity.value = clamp(s.opacity);
-      const depth = L.depth ?? 0.5;
-      mat.uniforms.bias.value = s.blur + (focus !== undefined ? dof * Math.abs(depth - focus) * 4 : 0) + (L.blur ?? 0);
-      mat.uniforms.hazeAmt.value = L.type === 'text' ? 0 : haze * (1 - depth) ** 1.5;
+      mat.uniforms.bias.value = s.blur + (L.blur ?? 0);      // the shader adds depth of field and haze by depth
+      mat.uniforms.dofK.value = focus !== undefined ? dof * 4 : 0;
+      mat.uniforms.focusDepth.value = focus ?? 0;
+      mat.uniforms.hazeAmt.value = L.type === 'text' ? 0 : haze;
       mesh.visible = s.opacity > 0.001;
     }
   }
@@ -499,7 +437,8 @@ async function main() {
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { t: { value: null }, w: { value: 1 } } });
   const G = { exposure: 1, contrast: 1, saturation: 1, vignette: 0.25, grain: 0.035, aberration: 0, temperature: 0, lift: [0, 0, 0], gain: [1, 1, 1], ...(S.grade || {}) };
   const postMat = new THREE.ShaderMaterial({ vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false,
-    uniforms: { tA: { value: null }, tB: { value: null }, mixAmt: { value: 0 }, kind: { value: 0 }, frame: { value: 0 }, res: { value: new THREE.Vector2(W, H) },
+    uniforms: { tA: { value: null }, tB: { value: null }, mixAmt: { value: 0 }, kind: { value: 0 }, frame: { value: 0 }, fade: { value: 1 },
+      res: { value: new THREE.Vector2(W, H) },
       exposure: { value: G.exposure }, contrast: { value: G.contrast }, saturation: { value: G.saturation }, vignette: { value: G.vignette },
       grain: { value: G.grain }, aberration: { value: G.aberration }, temperature: { value: G.temperature },
       lift: { value: new THREE.Vector3(...G.lift) }, gain: { value: new THREE.Vector3(...G.gain) } } });
@@ -541,6 +480,7 @@ async function main() {
     postMat.uniforms.mixAmt.value = B ? mixAmt : 0;
     postMat.uniforms.kind.value = B ? (TRANSITIONS[B.tr.type] ?? 0) : 0;
     postMat.uniforms.frame.value = frameNo % 997;
+    postMat.uniforms.fade.value = (S.fadeIn ? prog(T, 0, S.fadeIn, 'inOutSine') : 1) * (S.fadeOut ? 1 - prog(T, total - S.fadeOut, S.fadeOut, 'inOutSine') : 1);
     quad.material = postMat;
     renderer.setRenderTarget(null);
     renderer.render(quadScene, orthoCam);

@@ -1,0 +1,124 @@
+{
+  "layers": [
+    {
+      "name": "plate",
+      "file": "layer_00.webp",
+      "measure": {
+        "w": 2720,
+        "h": 1530,
+        "bbox": [
+          0,
+          0,
+          2720,
+          1530
+        ],
+        "coverage": 1.0,
+        "opaque": true
+      },
+      "depth": 0.0,
+      "role": "background",
+      "depthMap": "depth.png",
+      "locked": true
+    },
+    {
+      "name": "birds",
+      "file": "layer_01.webp",
+      "measure": {
+        "w": 2720,
+        "h": 1530,
+        "bbox": [
+          871,
+          276,
+          1271,
+          414
+        ],
+        "coverage": 0.0011,
+        "opaque": false
+      },
+      "anchor": [
+        0.3937,
+        0.2706
+      ],
+      "role": "sky",
+      "depth": 0.35,
+      "locked": true
+    },
+    {
+      "name": "balloon",
+      "file": "layer_02.webp",
+      "measure": {
+        "w": 2720,
+        "h": 1530,
+        "bbox": [
+          479,
+          176,
+          671,
+          439
+        ],
+        "coverage": 0.0082,
+        "opaque": false
+      },
+      "anchor": [
+        0.2114,
+        0.2869
+      ],
+      "role": "sky",
+      "depth": 0.4,
+      "locked": true
+    },
+    {
+      "name": "cabin",
+      "file": "layer_03.webp",
+      "measure": {
+        "w": 2720,
+        "h": 1530,
+        "bbox": [
+          463,
+          775,
+          1157,
+          1280
+        ],
+        "coverage": 0.0342,
+        "opaque": false
+      },
+      "anchor": [
+        0.2978,
+        0.8366
+      ],
+      "role": "object",
+      "depth": 0.6,
+      "ground": [
+        0.3227,
+        0.8266
+      ],
+      "locked": true
+    },
+    {
+      "name": "pine",
+      "file": "layer_04.webp",
+      "measure": {
+        "w": 2720,
+        "h": 1530,
+        "bbox": [
+          1091,
+          0,
+          2720,
+          1530
+        ],
+        "coverage": 0.2981,
+        "opaque": false
+      },
+      "anchor": [
+        0.7006,
+        1.0
+      ],
+      "role": "foreground",
+      "depth": 0.84,
+      "ground": [
+        0.7187,
+        0.99
+      ],
+      "locked": true
+    }
+  ]
+}

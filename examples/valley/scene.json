@@ -1,0 +1,381 @@
+{
+  "title": "valley",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "fov": 40,
+  "depthNear": 4,
+  "depthFar": 20,
+  "shutterAngle": 0.5,
+  "background": "#000000",
+  "fadeIn": 0.6,
+  "fadeOut": 0.9,
+  "grade": {
+    "exposure": 1,
+    "contrast": 1.05,
+    "saturation": 1.04,
+    "vignette": 0.22,
+    "grain": 0.025,
+    "temperature": 0.03
+  },
+  "fx": {
+    "haze": {
+      "color": "#f1b58a",
+      "amount": 0.0
+    },
+    "dof": 0
+  },
+  "fonts": [
+    {
+      "family": "Inter",
+      "src": "fonts/Inter-ExtraBold.woff2",
+      "weight": "800"
+    },
+    {
+      "family": "Inter",
+      "src": "fonts/Inter-SemiBold.woff2",
+      "weight": "600"
+    },
+    {
+      "family": "Inter",
+      "src": "fonts/Inter-Medium.woff2",
+      "weight": "500"
+    }
+  ],
+  "audio": {
+    "music": "audio/pad.m4a",
+    "fadeIn": 1,
+    "fadeOut": 2,
+    "cues": [],
+    "lufs": -14
+  },
+  "shots": [
+    {
+      "id": "s1",
+      "duration": 8,
+      "camera": {
+        "move": "keys",
+        "focusDepth": 0.6,
+        "keys": [
+          {
+            "t": 0,
+            "x": -0.5,
+            "yaw": -0.05,
+            "z": 0.0
+          },
+          {
+            "t": 8,
+            "x": 0.5,
+            "yaw": 0.05,
+            "z": -0.8,
+            "ease": "inOutSine"
+          }
+        ]
+      },
+      "reframe": {
+        "9:16": 0.3
+      },
+      "fx": {
+        "dof": 0.3,
+        "particles": [
+          {
+            "type": "dust",
+            "depth": 0.8,
+            "count": 90,
+            "color": "#ffe2b0",
+            "opacity": 0.35
+          }
+        ]
+      },
+      "layers": [
+        {
+          "name": "plate",
+          "depth": 0.0,
+          "src": "layers/s1/layer_00.webp",
+          "depthMap": "layers/s1/depth.png",
+          "relief": 0.85,
+          "motion": []
+        },
+        {
+          "name": "birds",
+          "depth": 0.35,
+          "src": "layers/s1/layer_01.webp",
+          "anchor": [
+            0.3937,
+            0.2706
+          ],
+          "motion": [
+            {
+              "type": "drift",
+              "velocity": [
+                0.004,
+                -0.0006
+              ]
+            },
+            {
+              "type": "float",
+              "amp": 0.002,
+              "period": 3.2
+            }
+          ]
+        },
+        {
+          "name": "balloon",
+          "depth": 0.4,
+          "src": "layers/s1/layer_02.webp",
+          "anchor": [
+            0.2114,
+            0.2869
+          ],
+          "motion": [
+            {
+              "type": "float",
+              "amp": [
+                0.003,
+                0.005
+              ],
+              "period": 6
+            },
+            {
+              "type": "drift",
+              "velocity": [
+                0.0015,
+                -0.003
+              ]
+            }
+          ]
+        },
+        {
+          "name": "cabin",
+          "depth": 0.6,
+          "src": "layers/s1/layer_03.webp",
+          "ground": [
+            0.3227,
+            0.8266
+          ],
+          "anchor": [
+            0.2978,
+            0.8366
+          ],
+          "motion": []
+        },
+        {
+          "name": "pine",
+          "depth": 0.84,
+          "src": "layers/s1/layer_04.webp",
+          "ground": [
+            0.7187,
+            0.99
+          ],
+          "anchor": [
+            0.7006,
+            1.0
+          ],
+          "edges": "rtb",
+          "motion": []
+        },
+        {
+          "type": "text",
+          "name": "title",
+          "text": "cinezhann",
+          "x": 0.5,
+          "y": 0.89,
+          "size": 0.07,
+          "depth": 0.98,
+          "screen": true,
+          "align": "center",
+          "color": "#fff4e2",
+          "weight": 800,
+          "tracking": 0.04,
+          "shadow": {
+            "color": "rgba(20,10,0,0.55)",
+            "blur": 0.3
+          },
+          "motion": [
+            {
+              "type": "rise",
+              "at": 1.0,
+              "dur": 1.1
+            },
+            {
+              "type": "fade",
+              "from": 1,
+              "to": 0,
+              "at": 6.6,
+              "dur": 0.8
+            }
+          ],
+          "font": "Inter"
+        },
+        {
+          "type": "text",
+          "name": "sub",
+          "text": "Nano Banana 3 katmanları  ·  three.js ile 2.5D",
+          "x": 0.5,
+          "y": 0.945,
+          "size": 0.027,
+          "depth": 0.98,
+          "screen": true,
+          "align": "center",
+          "color": "#ffe9c9",
+          "weight": 500,
+          "shadow": {
+            "color": "rgba(20,10,0,0.6)",
+            "blur": 0.35
+          },
+          "motion": [
+            {
+              "type": "rise",
+              "at": 1.5,
+              "dur": 1.1
+            },
+            {
+              "type": "fade",
+              "from": 1,
+              "to": 0,
+              "at": 6.6,
+              "dur": 0.8
+            }
+          ],
+          "font": "Inter",
+          "tracking": 0.03
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "duration": 6,
+      "transition": {
+        "type": "cut"
+      },
+      "camera": {
+        "move": "keys",
+        "focusDepth": 0.6,
+        "keys": [
+          {
+            "t": 0,
+            "x": -1.9,
+            "y": -1.05,
+            "z": -2.6
+          },
+          {
+            "t": 6,
+            "x": -1.7,
+            "y": -1.0,
+            "z": -3.7,
+            "ease": "inOutSine"
+          }
+        ]
+      },
+      "reframe": {
+        "9:16": 0.44
+      },
+      "fx": {
+        "dof": 0.55,
+        "particles": [
+          {
+            "type": "dust",
+            "depth": 0.75,
+            "count": 110,
+            "color": "#ffe2b0",
+            "opacity": 0.4
+          }
+        ]
+      },
+      "layers": [
+        {
+          "name": "plate",
+          "depth": 0.0,
+          "src": "layers/s1/layer_00.webp",
+          "depthMap": "layers/s1/depth.png",
+          "relief": 0.85,
+          "motion": []
+        },
+        {
+          "name": "birds",
+          "depth": 0.35,
+          "src": "layers/s1/layer_01.webp",
+          "anchor": [
+            0.3937,
+            0.2706
+          ],
+          "motion": [
+            {
+              "type": "drift",
+              "velocity": [
+                0.004,
+                -0.0006
+              ]
+            },
+            {
+              "type": "float",
+              "amp": 0.002,
+              "period": 3.2
+            }
+          ]
+        },
+        {
+          "name": "cabin",
+          "depth": 0.6,
+          "src": "layers/s1/layer_03.webp",
+          "ground": [
+            0.3227,
+            0.8266
+          ],
+          "anchor": [
+            0.2978,
+            0.8366
+          ],
+          "motion": []
+        },
+        {
+          "name": "pine",
+          "depth": 0.84,
+          "src": "layers/s1/layer_04.webp",
+          "ground": [
+            0.7187,
+            0.99
+          ],
+          "anchor": [
+            0.7006,
+            1.0
+          ],
+          "edges": "rtb",
+          "motion": []
+        },
+        {
+          "type": "text",
+          "name": "caption",
+          "text": "tek görsel  ·  5 katman  ·  1 derinlik haritası",
+          "x": 0.5,
+          "y": 0.905,
+          "size": 0.03,
+          "depth": 0.98,
+          "screen": true,
+          "color": "#fff1dc",
+          "weight": 600,
+          "shadow": {
+            "color": "rgba(20,10,0,0.6)",
+            "blur": 0.35
+          },
+          "motion": [
+            {
+              "type": "rise",
+              "at": 1.0,
+              "dur": 1.0
+            },
+            {
+              "type": "fade",
+              "from": 1,
+              "to": 0,
+              "at": 4.6,
+              "dur": 0.8
+            }
+          ],
+          "font": "Inter",
+          "tracking": 0.03
+        }
+      ]
+    }
+  ]
+}

@@ -71,7 +71,8 @@ async function openPage() {
   profiles.push(profile);
   const flags = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--mute-audio', '--hide-scrollbars', '--ignore-gpu-blocklist', '--enable-gpu', '--enable-unsafe-swiftshader',
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--use-mock-keychain', '--password-store=basic'];
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--use-mock-keychain', '--password-store=basic',
+    '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-default-apps'];   // a render needs no network
   if (process.platform === 'darwin') flags.push('--use-angle=metal');
   if (typeof args.flags === 'string') flags.push(...args.flags.split(/\s+/).filter(Boolean));
   const proc = spawn(CHROME, [...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });

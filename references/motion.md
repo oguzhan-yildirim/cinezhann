@@ -11,6 +11,25 @@ cut-outs sliding around. These defaults are where to start; change them by looki
 - Two layers that touch in the picture (a person and their shadow, a cup and its saucer) get the same depth, or
   their seam opens up when the camera moves.
 
+## Relief: depth inside one picture
+
+A landscape, a street, a room: wherever the ground runs from the viewer's feet to the horizon inside one layer,
+that layer as a flat card makes the whole move read as a sliding poster. Give the plate a depth map
+(`nb3.py depth`, or ask for it in the Gemini app; `layers.py groundplane` draws a flat stand-in) and it becomes a
+relief: `references/scene-format.md`, "Relief".
+
+- **The map**: white = near, smooth, no texture, same framing as the plate. Look at it on the sheet: the sky must be
+  black and the ground a clean ramp. A map with hard steps tears the picture; raise `depthBlur` or ask again.
+- **Moves that show it**: a sideways slide with a slight push (`keys`: `x` −0.5 → 0.5, `z` 0 → −0.8, a touch of
+  `yaw` toward the subject), `orbit-left/right`, `crane-up`. A straight `push-in` shows it least.
+- **What stands on the ground gets `ground`**, not a guessed depth. `layers.py` puts the point at the lowest part
+  of the cut-out; check it by eye on anything with an overhang (the foot of a trunk, not the lowest branch).
+- **What is free stays free**: sky objects keep their own depth and carry the layer motion (`float`, `drift`).
+- **Nothing on the ground moves by itself.** No `motion` on the plate or on grounded objects.
+- **Strength**: start at `relief` 0.85. Stretching at the bottom edge or a foreground that smears: 0.6–0.75.
+- **A second shot from the same picture**: move the camera close with `keys` (`x`, `y`, `z`) and the same layers
+  give a new framing. Join the two with a `cut`; a crossfade between two framings of one picture ghosts.
+
 ## Camera by intent
 
 | intent | move | amount | duration |
@@ -41,6 +60,7 @@ One camera move per shot. Change the move between shots, not inside one.
 ## Checks before a draft
 
 - No layer edge shows: run `make.py stills` at the start, middle and end of each move.
-- No overscan warning above 1.25 in the capture log.
+- No overscan warning above 1.25 in the capture log. A relief needs more than a flat plate, because its near edge
+  is close to the camera: a smaller move or a lower `relief` brings it down.
 - Text not over faces or the subject; contrast enough (add `shadow`).
 - Vertical: every shot has a `reframe` for 9:16 that keeps the subject in the middle third.

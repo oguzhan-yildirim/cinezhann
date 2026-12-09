@@ -1,19 +1,29 @@
 """python3 -m unittest discover -s tests   (no API key, no network)"""
 import base64
+import contextlib
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 KIT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KIT / "scripts"))
+import make  # noqa: E402
 import nb3  # noqa: E402
+
+
+def picture(path):
+    """A picture read into memory, with its file closed again."""
+    with Image.open(path) as im:
+        return im.copy()
 
 
 def png_b64(w, h, color):
@@ -44,11 +54,189 @@ class Nb3Parsing(unittest.TestCase):
             self.assertNotEqual(k1, nb3.request_key("decompose", image=str(p), prompt="x"))
 
 
+class Nb3Cache(unittest.TestCase):
+    def test_request_key_takes_a_prompt_longer_than_a_file_name_can_be(self):
+        prompt = "Decompose the layers in this image. " * 12            # over 255 characters, like the default prompts
+        self.assertNotEqual(nb3.request_key("decompose", prompt=prompt), nb3.request_key("decompose", prompt=prompt + "!"))
+
+    def test_request_key_follows_the_content_of_reference_pictures(self):
+        with tempfile.TemporaryDirectory() as d:
+            style, hero = Path(d) / "style.png", Path(d) / "hero.png"
+            style.write_bytes(b"style")
+            hero.write_bytes(b"one")
+            k1 = nb3.request_key("generate", prompt="x", refs=[str(style), str(hero)])
+            hero.write_bytes(b"two")
+            self.assertNotEqual(k1, nb3.request_key("generate", prompt="x", refs=[str(style), str(hero)]))
+
+
+class Nb3Depth(unittest.TestCase):
+    """The paid API is the one thing replaced here: nb3.call returns a canned answer, everything else is real."""
+
+    def test_depth_map_is_asked_for_once_and_then_read_from_disk(self):
+        grey = base64.b64decode(png_b64(64, 36, (128, 128, 128, 255)))
+        answer = types.SimpleNamespace(output_image=None, steps=[types.SimpleNamespace(type="model_output", content=[
+            types.SimpleNamespace(type="image", data=base64.b64encode(grey).decode(), mime_type="image/png")])])
+        sent = []
+        tag = lambda kind: (lambda **kw: (kind, kw))
+        api = types.SimpleNamespace(ImageContent=tag("image"), TextContent=tag("text"),
+                                    ImageResponseFormat=tag("format"), GenerationConfig=tag("config"))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(nb3, "ix", lambda: api), \
+                mock.patch.object(nb3, "call", lambda **body: sent.append(body) or answer), \
+                contextlib.redirect_stdout(io.StringIO()):
+            plate = Path(d) / "layer_00.png"
+            Image.new("RGB", (64, 36), (90, 140, 200)).save(plate)
+            args = types.SimpleNamespace(image=str(plate), out=str(Path(d) / "depth.png"), prompt=None, thinking="high", force=False)
+            nb3.cmd_depth(args)
+            self.assertEqual((Path(d) / "depth.png").read_bytes(), grey)
+            nb3.cmd_depth(args)                                 # same picture, same prompt
+            self.assertEqual(len(sent), 1)
+            kinds = [kind for kind, _ in sent[0]["input"]]
+            self.assertEqual(kinds, ["image", "text"])
+            self.assertIn("white = nearest", sent[0]["input"][1][1]["text"])
+            plate.write_bytes(plate.read_bytes() + b" ")         # another picture: ask again
+            nb3.cmd_depth(args)
+            self.assertEqual(len(sent), 2)
+
+
+def gemini_download(folder):
+    """What a decompose answer looks like once its pictures are saved from the Gemini app: names that say nothing,
+    the original and the clean plate as JPEG, the objects as RGBA PNG, a grey depth map. Saved in the order shown."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    w, h = 320, 180
+    plate = Image.new("RGB", (w, h), (90, 140, 200))                                  # sky
+    ImageDraw.Draw(plate).rectangle([0, 110, w, h], fill=(70, 120, 60))               # ground from y = 110 down
+    bird = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(bird).ellipse([60, 30, 80, 40], fill=(20, 20, 20, 255))            # in the sky
+    house = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(house).rectangle([200, 100, 249, 149], fill=(150, 80, 40, 255))    # stands on the ground
+    original = plate.copy()
+    original.paste(bird, (0, 0), bird)
+    original.paste(house, (0, 0), house)
+    depth = Image.new("L", (w, h), 0)                                                 # black sky, ground rising to white
+    for y in range(110, h):
+        ImageDraw.Draw(depth).line([0, y, w, y], fill=round(255 * (y - 110) / (h - 1 - 110)))
+    saved = [("Gemini_Generated_Image_aaa.jpeg", original), ("Gemini_Generated_Image_bbb.jpeg", plate),
+             ("Gemini_Generated_Image_bbb.png", bird), ("Gemini_Generated_Image_bbb (1).png", house),
+             ("Gemini_Generated_Image_ccc.png", depth.convert("RGB"))]
+    for i, (name, im) in enumerate(saved):
+        im.save(folder / name, quality=95)
+        os.utime(folder / name, (1_700_000_000 + i * 20, 1_700_000_000 + i * 20))     # one download after the other
+    return {name: (folder / name).read_bytes() for name, _ in saved}
+
+
 class Layers(unittest.TestCase):
     def run_tool(self, *a):
-        r = subprocess.run([sys.executable, str(KIT / "scripts" / "layers.py"), *a], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, str(KIT / "scripts" / "layers.py"), *map(str, a)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
+
+    def imported(self, d):
+        files = gemini_download(Path(d) / "downloads")
+        dest = Path(d) / "project" / "layers" / "s1"
+        self.run_tool("import", dest, Path(d) / "downloads")
+        return files, dest, json.loads((dest / "layers.json").read_text())["layers"]
+
+    def test_import_tells_plate_objects_depth_map_and_original_apart(self):
+        with tempfile.TemporaryDirectory() as d:
+            files, dest, man = self.imported(d)
+            self.assertEqual((dest / "layer_00.jpg").read_bytes(), files["Gemini_Generated_Image_bbb.jpeg"])   # the plate, untouched
+            self.assertEqual((dest / "layer_01.png").read_bytes(), files["Gemini_Generated_Image_bbb.png"])    # objects in download order
+            self.assertEqual((dest / "layer_02.png").read_bytes(), files["Gemini_Generated_Image_bbb (1).png"])
+            self.assertEqual((dest / "source.jpg").read_bytes(), files["Gemini_Generated_Image_aaa.jpeg"])     # the original, kept aside
+            self.assertEqual(picture(dest / "depth.png").mode, "L")
+            self.assertEqual([e["file"] for e in man], ["layer_00.jpg", "layer_01.png", "layer_02.png"])
+            self.assertEqual([e["role"] for e in man], ["background", "sky", "object"])
+            self.assertEqual(man[0]["depthMap"], "depth.png")
+
+    def test_import_refuses_to_overwrite_layers(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, dest, _ = self.imported(d)
+            r = subprocess.run([sys.executable, str(KIT / "scripts" / "layers.py"), "import", str(dest), str(Path(d) / "downloads")],
+                               capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("--force", r.stderr)
+            self.run_tool("import", dest, Path(d) / "downloads", "--force")
+
+    def test_import_asks_which_picture_is_the_plate_when_it_cannot_tell(self):
+        with tempfile.TemporaryDirectory() as d:
+            gemini_download(Path(d) / "downloads")
+            extra = Path(d) / "downloads" / "another_version.jpeg"                       # a third opaque colour picture
+            Image.new("RGB", (320, 180), (200, 60, 60)).save(extra)
+            dest = Path(d) / "layers" / "s1"
+            r = subprocess.run([sys.executable, str(KIT / "scripts" / "layers.py"), "import", str(dest), str(Path(d) / "downloads")],
+                               capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("--plate", r.stderr)
+            self.assertFalse((dest / "layers.json").exists())                            # nothing half-imported
+            down = Path(d) / "downloads"
+            self.run_tool("import", dest, down, "--plate", down / "Gemini_Generated_Image_bbb.jpeg",
+                          "--source", down / "Gemini_Generated_Image_aaa.jpeg")
+            man = json.loads((dest / "layers.json").read_text())["layers"]
+            self.assertEqual([e["role"] for e in man], ["background", "sky", "object"])  # the third picture is left out
+
+    def test_sheet_shows_the_depth_map_next_to_the_layers(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, dest, _ = self.imported(d)
+            self.run_tool("sheet", dest)
+            with_depth = picture(dest / "sheet.jpg").size
+            (dest / "depth.png").unlink()
+            self.run_tool("analyze", dest)
+            self.run_tool("sheet", dest)
+            without = picture(dest / "sheet.jpg").size
+            self.assertGreater(with_depth[1], without[1])                                # a fourth tile opens a second row
+
+    def test_object_on_the_ground_gets_its_contact_point_and_the_depth_found_there(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, _, man = self.imported(d)
+            house = man[2]
+            self.assertAlmostEqual(house["ground"][0], 225 / 320, delta=0.01)          # middle of its base
+            self.assertAlmostEqual(house["ground"][1], 148 / 180, delta=0.02)          # just above its lowest row
+            # the depth map is about 0.55 there; its white stands for depth 0.85
+            self.assertAlmostEqual(house["depth"], 0.85 * 0.55, delta=0.05)
+
+    def test_object_with_only_sky_under_it_floats(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, _, man = self.imported(d)
+            bird = man[1]
+            self.assertNotIn("ground", bird)
+            self.assertTrue(0.25 <= bird["depth"] <= 0.5, bird["depth"])
+
+    def test_cutout_that_fills_the_bottom_of_the_frame_is_foreground(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            Image.new("RGB", (320, 180), (90, 140, 200)).save(folder / "layer_00.png")
+            near = Image.new("RGBA", (320, 180), (0, 0, 0, 0))
+            ImageDraw.Draw(near).rectangle([180, 60, 319, 179], fill=(40, 60, 30, 255))  # a slope with a tree, bottom right
+            near.save(folder / "layer_01.png")
+            self.run_tool("analyze", folder)
+            e = json.loads((folder / "layers.json").read_text())["layers"][1]
+            self.assertEqual(e["role"], "foreground")
+            self.assertTrue(0.85 <= e["depth"] <= 0.95, e["depth"])
+
+    def test_scene_puts_the_relief_on_the_plate_and_objects_on_the_ground(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, dest, _ = self.imported(d)
+            scene = dest.parent.parent / "scene.json"
+            self.run_tool("scene", scene, "--shot", "s1", "--layers", dest)
+            plate, bird, house = json.loads(scene.read_text())["shots"][0]["layers"]
+            self.assertEqual((plate["src"], plate["depthMap"], plate["relief"]), ("layers/s1/layer_00.jpg", "layers/s1/depth.png", 0.85))
+            self.assertEqual(house["ground"], [round(v, 4) for v in house["ground"]])
+            self.assertNotIn("ground", bird)
+            self.assertEqual([m["type"] for m in bird["motion"]], ["float"])           # things in the sky bob
+            self.assertEqual(house["motion"], [])                                      # things on the ground stand still
+
+    def test_groundplane_draws_a_depth_map_for_a_picture_without_one(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            Image.new("RGB", (320, 180), (90, 140, 200)).save(folder / "layer_00.png")
+            self.run_tool("groundplane", folder, "--horizon", "0.5")
+            depth = picture(folder / "depth.png")
+            column = [depth.getpixel((depth.width // 2, round(v * (depth.height - 1)))) for v in (0.0, 0.45, 0.75, 1.0)]
+            self.assertEqual(column[:2], [0, 0])                                       # nothing above the horizon
+            self.assertTrue(100 < column[2] < 160, column)                             # halfway down the ground
+            self.assertEqual(column[3], 255)
+            self.assertEqual(json.loads((folder / "layers.json").read_text())["layers"][0]["depthMap"], "depth.png")
 
     def test_svg_split_keeps_positions_and_text(self):
         with tempfile.TemporaryDirectory() as d:
@@ -62,7 +250,7 @@ class Layers(unittest.TestCase):
             man = json.loads((Path(d) / "layers.json").read_text())["layers"]
             names = [e["name"] for e in man]
             self.assertEqual(names, ["background", "cat", "headline"])
-            cat = Image.open(Path(d) / man[1]["file"])
+            cat = picture(Path(d) / man[1]["file"])
             self.assertEqual(cat.size, (400, 200))             # full canvas, object kept in place
             self.assertEqual(cat.getpixel((310, 130))[3], 255)
             self.assertEqual(cat.getpixel((10, 10))[3], 0)
@@ -70,6 +258,21 @@ class Layers(unittest.TestCase):
             self.assertEqual((t["text"], t["align"], t["x"], t["y"]), ("MERHABA", "center", 0.5, 0.2))
             self.assertEqual(man[0]["depth"], 0.0)
             self.assertGreater(man[1]["depth"], 0.0)
+
+
+class Make(unittest.TestCase):
+    def test_final_of_a_new_project_has_motion_blur(self):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "p"
+            subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj)], check=True, capture_output=True)
+            scene = json.loads((proj / "scene.json").read_text())
+            self.assertEqual(make.final_shutter(scene), 4)        # 4 samples a frame unless the scene asks for another number
+
+
+class EngineMaths(unittest.TestCase):
+    def test_node_suite_passes(self):
+        r = subprocess.run(["node", "--test", str(KIT / "tests" / "engine.test.mjs")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout[-3000:])
 
 
 class EndToEnd(unittest.TestCase):
@@ -88,6 +291,42 @@ class EndToEnd(unittest.TestCase):
             for f in ("f00010.png", "f00040.png"):
                 self.assertEqual((proj / "a" / f).read_bytes(), (proj / "b" / f).read_bytes(), f)
             self.assertNotEqual((proj / "a/f00010.png").read_bytes(), (proj / "a/f00040.png").read_bytes())
+
+    def test_example_project_is_ready_to_render(self):
+        for name in ("valley", "demo"):
+            with self.subTest(example=name):
+                self.example_is_ready(name)
+
+    def example_is_ready(self, name):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / name
+            r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--example", name], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            scene = json.loads((proj / "scene.json").read_text())
+            self.assertEqual([s["id"] for s in scene["shots"]], ["s1", "s2"])
+            needed = [scene["audio"]["music"]] + [f["src"] for f in scene["fonts"]]
+            for shot in scene["shots"]:
+                for layer in shot["layers"]:
+                    needed += [layer[k] for k in ("src", "depthMap") if layer.get(k)]
+            for rel in sorted(set(needed)):                    # every file the scene names came along
+                self.assertTrue((proj / rel).is_file(), rel)
+            used = {layer["font"] for shot in scene["shots"] for layer in shot["layers"] if layer.get("font")}
+            self.assertEqual(used, {f["family"] for f in scene["fonts"]})   # no font is left to what a machine happens to have
+            self.assertTrue((proj / "engine" / "cinezhann.js").is_file())
+            out = proj / "renders" / "check"
+            cap = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/index.html",
+                                  "--params", "scale=0.25", "--frames", "60", "--out", str(out)], capture_output=True, text=True)
+            self.assertEqual(cap.returncode, 0, cap.stderr[-2000:])
+            lo, hi = picture(out / "f00060.png").convert("L").getextrema()
+            self.assertGreater(hi - lo, 100)                   # a real picture, not a blank frame
+
+    def test_unknown_example_is_refused_before_anything_is_made(self):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "x"
+            r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--example", "nope"], capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("valley", r.stderr)                  # the message lists what exists
+            self.assertFalse(proj.exists())
 
 
 if __name__ == "__main__":

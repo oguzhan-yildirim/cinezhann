@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Nano Banana 3 (gemini-nano-banana-3) wrapper: generate, decompose into layers, layered SVG, isolate, upscale.
+"""Nano Banana 3 (gemini-nano-banana-3) wrapper: generate, decompose into layers, layered SVG, isolate, clean
+plate, depth map, upscale.
 
 Every call is cached on disk: the model takes no seed, so the same request gives a different picture each time.
 A finished output is never requested again unless --force is given; the render reads only the saved files.
@@ -13,6 +14,8 @@ Usage:
   nb3.py decompose --image shots/s1/source.png --out layers/s1           # background + RGBA object layers
   nb3.py svg       --image shots/s1/source.png --out layers/s1 [--prompt "..."]  # named layers + live text
   nb3.py isolate   --image photo.jpg --subject "the red bicycle" --out layers/s1/bike.png
+  nb3.py plate     --image photo.jpg --remove "the woman and the dog" --out layers/s1/layer_00.png
+  nb3.py depth     --image layers/s1/layer_00.png --out layers/s1/depth.png   # depth map of the plate: relief
   nb3.py upscale   --image layers/s1/00.png --out layers/s1/00@4k.png [--size 4K]
 Then: python3 layers.py analyze layers/s1   (bbox, coverage, suggested depth -> layers.json)
 """
@@ -64,14 +67,21 @@ def mime_of(p):
     return "image/jpeg" if s.endswith((".jpg", ".jpeg")) else "image/webp" if s.endswith(".webp") else "image/png"
 
 
+def _fingerprint(v):
+    """A file counts by its content, anything else by its text."""
+    try:
+        if isinstance(v, str) and Path(v).is_file():
+            return hashlib.sha256(Path(v).read_bytes()).hexdigest()
+    except OSError:                       # a long prompt is not a path ("File name too long")
+        pass
+    return str(v)
+
+
 def request_key(kind, **parts):
     h = hashlib.sha256(kind.encode())
     for k in sorted(parts):
         v = parts[k]
-        if isinstance(v, (list, tuple)):
-            v = "|".join(map(str, v))
-        if isinstance(v, str) and Path(v).is_file():
-            v = hashlib.sha256(Path(v).read_bytes()).hexdigest()
+        v = "|".join(map(_fingerprint, v)) if isinstance(v, (list, tuple)) else _fingerprint(v)
         h.update(f"{k}={v};".encode())
     return h.hexdigest()[:16]
 
@@ -264,6 +274,36 @@ def cmd_plate(a):
     print(f"[nb3] wrote {out}")
 
 
+DEPTH_PROMPT = ("Generate a depth map of this image. Same full canvas size and framing, pixel-aligned with it. "
+                "Grayscale only: white = nearest to the camera, black = farthest (sky). Smooth continuous gradients "
+                "that follow the surfaces from the far distance to the near ground, no outlines, no texture detail, "
+                "no text.")
+
+
+def cmd_depth(a):
+    """Depth map of a picture, normally the clean plate (white = near). With it in the layers folder as depth.png,
+    layers.py turns the plate into a relief and ties the objects that stand on the ground to it."""
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    meta = out.with_suffix(out.suffix + ".json")
+    prompt = a.prompt or DEPTH_PROMPT
+    key = request_key("depth", image=a.image, prompt=prompt)
+    if cached(meta, key, a.force):
+        print(f"[nb3] cached: {out}")
+        return
+    t0 = time.time()
+    I = ix()
+    r = call(input=[I.ImageContent(data=b64file(a.image), mime_type=mime_of(a.image)), I.TextContent(text=prompt)],
+             response_format=[I.ImageResponseFormat(background="opaque", mime_type="image/png")],
+             generation_config=I.GenerationConfig(thinking_level=a.thinking, thinking_summaries="auto"))
+    imgs = image_blocks(r)
+    if not imgs:
+        die(f"no image in the answer. Model said: {text_of(r)[:500]}")
+    out.write_bytes(imgs[-1][1])
+    write_meta(meta, key, "depth", {"image": a.image, "prompt": prompt}, [str(out)], t0)
+    print(f"[nb3] wrote {out}. Next: python3 scripts/layers.py analyze {out.parent}")
+
+
 def cmd_upscale(a):
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -327,13 +367,20 @@ def main():
     pl.add_argument("--out", required=True)
     pl.set_defaults(func=cmd_plate)
 
+    dp = sub.add_parser("depth")
+    dp.add_argument("--image", required=True, help="the clean background plate")
+    dp.add_argument("--out", required=True, help="depth.png in the shot's layers folder")
+    dp.add_argument("--prompt")
+    dp.add_argument("--thinking", default="high", choices=["minimal", "low", "medium", "high"])
+    dp.set_defaults(func=cmd_depth)
+
     u = sub.add_parser("upscale")
     u.add_argument("--image", required=True)
     u.add_argument("--out", required=True)
     u.add_argument("--size", default="4K", choices=["2K", "4K", "8K"])
     u.set_defaults(func=cmd_upscale)
 
-    for sp in (g, d, s, i, pl, u):
+    for sp in (g, d, s, i, pl, dp, u):
         sp.add_argument("--force", action="store_true", help="ask the model again even if a cached result exists")
     a = p.parse_args()
     a.func(a)

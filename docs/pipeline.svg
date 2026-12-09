@@ -6,7 +6,7 @@
     <rect x="720" y="35" width="110" height="50" rx="8"/><rect x="860" y="35" width="90" height="50" rx="8"/>
   </g>
   <g fill="#e5e7eb" text-anchor="middle">
-    <text x="75" y="65">görsel</text><text x="245" y="58">Nano Banana 3</text><text x="245" y="76" font-size="12" fill="#9ca3af">katmanlar + yazı</text>
+    <text x="75" y="65">görsel</text><text x="245" y="58">Nano Banana 3</text><text x="245" y="76" font-size="12" fill="#9ca3af">katmanlar + derinlik</text>
     <text x="425" y="58">scene.json</text><text x="425" y="76" font-size="12" fill="#9ca3af">derinlik, hareket</text>
     <text x="610" y="58">three.js 2.5D</text><text x="610" y="76" font-size="12" fill="#9ca3af">headless Chrome</text>
     <text x="775" y="65">ffmpeg</text><text x="905" y="65">MP4</text>

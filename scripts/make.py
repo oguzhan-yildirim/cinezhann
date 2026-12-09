@@ -124,11 +124,16 @@ def cmd_draft(a):
     print(f"[make] show the user: {out}")
 
 
+def final_shutter(S, asked=None):
+    """Motion-blur samples per frame of a final render: --shutter, else the scene's own "shutter", else 4."""
+    return asked or S.get("shutter") or 4
+
+
 def cmd_final(a):
     project = Path(a.project).resolve()
     S = json.loads((project / "scene.json").read_text())
     w, h = SIZES[a.format] if a.format else (S.get("width", 1920), S.get("height", 1080))
-    shutter = a.shutter or S.get("shutter") or 4
+    shutter = final_shutter(S, a.shutter)
     name = slug(S.get("title", project.name)) + (f"-{a.format.replace(':', 'x')}" if a.format else "")
     out = project / f"{name}.mp4"
     silent = project / "renders" / f"{name}.silent.mp4"

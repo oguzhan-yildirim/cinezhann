@@ -6,7 +6,6 @@
   "fov": 40,
   "depthNear": 4,
   "depthFar": 20,
-  "shutter": 1,
   "shutterAngle": 0.5,
   "background": "#000000",
   "grade": { "exposure": 1, "contrast": 1.04, "saturation": 1.0, "vignette": 0.25, "grain": 0.03, "temperature": 0 },
