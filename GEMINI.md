@@ -1,4 +1,4 @@
-# cinelayer for agents
+# cinezhann for agents
 
 Read `SKILL.md` first: it is the workflow. Then, only when a step needs it:
 `references/scene-format.md` (every field of scene.json), `references/motion.md` (how to make layers move well),

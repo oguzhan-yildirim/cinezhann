@@ -1,4 +1,4 @@
-// cinelayer engine: a layered picture becomes a 2.5D three.js shot. Every frame is a pure function of time,
+// cinezhann engine: a layered picture becomes a 2.5D three.js shot. Every frame is a pure function of time,
 // so the same scene.json always renders the same video (the capture can render frames in any order, in parallel).
 //
 // Page contract (shared with scripts/capture.mjs, and the same one cinecode's capture uses):
@@ -359,7 +359,7 @@ class Shot {
       }
     }
     this.overscan = Math.min(need, 2.5);
-    if (need > 1.25) console.warn(`[cinelayer] shot ${this.def.id}: the camera move needs ${need.toFixed(2)}x overscan (the picture is cropped that much); lower camera.amount or move near layers back`);
+    if (need > 1.25) console.warn(`[cinezhann] shot ${this.def.id}: the camera move needs ${need.toFixed(2)}x overscan (the picture is cropped that much); lower camera.amount or move near layers back`);
   }
 
   // size of a full-frame layer at rest (camera at origin): covers the frame, image aspect kept

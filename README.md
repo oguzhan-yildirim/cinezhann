@@ -1,4 +1,4 @@
-# cinelayer
+# cinezhann
 
 **Durağan görselleri kodla hareketli videoya çeviren açık kaynak araç seti.** Nano Banana 3 bir görseli katmanlara
 ayırır (arka plan, nesneler, canlı yazı); three.js tabanlı 2.5D motor kamerayı ve her katmanı zamanın saf
@@ -30,8 +30,8 @@ Claude Code, Gemini CLI, Cursor gibi ajanlar için bir skill olarak da, elle kom
 Gerekenler: Node 22+, Python 3.9+, ffmpeg, Google Chrome.
 
 ```bash
-git clone https://github.com/<hesap>/cinelayer ~/.claude/skills/cinelayer   # Claude Code skill olarak
-pip install -r ~/.claude/skills/cinelayer/requirements.txt
+git clone https://github.com/<hesap>/cinezhann ~/.claude/skills/cinezhann   # Claude Code skill olarak
+pip install -r ~/.claude/skills/cinezhann/requirements.txt
 export GEMINI_API_KEY=...        # Nano Banana 3, ücretli katman (ya da GOOGLE_CLOUD_PROJECT + gcloud girişi)
 ```
 
@@ -40,7 +40,7 @@ Ajanla: "bu fotoğrafı katmanlara ayırıp 8 saniyelik bir parallax video yap" 
 ## Elle kullanım
 
 ```bash
-K=~/.claude/skills/cinelayer/scripts
+K=~/.claude/skills/cinezhann/scripts
 python3 $K/init_project.py dag-videosu --format 16:9
 cd dag-videosu
 python3 $K/nb3.py generate --prompt "sisli dağlar, önde tek bir çam, gün batımı" --out sources/s1.png

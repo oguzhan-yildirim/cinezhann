@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a cinelayer project.
+"""Render a cinezhann project.
 
   make.py stills PROJECT [--times 0.5,2,4.5 | --every 1.5] [--shots s1]   half-size stills + one contact sheet
   make.py draft  PROJECT [--shots s1,s2]          half size, no motion blur, quick encode  -> renders/draft-vN.mp4

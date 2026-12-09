@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sound for a cinelayer video, from the "audio" block of scene.json. ffmpeg only.
+"""Sound for a cinezhann video, from the "audio" block of scene.json. ffmpeg only.
 
   audio.py mix  PROJECT [--length 12.5] [--out audio/mix.wav]   music + voice + timed cues -> master (-14 LUFS)
   audio.py pad  OUT.wav --length 12 [--key A] [--mood warm|dark]  a quiet generated ambient bed (drafts, tests)

@@ -26,8 +26,8 @@ import sys
 import time
 from pathlib import Path
 
-MODEL = os.environ.get("CINELAYER_MODEL", "gemini-nano-banana-3")
-TIMEOUT_S = float(os.environ.get("CINELAYER_TIMEOUT", "300"))   # layer decomposition can take minutes
+MODEL = os.environ.get("CINEZHANN_MODEL", "gemini-nano-banana-3")
+TIMEOUT_S = float(os.environ.get("CINEZHANN_TIMEOUT", "300"))   # layer decomposition can take minutes
 
 
 def die(msg, code=1):

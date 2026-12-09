@@ -67,7 +67,7 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { status.state = 'sto
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function openPage() {
-  const profile = mkdtempSync(join(tmpdir(), 'cinelayer-chrome-'));
+  const profile = mkdtempSync(join(tmpdir(), 'cinezhann-chrome-'));
   profiles.push(profile);
   const flags = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--mute-audio', '--hide-scrollbars', '--ignore-gpu-blocklist', '--enable-gpu', '--enable-unsafe-swiftshader',
@@ -98,7 +98,7 @@ async function openPage() {
     else if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
     else if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params.type)) {
       const text = msg.params.args.map((a) => a.value ?? a.description).join(' ');
-      if (msg.params.type === 'error') errors.push(text); else if (/cinelayer/.test(text)) log(text);
+      if (msg.params.type === 'error') errors.push(text); else if (/cinezhann/.test(text)) log(text);
     }
   };
   ws.onclose = () => { for (const p of pending.values()) p.fail(new Error('Chrome closed the page (crash or out of memory)')); pending.clear(); };

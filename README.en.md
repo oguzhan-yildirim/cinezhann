@@ -1,4 +1,4 @@
-# cinelayer
+# cinezhann
 
 **Open-source kit that turns still pictures into moving video with code.** Nano Banana 3 splits a picture into
 layers (background plate, objects, live text); a three.js 2.5D engine moves the camera and every layer as pure
@@ -12,11 +12,11 @@ skill for Claude Code, Gemini CLI or Cursor, or by hand from the command line.
 Needs Node 22+, Python 3.9+, ffmpeg and Google Chrome.
 
 ```bash
-git clone https://github.com/<account>/cinelayer ~/.claude/skills/cinelayer
-pip install -r ~/.claude/skills/cinelayer/requirements.txt
+git clone https://github.com/<account>/cinezhann ~/.claude/skills/cinezhann
+pip install -r ~/.claude/skills/cinezhann/requirements.txt
 export GEMINI_API_KEY=...        # Nano Banana 3 (paid tier), or GOOGLE_CLOUD_PROJECT + gcloud login
 
-K=~/.claude/skills/cinelayer/scripts
+K=~/.claude/skills/cinezhann/scripts
 python3 $K/init_project.py mountains && cd mountains
 python3 $K/nb3.py generate --prompt "misty mountains, a single pine in front, sunset" --out sources/s1.png
 python3 $K/nb3.py decompose --image sources/s1.png --out layers/s1

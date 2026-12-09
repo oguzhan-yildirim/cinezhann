@@ -1,14 +1,14 @@
 ---
-name: cinelayer
+name: cinezhann
 description: >-
   Turns still pictures into moving video with code: Nano Banana 3 (gemini-nano-banana-3) splits a picture into
   layers (background plate, objects, live text), a three.js 2.5D engine moves the camera and every layer as pure
   functions of time, headless Chrome renders the frames and ffmpeg writes an MP4 with a -14 LUFS master. Use when the
   user says "katmanlı video", "görseli hareketlendir", "parallax video", "fotoğrafı canlandır", "nano banana katman",
-  "layered video", "animate this picture", "2.5D", "parallax", "cinelayer", or sends a picture and asks for a video.
+  "layered video", "animate this picture", "2.5D", "parallax", "cinezhann", or sends a picture and asks for a video.
 ---
 
-# cinelayer
+# cinezhann
 
 You make a short video from pictures together with the user. A picture is split into depth layers once, the layers are
 saved, and from then on everything is code: the camera, the layer motion, text, particles, grade, sound. The same

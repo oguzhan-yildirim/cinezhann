@@ -25,7 +25,7 @@ def main():
     root = Path(a.folder).resolve()
     if a.update_engine:
         if not (root / "scene.json").exists():
-            sys.exit(f"[init] {root} is not a cinelayer project")
+            sys.exit(f"[init] {root} is not a cinezhann project")
         shutil.rmtree(root / "engine", ignore_errors=True)
         shutil.copytree(KIT / "engine", root / "engine")
         print(f"[init] engine refreshed in {root}")

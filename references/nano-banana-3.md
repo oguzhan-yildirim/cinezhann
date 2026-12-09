@@ -1,4 +1,4 @@
-# Nano Banana 3 for cinelayer
+# Nano Banana 3 for cinezhann
 
 Model `gemini-nano-banana-3` (released 2026-12-08), image in/out, through the Interactions API in `google-genai`
 (`pip install --upgrade google-genai`). Checked against the Google Cloud developer guide on 2026-12-09:
@@ -19,7 +19,7 @@ https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-nano
 
 - **No seed, no temperature** (HTTP 400). Every call is a new roll. `nb3.py` caches by request hash; the render only
   reads saved files.
-- **Slow.** Layer decomposition can take minutes; the timeout is 300 s (`CINELAYER_TIMEOUT`).
+- **Slow.** Layer decomposition can take minutes; the timeout is 300 s (`CINEZHANN_TIMEOUT`).
 - **Layer names are not documented** for plain decomposition; order is used as far → near. The SVG route names
   layers. Check the sheet and set `name`/`depth` by hand; `"locked": true` in `layers.json` keeps them on re-analyse.
 - **Canvas size.** Layers should share the input's canvas. `layers.py analyze` warns when they do not.
