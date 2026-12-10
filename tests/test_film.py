@@ -517,5 +517,125 @@ class FilmChecks(unittest.TestCase):
         self.assertIn('cannot load the font "Film Face" from fonts/none.woff2', r.stderr)
 
 
+
+def wav(path):
+    """(rate, channels, [samples of channel 0], [samples of channel 1]) of a 32-bit float or 16-bit WAV."""
+    import struct
+    b = Path(path).read_bytes()
+    assert b[:4] == b"RIFF" and b[8:12] == b"WAVE", "not a WAV file"
+    i, fmt, raw = 12, None, None
+    while i < len(b):
+        tag, size = b[i:i + 4], struct.unpack("<I", b[i + 4:i + 8])[0]
+        if tag == b"fmt ":
+            fmt = struct.unpack("<HHIIHH", b[i + 8:i + 24])
+        elif tag == b"data":
+            raw = b[i + 8:i + 8 + size]
+        i += 8 + size + (size & 1)
+    kind, ch, rate, _, _, bits = fmt
+    vals = struct.unpack(f"<{len(raw) // 4}f", raw) if kind == 3 else [v / 32768 for v in struct.unpack(f"<{len(raw) // 2}h", raw)]
+    return rate, ch, list(vals[0::ch]), list(vals[1::ch]) if ch > 1 else list(vals)
+
+
+def rms(xs):
+    return math.sqrt(sum(x * x for x in xs) / max(1, len(xs)))
+
+
+def window(xs, rate, a, b):
+    return xs[int(a * rate):int(b * rate)]
+
+
+def crossings(xs):
+    return sum(1 for x, y in zip(xs, xs[1:]) if (x < 0) != (y < 0))
+
+
+def pitch(xs, rate, lo=80, hi=2000):
+    """The fundamental of a harmonic sound: the lag where the signal best matches itself (autocorrelation)."""
+    best, lag = -1e9, None
+    for k in range(int(rate / hi), int(rate / lo)):
+        c = sum(x * y for x, y in zip(xs, xs[k:])) / (len(xs) - k)
+        if c > best:
+            best, lag = c, k
+    return rate / lag
+
+
+SOUND = """export default { size: [64, 36], fps: 10, look: { backdrop: '#808080' },
+  sets: { s: { pieces: {} } },
+  shots: [{ id: 'a', set: 's', from: 0, to: 1 }],
+  SOUND };"""
+
+
+class FilmSound(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.n = 0
+
+    def sound(self, body):
+        """Render the sound of a 1 s film whose sound(S) is `body`; returns the WAV's (rate, channels, left, right)."""
+        self.n += 1
+        proj = project(Path(self.tmp.name) / f"p{self.n}", SOUND.replace("SOUND", f"sound(S) {{ {body} }}"))
+        out = proj / "out.wav"
+        r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html", "--params", "film=../film.js",
+                            "--audio", str(out)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        self.log = r.stderr
+        return (*wav(out), out)
+
+    def test_a_tone_sounds_when_and_as_long_as_the_film_says(self):
+        rate, ch, left, right, _ = self.sound("S.tone({ at: 0.5, dur: 0.2, f: 440, gain: -6 });")
+        self.assertEqual((rate, ch), (48000, 2))
+        self.assertEqual(len(left), 48000, "as long as the film")
+        self.assertLess(rms(window(left, rate, 0, 0.48)), 1e-4, "silent before")
+        self.assertGreater(rms(window(left, rate, 0.55, 0.65)), 0.1, "sounding")
+        self.assertLess(rms(window(left, rate, 0.75, 1)), 1e-4, "and silent after")
+        self.assertAlmostEqual(crossings(window(left, rate, 0.55, 0.65)) / 2 / 0.1, 440, delta=15)
+
+    def test_a_pitch_can_glide(self):
+        rate, _, left, _, _ = self.sound("S.tone({ at: 0, dur: 1, f: [[0, 200], [1, 800]] });")
+        self.assertAlmostEqual(crossings(window(left, rate, 0.05, 0.15)) / 2 / 0.1, 260, delta=25)
+        self.assertAlmostEqual(crossings(window(left, rate, 0.85, 0.95)) / 2 / 0.1, 740, delta=25)
+
+    def test_pan_puts_a_sound_on_one_side(self):
+        rate, _, left, right, _ = self.sound("S.tone({ at: 0, dur: 1, f: 300, pan: -1 });")
+        self.assertGreater(rms(window(left, rate, 0.2, 0.8)), 0.1)
+        self.assertLess(rms(window(right, rate, 0.2, 0.8)), 1e-3)
+
+    def test_noise_is_seeded_so_the_sound_of_a_film_never_changes(self):
+        a = self.sound("S.noise({ at: 0.1, dur: 0.5, seed: 3, color: 'pink' });")[-1].read_bytes()
+        b = self.sound("S.noise({ at: 0.1, dur: 0.5, seed: 3, color: 'pink' });")[-1].read_bytes()
+        c = self.sound("S.noise({ at: 0.1, dur: 0.5, seed: 4, color: 'pink' });")[-1].read_bytes()
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, c)
+
+    def test_a_filter_takes_the_highs_out_of_noise(self):
+        rate, _, open_, _, _ = self.sound("S.noise({ at: 0, dur: 1, seed: 1 });")
+        rate, _, low, _, _ = self.sound("S.noise({ at: 0, dur: 1, seed: 1, filter: { type: 'lowpass', f: 300 } });")
+        self.assertLess(crossings(window(low, rate, 0.2, 0.8)), crossings(window(open_, rate, 0.2, 0.8)) / 4)
+
+    def test_a_pluck_rings_at_its_pitch_and_dies_away(self):
+        rate, _, left, _, _ = self.sound("S.pluck({ at: 0.1, f: 220, dur: 0.8 });")
+        self.assertAlmostEqual(pitch(window(left, rate, 0.2, 0.25), rate), 220, delta=4, msg="a string's tone is rich in harmonics: its pitch is its period")
+        self.assertLess(rms(window(left, rate, 0.7, 0.8)), 0.5 * rms(window(left, rate, 0.12, 0.22)))
+
+    def test_space_gives_a_sound_a_tail(self):
+        rate, _, dry, _, _ = self.sound("S.noise({ at: 0.2, dur: 0.05, seed: 2 });")
+        rate, _, wet, _, _ = self.sound("S.room({ decay: 1 }); S.noise({ at: 0.2, dur: 0.05, seed: 2, space: 1 });")
+        self.assertLess(rms(window(dry, rate, 0.4, 0.6)), 1e-4)
+        self.assertGreater(rms(window(wet, rate, 0.4, 0.6)), 1e-3)
+
+    def test_envelope_shapes_the_level_over_time(self):
+        rate, _, left, _, _ = self.sound("S.tone({ at: 0, dur: 1, f: 300, env: [[0, 0], [0.5, 1], [1, 0]] });")
+        self.assertLess(rms(window(left, rate, 0.0, 0.1)), 0.3 * rms(window(left, rate, 0.45, 0.55)))
+        self.assertLess(rms(window(left, rate, 0.9, 1.0)), 0.3 * rms(window(left, rate, 0.45, 0.55)))
+
+    def test_a_film_without_sound_says_so(self):
+        proj = project(Path(self.tmp.name) / "quiet", SOUND.replace("SOUND", "title: 'q'"))
+        r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html", "--params", "film=../film.js",
+                            "--audio", str(proj / "out.wav")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.assertIn("the film has no sound", r.stderr)
+        self.assertFalse((proj / "out.wav").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

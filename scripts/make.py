@@ -6,7 +6,9 @@
   make.py final  PROJECT [--format 9:16] [--shutter 4]   full size, motion blur, mastered sound, QC -> <title>.mp4
   make.py serve  PROJECT [--port 8123]            live preview in a browser (play / scrub)
 
-A draft or final takes the sound from scene.json's "audio" block (audio.py mix); without one it is silent.
+A film project (film.js) plays in engine/film.html and brings its own sound: the film's sound() is rendered with the
+picture and mastered (audio.py master). A scene project (scene.json) takes its sound from scene.json's "audio" block
+(audio.py mix). Without either the video is silent.
 """
 import argparse
 import http.server
@@ -21,11 +23,28 @@ KIT = Path(__file__).resolve().parent
 SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350), "21:9": (2560, 1080)}
 
 
+def is_film(project):
+    return (project / "film.js").is_file()
+
+
+def page(project, params):
+    """The engine page and its parameters: a film plays its film.js in film.html, a scene plays scene.json."""
+    if is_film(project):
+        return "engine/film.html", "film=../film.js&" + params
+    return "engine/index.html", params
+
+
 def capture(project, extra, params):
-    cmd = ["node", str(KIT / "capture.mjs"), "--root", str(project), "--page", "engine/index.html", "--params", params, *extra]
+    where, params = page(project, params)
+    cmd = ["node", str(KIT / "capture.mjs"), "--root", str(project), "--page", where, "--params", params, *extra]
     r = subprocess.run(cmd)
     if r.returncode:
         sys.exit("[make] capture failed (see above)")
+
+
+def load(project):
+    """scene.json of a scene project; a film keeps its settings in film.js, so it has none here."""
+    return {} if is_film(project) else json.loads((project / "scene.json").read_text())
 
 
 def slug(s):
@@ -50,6 +69,16 @@ def mux(video, audio, out):
 
 
 def with_sound(project, S, silent, out):
+    if is_film(project):
+        raw = project / "audio" / "film.raw.wav"
+        if not raw.is_file():
+            silent.replace(out)
+            print("[make] the film has no sound(): the video is silent")
+            return
+        subprocess.run([sys.executable, str(KIT / "audio.py"), "master", str(raw), str(project / "audio" / "film.wav")], check=True)
+        mux(silent, project / "audio" / "film.wav", out)
+        silent.unlink(missing_ok=True)
+        return
     if not (S.get("audio") or {}).get("music") and not (S.get("audio") or {}).get("voice") and not (S.get("audio") or {}).get("cues"):
         silent.replace(out)
         print("[make] no audio in scene.json: the video is silent")
@@ -57,6 +86,15 @@ def with_sound(project, S, silent, out):
     subprocess.run([sys.executable, str(KIT / "audio.py"), "mix", str(project)], check=True)
     mux(silent, project / "audio" / "mix.wav", out)
     silent.unlink(missing_ok=True)
+
+
+def sound_args(project):
+    """A film's sound is rendered by the same page as its picture: ask capture for it, after clearing the last one."""
+    if not is_film(project):
+        return []
+    raw = project / "audio" / "film.raw.wav"
+    raw.unlink(missing_ok=True)
+    return ["--audio", str(raw)]
 
 
 def size_params(a):
@@ -68,9 +106,9 @@ def size_params(a):
 
 def cmd_stills(a):
     project = Path(a.project).resolve()
-    S = json.loads((project / "scene.json").read_text())
-    probe = subprocess.run(["node", str(KIT / "capture.mjs"), "--root", str(project), "--page", "engine/index.html", "--probe",
-                            "--params", f"scale=0.5{size_params(a)}{'&shots=' + a.shots if a.shots else ''}"], capture_output=True, text=True)
+    where, params = page(project, f"scale=0.5{size_params(a)}{'&shots=' + a.shots if a.shots else ''}")
+    probe = subprocess.run(["node", str(KIT / "capture.mjs"), "--root", str(project), "--page", where, "--probe", "--params", params],
+                           capture_output=True, text=True)
     m = re.search(r"(\d+) frames @ ([\d.]+) fps", probe.stderr)
     if not m:
         sys.exit(f"[make] probe failed:\n{probe.stderr[-2000:]}")
@@ -114,12 +152,12 @@ def contact_sheet(files, times, out, tile=640, gap=8):
 
 def cmd_draft(a):
     project = Path(a.project).resolve()
-    S = json.loads((project / "scene.json").read_text())
+    S = load(project)
     out = next_version(project / "renders", "draft")
     silent = out.with_suffix(".silent.mp4")
     params = "scale=0.5&shutter=1" + size_params(a) + (f"&shots={a.shots}" if a.shots else "")
     capture(project, ["--video", str(silent), "--format", "jpeg", "--crf", "23", "--maxrate", "4M", "--workers", str(a.workers),
-                      "--status", str(project / "renders" / "draft.status.json")], params)
+                      "--status", str(project / "renders" / "draft.status.json"), *sound_args(project)], params)
     with_sound(project, S, silent, out)
     print(f"[make] show the user: {out}")
 
@@ -131,16 +169,21 @@ def final_shutter(S, asked=None):
 
 def cmd_final(a):
     project = Path(a.project).resolve()
-    S = json.loads((project / "scene.json").read_text())
-    w, h = SIZES[a.format] if a.format else (S.get("width", 1920), S.get("height", 1080))
+    S = load(project)
     shutter = final_shutter(S, a.shutter)
+    if is_film(project):                              # a film knows its own size; --format asks for another frame
+        params = f"scale=1{size_params(a)}"
+    else:
+        w, h = SIZES[a.format] if a.format else (S.get("width", 1920), S.get("height", 1080))
+        params = f"w={w}&h={h}&shutter={shutter}"
     name = slug(S.get("title", project.name)) + (f"-{a.format.replace(':', 'x')}" if a.format else "")
     out = project / f"{name}.mp4"
     silent = project / "renders" / f"{name}.silent.mp4"
     capture(project, ["--video", str(silent), "--crf", "17", "--maxrate", "12M", "--workers", str(a.workers),
-                      "--status", str(project / "renders" / "final.status.json")], f"w={w}&h={h}&shutter={shutter}")
+                      "--status", str(project / "renders" / "final.status.json"), *sound_args(project)],
+            params)
     with_sound(project, S, silent, out)
-    subprocess.run([sys.executable, str(KIT / "qc.py"), str(out), "--scene", str(project / "scene.json")])
+    subprocess.run([sys.executable, str(KIT / "qc.py"), str(out), *([] if is_film(project) else ["--scene", str(project / "scene.json")])])
     print(f"[make] final: {out}")
 
 
@@ -148,7 +191,8 @@ def cmd_serve(a):
     project = Path(a.project).resolve()
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(project))
     with http.server.ThreadingHTTPServer(("127.0.0.1", a.port), handler) as srv:
-        print(f"[make] preview: http://127.0.0.1:{a.port}/engine/index.html   (Ctrl+C to stop)")
+        where, params = page(project, "scale=0.5")
+        print(f"[make] preview: http://127.0.0.1:{a.port}/{where}?{params}   (Ctrl+C to stop)")
         srv.serve_forever()
 
 

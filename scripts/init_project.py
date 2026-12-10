@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Make a project folder: engine copy, empty scene.json, folders for sources, layers, audio and renders.
+"""Make a project folder with an engine copy and folders for pictures, sound and renders.
 
-  init_project.py my-video [--format 16:9|9:16|1:1|4:5] [--fps 30] [--title "My video"]
-  init_project.py my-video --example valley       # start from a finished example (examples/ in the kit)
-  init_project.py my-video --update-engine        # refresh the engine copy from the kit, keep everything else
+  init_project.py my-film --film [--format 16:9|9:16|1:1|4:5] [--fps 30] [--title "My film"]   a film: film.js, art/, fonts/
+  init_project.py my-video [--format ...]          a picture with a camera over its layers: scene.json, sources/, layers/
+  init_project.py my-film --example simit          start from a finished example (examples/ in the kit)
+  init_project.py my-film --update-engine          refresh the engine copy from the kit, keep everything else
 """
 import argparse
 import json
@@ -17,7 +18,11 @@ SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080), "4:5":
 
 
 def examples():
-    return sorted(d.name for d in (KIT / "examples").iterdir() if (d / "scene.json").is_file())
+    return sorted(d.name for d in (KIT / "examples").iterdir() if (d / "scene.json").is_file() or (d / "film.js").is_file())
+
+
+def is_project(root):
+    return (root / "scene.json").exists() or (root / "film.js").exists()
 
 
 def main():
@@ -26,6 +31,7 @@ def main():
     p.add_argument("--format", default="16:9", choices=SIZES)
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--title", default=None)
+    p.add_argument("--film", action="store_true", help="a film written as code (film.js): pieces, poses, shots, sound")
     p.add_argument("--update-engine", action="store_true")
     p.add_argument("--example", help="copy a finished example into the new project: " + ", ".join(examples()))
     a = p.parse_args()
@@ -33,20 +39,38 @@ def main():
     if a.example and a.example not in examples():
         sys.exit(f"[init] no example named '{a.example}'. Examples: {', '.join(examples())}")
     if a.update_engine:
-        if not (root / "scene.json").exists():
+        if not is_project(root):
             sys.exit(f"[init] {root} is not a cinezhann project")
         shutil.rmtree(root / "engine", ignore_errors=True)
         shutil.copytree(KIT / "engine", root / "engine")
         print(f"[init] engine refreshed in {root}")
         return
-    if (root / "scene.json").exists():
-        sys.exit(f"[init] EXISTS: {root} already has a scene.json; open it instead of making a new one")
+    if is_project(root):
+        made = "film.js" if (root / "film.js").exists() else "scene.json"
+        sys.exit(f"[init] EXISTS: {root} already has a {made}; open it instead of making a new one")
+    w, h = SIZES[a.format]
+    title = a.title or root.name
+    if a.example and (KIT / "examples" / a.example / "film.js").is_file():
+        film_project(root, KIT / "examples" / a.example)
+        print(f"[init] example '{a.example}' ready: {root}")
+        print(f"  next: python3 {KIT / 'scripts' / 'make.py'} stills {root}")
+        return
+    if a.film:
+        film_project(root)
+        film = (KIT / "templates" / "film.js").read_text()
+        for key, value in {"__TITLE_COMMENT__": title, "__TITLE__": json.dumps(title, ensure_ascii=False),
+                           "__W__": str(w), "__H__": str(h), "__FPS__": str(a.fps)}.items():
+            film = film.replace(key, value)
+        (root / "film.js").write_text(film)
+        (root / "STATE.md").write_text((KIT / "templates" / "STATE.md").read_text().replace("{title}", title))
+        print(f"[init] film ready: {root}")
+        print(f"  next: write film.js, then  python3 {KIT / 'scripts' / 'make.py'} stills {root}")
+        return
     for sub in ("sources", "layers", "audio", "renders"):
         (root / sub).mkdir(parents=True, exist_ok=True)
     shutil.copytree(KIT / "engine", root / "engine", dirs_exist_ok=True)
-    w, h = SIZES[a.format]
     scene = json.loads((KIT / "templates" / "scene.json").read_text())
-    scene.update({"title": a.title or root.name, "width": w, "height": h, "fps": a.fps, "shots": []})
+    scene.update({"title": title, "width": w, "height": h, "fps": a.fps, "shots": []})
     (root / "scene.json").write_text(json.dumps(scene, indent=2, ensure_ascii=False) + "\n")
     (root / "STATE.md").write_text((KIT / "templates" / "STATE.md").read_text().replace("{title}", scene["title"]))
     if a.example:                                     # the example's scene, layers and sound replace the empty ones
@@ -59,6 +83,15 @@ def main():
         return
     print(f"[init] project ready: {root}")
     print("  next: put or generate a picture in sources/, then  nb3.py decompose --image sources/s1.png --out layers/s1")
+
+
+def film_project(root, example=None):
+    """Folders and engine of a film project; with an example, its film.js, art and fonts."""
+    for sub in ("art", "fonts", "audio", "renders"):
+        (root / sub).mkdir(parents=True, exist_ok=True)
+    shutil.copytree(KIT / "engine", root / "engine", dirs_exist_ok=True)
+    if example:
+        shutil.copytree(example, root, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.py", "README*", "__pycache__"))
 
 
 if __name__ == "__main__":

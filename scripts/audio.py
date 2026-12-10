@@ -3,6 +3,7 @@
 
   audio.py mix  PROJECT [--length 12.5] [--out audio/mix.wav]   music + voice + timed cues -> master (-14 LUFS)
   audio.py pad  OUT.wav --length 12 [--key A] [--mood warm|dark]  a quiet generated ambient bed (drafts, tests)
+  audio.py master RAW.wav OUT.wav [--lufs -14] [--tp -1]    any mix -> -14 LUFS, true peak under -1 dBTP (a film's sound)
 
 scene.json:
   "audio": {
@@ -89,17 +90,44 @@ def cmd_mix(a):
     raw = out.with_name(out.stem + ".raw.wav")
     run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", *inputs, "-filter_complex", ";".join(filters), "-map", "[mix]",
          "-c:a", "pcm_f32le", "-ar", "48000", str(raw)])
-    # two-pass loudness: measure, then normalise linearly to the target with a true-peak ceiling
-    target, tp = A.get("lufs", -14), A.get("truePeak", -1)
+    after = master(raw, out, A.get("lufs", -14), A.get("truePeak", -1))
+    raw.unlink(missing_ok=True)
+    print(f"[audio] master -> {out}  ({after['input_i'] if after else '?'} LUFS, peak {after['input_tp'] if after else '?'} dBTP, {length:.2f} s)")
+
+
+def master(raw, out, target=-14.0, tp=-1.0):
+    """Two-pass loudness: measure, limit the peaks if the gain would push them over the ceiling, then normalise
+    linearly to the target. Returns the measurement of the result."""
+    raw, out = Path(raw), Path(out)
     m = measure_loudness(raw)
-    ln = f"loudnorm=I={target}:TP={tp}:LRA=11"
+    src, lim = raw, out.with_name(out.stem + ".limited.wav")
+    over = lambda m: float(m["input_tp"]) + target - float(m["input_i"]) - tp        # dB the peaks would end above the ceiling
+    extra = 0.8                                   # the limiter holds sample peaks; true peaks sit a little higher
+    for _ in range(5):                            # limit the peaks (from the raw mix each time) until one gain fits
+        if not m or over(m) <= -0.1:
+            break
+        ceiling = 10 ** ((tp - extra - (target - float(m["input_i"]))) / 20)
+        run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw), "-af",
+             f"alimiter=limit={min(1, max(0.0625, ceiling)):.5f}:attack=3:release=60:level=disabled", "-c:a", "pcm_f32le", str(lim)])
+        src, m = lim, measure_loudness(lim)
+        extra += 0.5
+    lra = min(50, max(11, float(m["input_lra"]) + 1)) if m else 11              # a ceiling only: linear mode keeps the film's own dynamics
+    ln = f"loudnorm=I={target}:TP={tp}:LRA={lra:.1f}"
     if m:
         ln += (f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
                f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
-    run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw), "-af", ln, "-ar", "48000", "-c:a", "pcm_s24le", str(out)])
-    raw.unlink(missing_ok=True)
+    run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src), "-af", ln, "-ar", "48000", "-c:a", "pcm_s24le", str(out)])
+    lim.unlink(missing_ok=True)
     after = measure_loudness(out)
-    print(f"[audio] master -> {out}  ({after['input_i'] if after else '?'} LUFS, peak {after['input_tp'] if after else '?'} dBTP, {length:.2f} s)")
+    if after:                                     # linear when one gain was enough; dynamic means loudnorm had to ride the level
+        linear = m and over(m) <= 0.05
+        after["mode"] = "linear" if linear else "dynamic (the loudest peaks stand too far above the rest: lower them and master again)"
+    return after
+
+
+def cmd_master(a):
+    after = master(a.raw, a.out, a.lufs, a.tp)
+    print(f"[audio] master -> {a.out}  ({after['input_i']} LUFS, peak {after['input_tp']} dBTP, {after['mode']})")
 
 
 MOODS = {"warm": [0, 4, 7, 11], "dark": [0, 3, 7, 10], "open": [0, 7, 14, 16]}
@@ -129,6 +157,8 @@ def main():
     d = sub.add_parser("pad"); d.add_argument("out"); d.add_argument("--length", type=float, required=True)
     d.add_argument("--key", default="A", choices=NOTES); d.add_argument("--mood", default="warm", choices=MOODS)
     d.set_defaults(func=cmd_pad)
+    s = sub.add_parser("master"); s.add_argument("raw"); s.add_argument("out"); s.add_argument("--lufs", type=float, default=-14)
+    s.add_argument("--tp", type=float, default=-1); s.set_defaults(func=cmd_master)
     a = p.parse_args()
     a.func(a)
 

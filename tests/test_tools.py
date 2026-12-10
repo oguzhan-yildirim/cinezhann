@@ -420,5 +420,78 @@ class EndToEnd(unittest.TestCase):
             self.assertFalse(proj.exists())
 
 
+
+def probe(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration:format=duration", "-of", "json", str(path)],
+                       capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+def loudness(path):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    return json.loads(r.stderr[r.stderr.rindex("{"):r.stderr.rindex("}") + 1])
+
+
+TINY_FILM = """export default { title: 'Tiny film', size: [320, 180], fps: 10, look: { backdrop: '#336699' },
+  sets: { s: { pieces: {} } },
+  shots: [{ id: 'a', set: 's', from: 0, to: 1.5 }],
+  sound(S) { S.tone({ at: 0, dur: 1.5, f: 220, gain: -20 }); S.noise({ at: 0.7, dur: 0.05, seed: 1, gain: -1 }); } };"""
+
+
+class FilmProjects(unittest.TestCase):
+    def test_master_brings_a_mix_to_minus_14_lufs_under_a_true_peak_ceiling(self):
+        with tempfile.TemporaryDirectory() as d:
+            raw, out = Path(d) / "raw.wav", Path(d) / "master.wav"
+            # a bed with loud hits in it, like a film: gain alone would push the hits over the ceiling
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=220:d=6:sample_rate=48000", "-f", "lavfi",
+                            "-i", "aevalsrc='0.95*sin(2*PI*90*t)*exp(-20*mod(t,1.5))':d=6:s=48000", "-filter_complex",
+                            "[0]volume=-17dB[a];[a][1]amix=inputs=2:normalize=0", "-ac", "2", str(raw)], check=True)
+            r = subprocess.run([sys.executable, str(KIT / "scripts/audio.py"), "master", str(raw), str(out)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            m = loudness(out)
+            self.assertAlmostEqual(float(m["input_i"]), -14, delta=0.5)
+            self.assertLessEqual(float(m["input_tp"]), -0.9)
+            self.assertIn("linear", r.stdout, "the film's own dynamics are kept: the gain is one number")
+
+    def test_draft_of_a_film_project_has_its_picture_and_its_sound(self):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "tiny"
+            r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue((proj / "film.js").is_file(), "a film project starts from a film.js")
+            (proj / "film.js").write_text(TINY_FILM)
+            r = subprocess.run([sys.executable, str(KIT / "scripts/make.py"), "draft", str(proj)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, (r.stdout + r.stderr)[-3000:])
+            info = probe(proj / "renders" / "draft-v1.mp4")
+            self.assertEqual(sorted(s["codec_type"] for s in info["streams"]), ["audio", "video"])
+            self.assertAlmostEqual(float(info["format"]["duration"]), 1.5, delta=0.1)
+
+    def test_the_film_starter_plays_as_it_is(self):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "first"
+            r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film", "--format", "9:16"],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            cap = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html",
+                                  "--params", "film=../film.js&scale=0.25", "--probe"], capture_output=True, text=True)
+            self.assertEqual(cap.returncode, 0, cap.stderr[-2000:])
+            self.assertIn("page: 270x480", cap.stderr, "the starter takes the format asked for")
+            again = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film"], capture_output=True, text=True)
+            self.assertNotEqual(again.returncode, 0, "a second init must not overwrite the film")
+            self.assertIn("EXISTS", again.stdout + again.stderr)
+
+    def test_the_simit_film_comes_ready_to_render(self):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "simit"
+            r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--example", "simit"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue((proj / "engine" / "film.html").is_file())
+            cap = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html",
+                                  "--params", "film=../film.js&scale=0.25", "--probe"], capture_output=True, text=True)
+            self.assertEqual(cap.returncode, 0, cap.stderr[-2000:])   # every picture and font the film names loaded
+            self.assertIn("630 frames @ 30 fps", cap.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

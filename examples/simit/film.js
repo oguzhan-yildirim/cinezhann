@@ -110,7 +110,7 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
   }
 
   // ---------------------------------------------------------------- shot 1, the hook: it lands
-  const HOOK = { touch: F(22), feet: [-0.6, RAIL], spot: F(32), look: F(50) };
+  const HOOK = { touch: F(21), feet: [-0.6, RAIL], spot: F(35), look: F(49) };
   function hook($, cam, t, T) {
     const g = $.gull, h = twos(t), { touch, feet } = HOOK;
     if (h < touch) {                                 // the dive began before the film did: it is already moving in frame 1
@@ -143,9 +143,9 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
   }
 
   // ---------------------------------------------------------------- shot 3: it sidles up to the simit, a hand arrives
-  //       starts on frame  from    to     how high it hops
-  const STEPS = [[8, -0.6, -0.505, 1], [18, -0.505, -0.41, 1], [28, -0.41, -0.33, 1], [58, -0.33, -0.24, 0.5], [68, -0.24, -0.165, 0.5]];
-  const CREEP = { step: F(8), bump: F(36), stare: [F(38), F(54)], lean: F(80), hand: F(74), meet: F(98), feet: -0.165 };
+  //       starts on frame  from    to     how high it hops (each step lands a quaver later)
+  const STEPS = [[7, -0.6, -0.505, 1], [21, -0.505, -0.41, 1], [35, -0.41, -0.33, 1], [63, -0.33, -0.24, 0.5], [77, -0.24, -0.165, 0.5]];
+  const CREEP = { step: F(7), bump: F(42), stare: [F(44), F(63)], lean: F(84), hand: F(70), meet: F(98), feet: -0.165 };
   const HOVER = { at: [0.385, -0.03], rot: 4 };     // where the hand stops: over the simit, not yet on it
   function creep($, cam, t, T) {
     const g = $.gull, h = twos(t);
@@ -180,16 +180,21 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
   }
 
   // ---------------------------------------------------------------- shot 4, the turn: both go for it, the gull is faster
-  const SNATCH = { go: F(22), take: F(24), slap: F(26), up: F(28), swipe: F(32), drop: F(40), feet: CREEP.feet };
+  const SNATCH = { go: F(24), take: F(26), slap: F(28), up: F(30), swipe: F(35), drop: F(42), fall: F(7), feet: CREEP.feet };
   const FLIGHT = [[-0.13, 0.05], [-0.18, 0.2], [-0.1, 0.33], [0.12, 0.42], [0.5, 0.5], [1.1, 0.6]];
   const SEEDS = Object.keys(seeds);
   // the seeds jump when the hand comes down: each one flies its own arc, bounces once on the rail and lies still
+  const seedFlight = (i) => {
+    const vx = lerp(-0.5, 0.7, rnd(i, 1)), vy = lerp(0.45, 1.2, rnd(i, 2)), G = 3.2, floor = RAIL + lerp(-0.035, 0.03, rnd(i, 3));
+    const x0 = 0.2 + lerp(-0.08, 0.08, rnd(i, 4)), y0 = -0.11, air = (vy + Math.sqrt(vy * vy + 2 * G * (y0 - floor))) / G;
+    const up = 0.3 * (G * air - vy);
+    return { vx, vy, G, floor, x0, y0, air, up, hopT: (2 * up) / G };
+  };
+  const SEED_COUNT = 18;                             // six seed pictures, three copies each
   function scatter($, tau) {
     if (tau <= 0) return;
     SEEDS.flatMap((n) => $[n]).forEach((s, i) => {
-      const vx = lerp(-0.5, 0.7, rnd(i, 1)), vy = lerp(0.45, 1.2, rnd(i, 2)), G = 3.2, floor = RAIL + lerp(-0.035, 0.03, rnd(i, 3));
-      const x0 = 0.2 + lerp(-0.08, 0.08, rnd(i, 4)), y0 = -0.11, air = (vy + Math.sqrt(vy * vy + 2 * G * (y0 - floor))) / G;
-      const up = 0.3 * (G * air - vy), hopT = (2 * up) / G, d = tau - air;
+      const { vx, vy, G, floor, x0, y0, air, up, hopT } = seedFlight(i), d = tau - air;
       s.visible = true;
       s.rot = 720 * (rnd(i, 5) - 0.5) * Math.min(tau, air + hopT);
       if (d < 0) { s.x = x0 + vx * tau; s.y = y0 + vy * tau - 0.5 * G * tau * tau; }
@@ -228,9 +233,9 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     hand.put(...GRASP, lerp(HOVER.at[0] - 0.012 * M.at(h, 0, go), 0.25, strike), lerp(HOVER.at[1] + 0.018 * wind, -0.105, strike));
     if (h >= slap) {
       slapped(hand, $.paper);
-      const swipe = EASE.outCubic(M.at(h, SNATCH.swipe, F(6))), fall = EASE.inQuad(M.at(h, SNATCH.drop, F(8)));
+      const swipe = EASE.outCubic(M.at(h, SNATCH.swipe, F(6))), fall = EASE.inQuad(M.at(h, SNATCH.drop, SNATCH.fall));
       hand.rot -= 24 * (swipe - fall);
-      hand.sy = 1 - 0.1 * M.pulse(h, slap, 0.02, 0.25) - 0.08 * M.pulse(h, SNATCH.drop + F(8), 0.02, 0.2);
+      hand.sy = 1 - 0.1 * M.pulse(h, slap, 0.02, 0.25) - 0.08 * M.pulse(h, SNATCH.drop + SNATCH.fall, 0.02, 0.2);
     }
     const tight = EASE.inOutSine(M.at(t, 0, go)), out = EASE.inOutCubic(M.at(t, up - 0.05, 0.75));
     cam.focus = 0.82; cam.aperture = 0.14;
@@ -241,7 +246,7 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
   }
 
   // ---------------------------------------------------------------- shot 5: what is left is the tea
-  const TEA = { drum: F(4), slide: F(12), grip: F(26), lift: F(30), gone: F(58), rot: 16, off: [0.03, 0.005] };
+  const TEA = { drum: F(5), slide: F(14), grip: F(28), lift: F(35), gone: F(63), rot: 16, off: [0.03, 0.005] };
   const TEA_AT = (() => { const [x, y] = spot(deckArt, 'glass', ...WAIST); return [x + TEA.off[0], y + TEA.off[1]]; })();
   function after($, cam, t, T) {
     const since = T - CUT.snatch, h = twos(t), hand = $.hand, glass = $.glass;
@@ -366,6 +371,7 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     afloat(bird, [a.x, a.y, M.along(OUT_Z, k).x]);
     return a.angle;
   };
+  const SHEETS = F(35), TITLE = F(91), TAG = F(126);  // the sheets appear, the name lands, the line under it
   function reveal($, cam, t, T) {
     strait($, T);
     const thief = $.thief, k = M.at(t, -0.4, 5.6);
@@ -391,10 +397,255 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     cam.k = lerp(1.1, 0.38, back) - 0.015 * drift;
     cam.x = lerp(-0.12, 0, EASE.inOutSine(M.at(t, 0, 1.3))) - 0.45 * back; cam.y = 0.02 * back;
     cam.orbit = 50 * back + 5 * drift; cam.rise = 12 * back + 2 * drift;
-    cam.sheets = EASE.inOutSine(M.at(t, 1.15, 1));
+    cam.sheets = EASE.inOutSine(M.at(t, SHEETS, 1));
     cam.shake = 0.25 * (1 - back);
-    $.title.visible = t >= 3.1; $.title.reveal = M.at(t, 3.1, 0.9);
-    $.tag.visible = t >= 4.1; $.tag.reveal = M.at(t, 4.1, 0.7);
+    $.title.visible = t >= TITLE; $.title.reveal = M.at(t, TITLE, 0.9);
+    $.tag.visible = t >= TAG; $.tag.reveal = M.at(t, TAG, 0.7);
+  }
+
+  // ---------------------------------------------------------------- sound
+  // Everything the picture does sounds on the frame it happens, and the score is cut to the same 9/8 (2+2+2+3): a
+  // quaver is 7 frames, so the cues above fall on its grid. Bars count from 0, each 2.1 s:
+  //            0 hook        1-2 strait           3-4 creep                 5 snatch               6 after      7-9 reveal
+  //   darbuka  downbeats     the full pattern     ghost notes, then none    stop-down, impact      one tap      full, a roll, the name
+  //   bass     D             D                    D                         D on the impact        D            D
+  //   saz      an "aha"      theme (bar 2)        a note a step, tremolo    a run down as it goes  the sigh     theme an octave up, cadence
+  //   horn     -             bar 1, quaver 4      -                         -                      -            on the name (bar 8)
+  // One room for all of it, beds that cross the cuts, every bird and hand sound where the picture puts it.
+  const Q = BAR / 9;
+  const beat = (bar, q) => bar * BAR + q * Q;
+  const lin = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k));
+  function sound(S) {
+    const { hz } = S;
+    S.room({ decay: 1.8, tone: 3800 });
+    S.limit({ ceiling: -2 });
+    const hit = (o) => ({ env: [[0, 0], [0.002, 1], [o.dur, 0]], ...o });
+
+    // ---- places. A bed starts a little before its cut and ends a little after it.
+    const bed = (o, [a, b], fade, swell = () => 1) => {
+      const env = [];
+      for (let t = 0; t <= b - a + 1e-9; t += 0.05) env.push([t, Math.max(0, Math.min(a === 0 ? 1 : t / fade, (b - a - t) / fade, 1)) * swell(a + t)]);
+      S.noise({ ...o, at: a, dur: b - a, env });
+    };
+    const DECK = [[0, CUT.wide + 0.35], [CUT.creep - 0.3, CUT.reveal + 0.35]];
+    const WIDE = [[CUT.wide - 0.35, CUT.creep + 0.3], [CUT.reveal - 0.4, CUT.end]];
+    const lap = (T) => 0.45 + 0.35 * Math.sin((TAU * T) / 2.9) ** 2 + 0.2 * Math.sin((TAU * T) / 1.7 + 1) ** 2;
+    const open = (T) => 0.55 + 0.45 * Math.sin((TAU * T) / 3.6 + 0.5) ** 2;
+    DECK.forEach((r, i) => {
+      bed({ color: 'pink', seed: 11 + i, gain: -16, filter: [{ type: 'lowpass', f: 1100 }, { type: 'highpass', f: 90 }], pan: -0.1 }, r, 0.35, lap);  // water on the hull
+      bed({ color: 'brown', seed: 21 + i, gain: -14, filter: { type: 'lowpass', f: 140 } }, r, 0.35);                                               // the engine below
+      bed({ color: 'pink', seed: 31 + i, gain: -32, filter: [{ type: 'highpass', f: 500 }, { type: 'lowpass', f: 3000 }], pan: 0.3 }, r, 0.35,
+        (T) => 0.6 + 0.4 * Math.sin((TAU * T) / 4.3) ** 2);                                                                                         // wind
+      const len = r[1] - r[0], edge = [[0, r[0] ? 0 : 1], [0.35, 1], [len - 0.35, 1], [len, 0]];
+      S.tone({ at: r[0], dur: len, f: 46, gain: -25, env: edge });                                                                                // the diesel's hum,
+      S.tone({ at: r[0], dur: len, f: 92, wave: 'triangle', gain: -35, env: edge });                                                              // and what a phone can play of it
+    });
+    WIDE.forEach((r, i) => {
+      bed({ color: 'pink', seed: 41 + i, gain: -21, filter: { type: 'bandpass', f: 600, q: 0.5 }, space: 0.2 }, r, 0.4, open);                    // open water
+      bed({ color: 'brown', seed: 51 + i, gain: -29, filter: { type: 'lowpass', f: 260 }, pan: 0.2 }, r, 0.4);                                      // the city across it
+      bed({ color: 'pink', seed: 61 + i, gain: -36, filter: { type: 'highpass', f: 2500 }, pan: -0.2 }, r, 0.4, open);                             // spray
+    });
+
+    // ---- the gull
+    const cry = (at, { p = 1, n = 1, gap = 0.21, len = 0.17, gain = -14, pan = 0, space = 0.25, seed = 1 } = {}) => {
+      for (let k = 0; k < n; k++) {
+        const t = at + k * gap, P = 830 * p * (1 - 0.04 * k), d = len * (k === n - 1 ? 1.4 : 1);
+        const v = { at: t, dur: d, f: [[0, P * 0.72], [0.035, P * 1.06], [d * 0.6, P], [d, P * 0.78]], env: [[0, 0], [0.012, 1], [d * 0.55, 0.75], [d, 0]], pan, space };
+        S.tone({ ...v, wave: 'sawtooth', gain, filter: [{ type: 'highpass', f: 600 }, { type: 'peaking', f: 1900, q: 1.4, gain: 9 }, { type: 'peaking', f: 3300, q: 2, gain: 5 }, { type: 'lowpass', f: 5200 }] });
+        S.tone({ ...v, wave: 'square', gain: gain - 9, detune: 35, filter: { type: 'bandpass', f: 2400, q: 2 } });
+        S.noise({ ...v, f: undefined, seed: seed + k, gain: gain - 14, filter: { type: 'bandpass', f: 2600, q: 1.5 } });
+      }
+    };
+    const flap = (at, { gain = -16, pan = 0, space = 0.1, big = 1, seed = 3 } = {}) => {
+      const d = 0.14 * big;
+      S.noise({ at, dur: d, seed, gain, pan, space, env: [[0, 0], [0.025, 1], [d, 0]], filter: { type: 'bandpass', f: [[0, 900], [d, 350]], q: 0.9 } });
+      S.tone(hit({ at, dur: 0.08, f: [[0, 110], [0.08, 70]], gain: gain - 6, pan }));
+    };
+    // the down strokes of a wing, read from the same drawings the picture shows
+    const downs = (from, to, frameAt) => {
+      const out = [];
+      let was = null;
+      for (let f = Math.round(from * 30); f < Math.round(to * 30); f++) { const now = frameAt(f / 30); if (now === 'down' && was !== 'down') out.push(f / 30); was = now; }
+      return out;
+    };
+    const step = (at, gain = -23, pan = 0) => {
+      S.noise(hit({ at, dur: 0.03, seed: 13, gain, pan, filter: { type: 'bandpass', f: 1800, q: 1.6 } }));
+      S.tone(hit({ at, dur: 0.04, f: [[0, 320], [0.04, 220]], gain: gain - 4, pan }));
+    };
+    const thud = (at, gain = -8, pan = 0) => {
+      S.tone(hit({ at, dur: 0.12, f: [[0, 150], [0.12, 62]], gain, pan }));
+      S.noise(hit({ at, dur: 0.05, seed: 5, gain: gain - 8, pan, filter: [{ type: 'lowpass', f: 2200 }, { type: 'highpass', f: 180 }] }));
+    };
+    const feathers = (at, gain = -26, pan = 0, d = 0.16) =>
+      S.noise({ at, dur: d, seed: 19, gain, pan, env: [[0, 0], [d * 0.3, 1], [d, 0]], filter: { type: 'bandpass', f: 1500, q: 0.8 } });
+
+    // ---- glass, paper, hands, seeds
+    const clink = (at, gain = -18, pan = 0, pitch = 1, damp = 0) => {
+      [[2380, 1, 0.35], [3910, 0.6, 0.22], [5620, 0.35, 0.14], [7450, 0.2, 0.08]].forEach(([f, a, d]) =>
+        S.tone(hit({ at, dur: d * (1 - 0.7 * damp), f: f * pitch, gain: gain + 20 * Math.log10(a), pan, space: 0.15 })));
+      S.noise(hit({ at, dur: 0.012, seed: 9, gain: gain - 6, pan, filter: { type: 'highpass', f: 3000 } }));
+    };
+    const rattle = (at, amount = 1, pan = -0.1) => {                // the glass knocks on its saucer on every swing
+      for (let k = 0; k < 6; k++) {
+        const a = Math.min(1.6, amount * Math.exp((-3.2 * k) / 13)), g = 20 * Math.log10(a);
+        clink(at + k / 13, -23 + g, pan, k % 2 ? 1.02 : 1);
+        if (k % 2 === 0) S.tone(hit({ at: at + k / 13, dur: 0.06, f: 1180, gain: -31 + g, pan }));
+      }
+    };
+    const paper = (at, gain = -22, pan = 0, d = 0.08, seed = 23) =>
+      S.noise({ at, dur: d, seed, gain, pan, env: [[0, 0], [0.004, 1], [d * 0.4, 0.4], [d, 0]], filter: [{ type: 'highpass', f: 1800 }, { type: 'peaking', f: 4200, q: 1, gain: 4 }] });
+    const slap = (at, gain = -6, pan = 0.25) => {
+      S.noise({ at, dur: 0.1, seed: 17, gain, pan, space: 0.2, env: [[0, 0], [0.002, 1], [0.025, 0.35], [0.1, 0]], filter: [{ type: 'lowpass', f: 5000 }, { type: 'highpass', f: 250 }] });
+      S.tone(hit({ at, dur: 0.14, f: [[0, 130], [0.14, 58]], gain: gain - 2, pan }));
+      paper(at + 0.01, gain - 10, pan);
+    };
+    const crunch = (at, gain = -12, pan = 0) => {
+      for (let k = 0; k < 6; k++) S.noise(hit({ at: at + k * 0.011 + (k % 2) * 0.004, dur: 0.012, seed: 70 + k, gain: gain - k * 1.5, pan, filter: { type: 'bandpass', f: 2600 + 500 * (k % 3), q: 1.2 } }));
+    };
+    const sleeve = (at, d, gain = -27, pan = 0.5) =>
+      S.noise({ at, dur: d, seed: 37, color: 'pink', gain, pan, env: [[0, 0], [d * 0.4, 1], [d, 0]], filter: { type: 'bandpass', f: 900, q: 0.6 } });
+    const swish = (at, gain = -18, pan = 0.3, d = 0.22) =>
+      S.noise({ at, dur: d, seed: 33, gain, pan, env: [[0, 0], [d * 0.45, 1], [d, 0]], filter: { type: 'bandpass', f: [[0, 500], [d * 0.45, 1300], [d, 700]], q: 0.9 } });
+    const tick = (at, gain = -26, pan = 0, f = 2500) => {
+      S.noise(hit({ at, dur: 0.025, seed: 83, gain, pan, filter: { type: 'bandpass', f, q: 1.5 } }));
+      S.tone(hit({ at, dur: 0.02, f: f / 4, gain: gain - 6, pan }));
+    };
+    // a low swell that peaks on a cut (cinecode's whoosh: body under 150 Hz, air 20 dB down), or air rushing past
+    const swell = (peak, { before = 0.45, after = 0.22, gain = -10, pan = 0, air = -22 } = {}) => {
+      const at = peak - before, d = before + after, env = [[0, 0], [before * 0.6, 0.35], [before, 1], [d, 0]];
+      S.tone({ at, dur: d, f: [[0, 55], [before, 95], [d, 70]], wave: 'sawtooth', gain, pan, env, filter: { type: 'lowpass', f: 240 } });
+      S.noise({ at, dur: d, seed: 29, color: 'pink', gain: gain + air, pan, env, filter: { type: 'bandpass', f: [[0, 400], [before, 1600], [d, 700]], q: 0.8 } });
+    };
+    const horn = (at, len = 1.4, gain = -9, space = 0.6) => {
+      for (const [n, g] of [['D3', 0], ['A3', -4], ['D2', -8]]) {
+        const f = hz(n);
+        S.tone({ at, dur: len, f: [[0, f * 0.97], [0.1, f]], wave: 'sawtooth', gain: gain + g, space, pan: -0.15,
+          env: [[0, 0], [0.07, 0.75], [0.16, 1], [len - 0.35, 0.92], [len, 0]], filter: [{ type: 'lowpass', f: 1100, q: 1.2 }, { type: 'peaking', f: 480, q: 1, gain: 5 }] });
+      }
+    };
+
+    // ---- the band: a darbuka, a saz (doubled strings), an oud-like bass
+    const DRUM = {
+      D: (at, g = 0) => { S.tone({ at, dur: 0.38, f: [[0, 112], [0.1, 74], [0.38, 68]], gain: -7 + g, space: 0.12, env: [[0, 0], [0.003, 1], [0.38, 0]] });
+        S.noise(hit({ at, dur: 0.03, seed: 41, gain: -20 + g, filter: { type: 'lowpass', f: 600 } })); },
+      T: (at, g = 0) => { S.noise(hit({ at, dur: 0.06, seed: 43, gain: -13 + g, space: 0.12, filter: { type: 'bandpass', f: 3600, q: 1.1 } }));
+        S.tone(hit({ at, dur: 0.05, f: 730, gain: -22 + g })); },
+      K: (at, g = 0) => S.noise(hit({ at, dur: 0.045, seed: 47, gain: -17 + g, space: 0.1, filter: { type: 'bandpass', f: 2700, q: 1.3 } })),
+    };
+    const pattern = (b, g = 0, ghosts = true) => {      // DÜM . TEK . DÜM . TEK KA TEK
+      DRUM.D(beat(b, 0), g); DRUM.T(beat(b, 2), g); DRUM.D(beat(b, 4), g - 2); DRUM.T(beat(b, 6), g); DRUM.K(beat(b, 7), g); DRUM.T(beat(b, 8), g - 2);
+      if (ghosts) for (const q of [1, 3, 5]) DRUM.K(beat(b, q), g - 10);
+    };
+    const saz = (at, note, len = 0.6, g = 0, pan = 0.15) => {
+      const f = typeof note === 'number' ? note : hz(note);
+      S.pluck({ at, f, dur: len, ring: len * 1.3, bright: 0.75, gain: -13 + g, pan, space: 0.22, seed: 61 });
+      S.pluck({ at: at + 0.004, f: f * 1.004, dur: len, ring: len * 1.3, bright: 0.65, gain: -16 + g, pan: pan - 0.2, space: 0.22, seed: 67 });
+    };
+    const bass = (at, g = 0, len = 1.2, note = 'D2') => S.pluck({ at, f: hz(note), dur: len, bright: 0.35, gain: -9 + g, pan: -0.05, space: 0.1, seed: 71 });
+    const phrase = (b, line, g = 0, oct = 1) => line.forEach(([q, n, l]) => saz(beat(b, q), hz(n) * oct, l * Q * 1.6 + 0.15, g));
+    const THEME = [[0, 'D4', 1], [1, 'Eb4', 1], [2, 'F#4', 2], [4, 'G4', 1], [5, 'F#4', 1], [6, 'Eb4', 1], [7, 'F#4', 1], [8, 'D4', 2]];
+
+    // ---- bar 0, the hook: it calls and dives in from frame 1, lands, sees the simit, looks at us
+    const { touch, spot, look } = HOOK;
+    cry(0.03, { n: 2, gain: -13, pan: -0.5 });
+    downs(0, touch, (T) => (twos(T) < F(14) ? M.cycle(twos(T), F(8), FLAP) : 'land')).forEach((T) => flap(T, { gain: -15, pan: -0.45 }));
+    DRUM.D(0); bass(0, -2);
+    thud(touch, -6, -0.35); DRUM.D(touch, 1); rattle(touch, 1); feathers(touch + 0.05, -25, -0.35);
+    saz(spot, 'Eb4', 0.3, -2); saz(spot + Q / 2, 'D4', 0.4, -4); DRUM.K(spot, -2);
+    DRUM.T(look, -1); DRUM.T(beat(0, 8), -3); feathers(look, -30, -0.3, 0.06);
+
+    // ---- bars 1-2, the strait: the ferry's horn, the flock, the theme
+    pattern(1); pattern(2);
+    bass(beat(1, 0)); bass(beat(2, 0)); bass(beat(2, 4), -3);
+    const H = CUT.wide + HORN;
+    horn(H);
+    S.noise({ at: H + 0.05, dur: 1.4, seed: 53, gain: -27, space: 0.3, pan: -0.15, env: [[0, 0], [0.1, 1], [0.6, 0.6], [1.4, 0]], filter: { type: 'highpass', f: 2500 } });
+    cry(2.45, { p: 1.15, n: 2, gain: -27, pan: 0.3, space: 0.6 });
+    cry(H + 0.2, { p: 1.2, n: 3, gain: -25, pan: -0.2, space: 0.6, seed: 4 });
+    cry(H + 0.45, { p: 1.05, n: 2, gain: -27, pan: 0.4, space: 0.6, seed: 7 });
+    cry(5.1, { p: 1.1, n: 2, gain: -28, pan: 0.1, space: 0.6 });
+    phrase(2, THEME);
+    swell(CUT.creep, { gain: -11 }); paper(CUT.creep - 0.02, -18, 0, 0.12);           // the whip: the paper world turns
+
+    // ---- bars 3-4, the creep: a note a step, the freeze in silence, a hand, the stand-off
+    const C0 = CUT.creep, PIZZ = ['D3', 'Eb3', 'F#3', 'G3', 'A3'];
+    bass(beat(3, 0), 2); bass(beat(3, 2), -1, 0.5); bass(beat(3, 4), 0, 0.5, 'Eb2');
+    for (let q = 0; q < 6; q++) DRUM.K(beat(3, q), q % 2 ? -10 : -5);                    // on tiptoe: only the rim of the drum
+    S.tone({ at: beat(3, 0), dur: 6 * Q, f: hz('D3'), wave: 'triangle', gain: -20, env: [[0, 0], [0.3, 1], [6 * Q - 0.05, 1], [6 * Q, 0]], filter: { type: 'lowpass', f: 600 } });
+    STEPS.forEach(([start], i) => {
+      const T = C0 + F(start) + CREEP.step;
+      step(T, -15, -0.3 + 0.1 * i);
+      S.pluck({ at: T, f: hz(PIZZ[i]), dur: 0.3, ring: 0.2, bright: 0.6, gain: -5, pan: 0.1, space: 0.15, seed: 61 });
+      DRUM.K(T, -5);
+    });
+    rattle(C0 + CREEP.bump, 1.5);                                                       // it stepped on the saucer: then nothing, while it stares
+    bass(beat(4, 0), 1); DRUM.K(beat(4, 0), -5);
+    sleeve(C0 + CREEP.hand - 0.1, 0.9, -26, 0.6);
+    feathers(C0 + CREEP.lean, -30, -0.1, 0.12);
+    const go = CUT.snatch + SNATCH.go;
+    for (let T = beat(4, 1), k = 0; T < go - 1e-6; T += Q / 2, k++) {                     // tremolo, climbing to the stop-down
+      const u = (T - beat(4, 1)) / (go - beat(4, 1)), note = T < C0 + CREEP.meet ? 'Eb3' : T < beat(5, 0) ? 'F#3' : 'A3';
+      S.pluck({ at: T, f: hz(note), dur: 0.2, ring: 0.15, bright: 0.55, gain: lin(-14, -4, u), pan: 0.05, space: 0.15, seed: 61 + (k % 2) });
+      if (k % 2 === 0) DRUM.K(T, lin(-9, 2, u) - 3);
+    }
+    S.tone({ at: beat(4, 1), dur: go - beat(4, 1), f: hz('D2'), gain: -11, env: [[0, 0], [go - beat(4, 1) - 0.05, 1], [go - beat(4, 1), 0]] });
+    saz(C0 + CREEP.meet, 'Bb4', 0.4, -3); saz(C0 + CREEP.meet, 'Eb5', 0.4, -5); DRUM.T(C0 + CREEP.meet, 1);   // they see each other
+
+    // ---- bar 5, the snatch: silence for a breath, then all of it at once
+    const S0 = CUT.snatch, take = S0 + SNATCH.take, blow = S0 + SNATCH.slap;
+    feathers(go, -24, 0, 0.06);
+    crunch(take, -11, 0.05);
+    slap(blow, -5); DRUM.D(blow, 3); bass(blow, 2, 1.4);
+    ['D3', 'A3', 'D4', 'F#4'].forEach((n) => saz(blow, n, 0.9, -2));
+    rattle(blow, 2.2);
+    for (let i = 0; i < SEED_COUNT; i++) {
+      const f = seedFlight(i), pan = Math.max(-1, Math.min(1, (f.x0 + f.vx * f.air - 0.2) * 3));
+      tick(blow + f.air, -27, pan, 5200); tick(blow + f.air + f.hopT, -33, pan, 5600);
+    }
+    downs(S0 + SNATCH.up, CUT.after, (T) => { const h = twos(T - S0); return h < SNATCH.up + F(2) ? 'up' : M.cycle(h - SNATCH.up - F(2), F(8), ['down', 'mid', 'up', 'mid']); })
+      .forEach((T, i) => flap(T, { gain: -9 - 3.5 * i, pan: -0.1 + 0.25 * i, big: 1.3, space: 0.15 }));
+    swish(S0 + SNATCH.swipe, -17, 0.35);
+    slap(S0 + SNATCH.drop + SNATCH.fall, -15, 0.3);
+    ['D5', 'C5', 'Bb4', 'A4', 'G4', 'F#4', 'Eb4', 'D4'].forEach((n, i) => saz(beat(5, 5) + (i * Q) / 2, n, 0.25, -4 - i * 0.5));
+    [5, 6, 7, 8].forEach((q) => DRUM.T(beat(5, q), -2));
+
+    // ---- bar 6, after: one tap, the sigh, the tea instead
+    const A0 = CUT.after;
+    DRUM.D(beat(6, 0), 0); bass(beat(6, 0), 2); bass(beat(6, 4), -1, 1.2, 'A1'); DRUM.K(beat(6, 4), -3); DRUM.K(beat(6, 6), -5);
+    paper(A0 + TEA.drum + F(2), -17, 0.3, 0.05); tick(A0 + TEA.drum + F(2), -22, 0.3, 1600); DRUM.T(A0 + TEA.drum + F(2), -4);
+    cry(12.9, { p: 1.1, n: 3, gain: -29, pan: 0.7, space: 0.7, seed: 9 });
+    [[2, 'A3', 2], [4, 'G3', 1], [5, 'F#3', 1], [6, 'Eb3', 2], [8, 'D3', 2]].forEach(([q, n, l]) => saz(beat(6, q), n, l * Q * 1.6 + 0.2, 5));
+    sleeve(A0 + TEA.slide, TEA.grip - TEA.slide + 0.1, -22, 0.35);
+    clink(A0 + TEA.grip, -22, -0.1, 1, 0.8);
+    clink(A0 + TEA.lift, -18, -0.1, 1.03);
+    for (let k = 0; k < 5; k++) S.tone(hit({ at: A0 + TEA.lift + k / 16, dur: 0.05, f: 1180, gain: -29 - 3 * k, pan: -0.15 }));
+    sleeve(A0 + TEA.lift + 0.1, 0.8, -23, 0.5);
+
+    // ---- bars 7-9, the reveal: the theme again, an octave up; the sheets; the name, with the horn
+    const R0 = CUT.reveal;
+    pattern(7, 1); bass(beat(7, 0)); bass(beat(7, 4), -3);
+    phrase(7, THEME, -1, 2); phrase(7, THEME, -6, 1);
+    cry(R0 + 0.25, { p: 1.2, n: 2, gain: -22, pan: -0.3, space: 0.5, seed: 11 });
+    cry(R0 + 0.65, { p: 1.05, n: 3, gain: -24, pan: 0, space: 0.5, seed: 13 });
+    cry(R0 + 1.6, { p: 1.15, n: 2, gain: -25, pan: 0.3, space: 0.5, seed: 15 });
+    for (let i = 0; i < 14; i++) paper(R0 + SHEETS + i * 0.07, -25 + (i % 3), -0.6 + (1.2 * i) / 13, 0.06, 101 + i);
+    ['D4', 'F#4', 'A4', 'D5'].forEach((n, i) => saz(beat(7, 5 + i), n, 0.5, -5));
+    for (let T = beat(8, 0), k = 0; T < beat(8, 4) - 1e-6; T += Q / 2, k++) DRUM.T(T, lin(-14, -2, k / 8));    // the roll into the name
+    const NAME = R0 + TITLE;
+    DRUM.D(NAME, 3); bass(NAME, 2, 1.6); horn(NAME, 1.3, -11);
+    ['D3', 'A3', 'D4', 'F#4', 'A4'].forEach((n) => saz(NAME, n, 1.1, -3));
+    for (let i = 0; i < 9; i++) tick(NAME + 0.0857 * i, -27, -0.75 + 0.05 * i, 2400);
+    [[5, 'G4'], [6, 'F#4'], [7, 'Eb4'], [8, 'D4']].forEach(([q, n]) => saz(beat(8, q), n, 0.5, -6));
+    for (let i = 0; i < 4; i++) tick(R0 + TAG + 0.127 * i, -31, -0.7 + 0.05 * i, 3000);
+    DRUM.D(beat(9, 0), -4); DRUM.K(beat(9, 2), -6); DRUM.K(beat(9, 4), -6);
+    downs(R0, R0 + 5.2, (T) => M.cycle(twos(T), F(10), FLAP)).forEach((T) => {
+      const k = M.at(T - R0, -0.4, 5.6), near = EASE.inQuad(M.at(k, 0.45, 0.55));
+      flap(T, { gain: lin(-34, -8, near), pan: lin(0, 0.85, near), big: lin(1, 1.4, near), space: lin(0.4, 0.1, near) });
+    });
+    swell(R0 + 5.03, { before: 0.35, after: 0.3, gain: -14, pan: 0.7, air: -6 });          // it goes past the camera
+    const END = beat(9, 6);
+    DRUM.D(END, 2); bass(END, 1, CUT.end - END);
+    ['D3', 'A3', 'D4'].forEach((n) => saz(END, n, CUT.end - END, -3));
   }
 
   return {
@@ -408,6 +659,7 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
       shadow: { x: 0.007, y: -0.011, blur: 9, opacity: 0.3, color: '#152234' },
       sheet: { ink: '#fff6e6', line: 3, fill: 0.05 } },
     sets: { deck: deckSet, wide: wideSet },
+    sound,
     shots: [
       { id: 'hook', set: 'deck', from: CUT.hook, to: CUT.wide, act: hook },
       { id: 'strait', set: 'wide', from: CUT.wide, to: CUT.creep, act: strand },

@@ -6,6 +6,7 @@
 //   node capture.mjs --root PROJECT --page engine/index.html --video renders/draft.mp4 [--params "scale=0.5"]
 //   node capture.mjs --root PROJECT --page engine/index.html --frames 0,45,90 --out renders/stills
 //   node capture.mjs --root PROJECT --page engine/index.html --probe
+//   node capture.mjs --root PROJECT --page engine/film.html --audio renders/sound.wav   the film's own sound (with or without frames)
 // Options: --workers 3  --crf 18  --maxrate 12M  --format png|jpeg  --status renders/x.status.json
 //          --flags "--use-angle=vulkan"   CHROME_PATH=/path/to/chrome
 import { spawn } from 'node:child_process';
@@ -130,6 +131,15 @@ log(`page: ${info.width}x${info.height}, ${info.frames} frames @ ${info.fps} fps
 for (const s of info.shots || []) log(`shot ${s.id}: ${s.start.toFixed(2)}-${s.end.toFixed(2)} s${s.overscan === undefined ? '' : `, overscan ${s.overscan}`}`);
 if (/swiftshader|llvmpipe|software/i.test(info.renderer)) log('note: software rendering (no GPU); renders will be slow');
 if (args.probe) { process.exit(0); }
+if (typeof args.audio === 'string') {
+  const b64 = await first.evaluate('window.renderAudio ? window.renderAudio() : null', 600000);
+  if (b64) {
+    mkdirSync(dirname(resolve(args.audio)), { recursive: true });
+    writeFileSync(resolve(args.audio), Buffer.from(b64, 'base64'));
+    log(`sound -> ${args.audio}`);
+  } else log('the film has no sound: no sound file written');
+  if (!args.video && !args.out && !args.frames) { server.close(); process.exit(0); }
+}
 
 let list = typeof args.frames === 'string' ? args.frames.split(',').map(Number) : [...Array(info.frames).keys()];
 list = list.filter((f) => f >= 0 && f < info.frames);

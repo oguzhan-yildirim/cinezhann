@@ -6,6 +6,7 @@
 //   window.READY            Promise<{ frames, fps, width, height, renderer, title, shots }>
 //   window.captureFrame(i)  draws frame i, returns a data URL
 //   window.renderAt(T)      draws film time T (seconds) without reading pixels (preview)
+//   window.renderAudio()    the film's sound(S) as a 32-bit float WAV, base64 (null when the film has no sound)
 //
 // URL params: film=../film.js  w,h (output size)  scale=0.5 (draft)  capture=1 (no preview UI)  format=jpeg|png  quality=0.92
 //
@@ -14,6 +15,7 @@
 import * as THREE from './vendor/three.module.js';
 import * as motion from './motion.js';
 import * as core from './filmcore.js';
+import { makeSound, wavBase64 } from './sound.js';
 
 const { clamp, noise1, poseCamera, MOTION } = motion;
 const { RIG, planeDistance, planeHeight, restCamera, cameraPose, shotAt, checkFilm, restOf, frameRests, restState, pieceMatrix,
@@ -488,6 +490,12 @@ async function main() {
   window.captureFrame = (i) => { renderAt(i / fps, i); return canvas.toDataURL(fmt, quality); };
   const list = shots.map((s, n) => ({ id: s.id ?? String(n), start: s.from, end: s.to }));
   window.FILM = { shots: list, total };
+  window.renderAudio = async () => {
+    if (typeof film.sound !== 'function') return null;
+    const S = makeSound(total);
+    await film.sound(S, KIT);
+    return wavBase64(await S.render());
+  };
 
   if (!Q.get('capture')) startPreview(canvas, renderAt, total, fps, W, H);
   return { frames, fps, width: W, height: H, renderer: gpu, title: film.title, shots: list };
