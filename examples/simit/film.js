@@ -661,12 +661,12 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     sets: { deck: deckSet, wide: wideSet },
     sound,
     shots: [
-      { id: 'hook', set: 'deck', from: CUT.hook, to: CUT.wide, act: hook },
-      { id: 'strait', set: 'wide', from: CUT.wide, to: CUT.creep, act: strand },
-      { id: 'creep', set: 'deck', from: CUT.creep, to: CUT.snatch, in: { type: 'whip', dur: 0.3 }, act: creep },
-      { id: 'snatch', set: 'deck', from: CUT.snatch, to: CUT.after, act: snatch },
-      { id: 'after', set: 'deck', from: CUT.after, to: CUT.reveal, act: after },
-      { id: 'reveal', set: 'wide', from: CUT.reveal, to: CUT.end, act: reveal },
+      { id: 'hook', set: 'deck', from: CUT.hook, to: CUT.wide, size: 'medium', move: 'pan', act: hook },
+      { id: 'strait', set: 'wide', from: CUT.wide, to: CUT.creep, size: 'wide', move: 'pull out', act: strand },
+      { id: 'creep', set: 'deck', from: CUT.creep, to: CUT.snatch, size: 'full', move: 'push in', in: { type: 'whip', dur: 0.3 }, act: creep },
+      { id: 'snatch', set: 'deck', from: CUT.snatch, to: CUT.after, size: 'close', move: 'follow', act: snatch },
+      { id: 'after', set: 'deck', from: CUT.after, to: CUT.reveal, size: 'medium', move: 'drift', act: after },
+      { id: 'reveal', set: 'wide', from: CUT.reveal, to: CUT.end, size: 'extreme wide', move: 'pull out', act: reveal },
     ],
   };
 };

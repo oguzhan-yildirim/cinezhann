@@ -187,3 +187,37 @@ export function poses(art, dir, want) {
   }
   return out;
 }
+
+// ------------------------------------------------------------------ film rules
+// What a film's cut and words should keep to (references/film-craft.md), said before a frame is drawn. Warnings,
+// not errors: fix each, or keep it and say why in STATE.md. Shots may declare `size` ('wide', 'medium', 'close' ...)
+// and `move` ('push', 'pan', 'orbit', 'still' ...) for these checks; the runtime does not use them.
+const STILL = new Set(['still', 'none', 'locked']);
+const GENERATED = [
+  [/\bdeğil,\s/iu, '"X değil, Y"'], [/\badeta\b/iu, '"adeta"'], [/fısıld/iu, '"fısıldıyor"'], [/\bpeki ya\b/iu, '"peki ya"'],
+  [/\bnot just\b/i, '"not just"'], [/\bit'?s not\b[^.]*\bit'?s\b/i, '"it\'s not X, it\'s Y"'], [/\bdelve/i, '"delve"'],
+  [/\btapestry\b/i, '"tapestry"'], [/\btestament to\b/i, '"a testament to"'], [/\bin a world where\b/i, '"in a world where"'],
+];
+export function filmWarnings(film) {
+  const out = [], shots = film.shots || [];
+  const name = (s, n) => s.id ?? String(n);
+  const unsized = shots.filter((s) => !s.size).map(name);
+  if (unsized.length) out.push(`give every shot a size ('wide', 'medium', 'close' ...) so the cuts can be checked: ${unsized.map((n) => `"${n}"`).join(', ')}`);
+  shots.forEach((s, n) => {
+    const prev = shots[n - 1];
+    if (!prev) return;
+    const a = `"${name(prev, n - 1)}" and "${name(s, n)}"`;
+    if (s.size && s.size === prev.size) out.push(`shots ${a} are both ${s.size}: change the shot size at the cut`);
+    if (s.move && s.move === prev.move && !STILL.has(s.move)) out.push(`shots ${a} both ${s.move}: never the same camera move twice in a row`);
+    const tin = s.in && typeof s.in === 'object' && s.in.type, pin = prev.in && typeof prev.in === 'object' && prev.in.type;
+    if (tin && tin === pin) out.push(`shots "${name(prev, n - 1)}" and "${name(s, n)}" both arrive by ${tin}: never the same designed transition twice in a row`);
+  });
+  const words = [];
+  for (const set of Object.values(film.sets || {})) for (const p of Object.values(set.pieces || {})) if (typeof p.text === 'string') words.push(p.text);
+  for (const c of (film.captions && film.captions.cues) || []) words.push((c.lines || []).join(' '));
+  for (const w of words) {
+    if (/[—–]|--|\s-\s/u.test(w)) out.push(`words "${w}": a dash; write it without one (a comma, a full stop, two lines)`);
+    for (const [re, tell] of GENERATED) if (re.test(w)) out.push(`words "${w}": ${tell} sounds generated; rewrite it, or keep it and say why`);
+  }
+  return out;
+}

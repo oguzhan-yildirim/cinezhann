@@ -556,6 +556,12 @@ class FilmCaptions(unittest.TestCase):
         self.assertAlmostEqual(ca[1], cb[1], delta=2, msg="the same height before and after the cut and the dolly")
         self.assertLess(count(self.f[13].crop((0, 0, 320, 120)), WHITE), 5, "and only at the bottom")
 
+    def test_the_film_rules_are_said_when_the_film_loads(self):
+        r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(self.proj), "--page", "engine/film.html",
+                            "--params", "film=../film.js", "--probe"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.assertIn('check: give every shot a size', r.stderr)
+
     def test_captions_can_be_left_out_of_a_render(self):
         out = self.proj / "nocap"
         r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(self.proj), "--page", "engine/film.html",

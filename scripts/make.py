@@ -42,6 +42,24 @@ def capture(project, extra, params):
         sys.exit("[make] capture failed (see above)")
 
 
+def film_shots(project, a=None):
+    """The film's shots as qc.py takes them (id:start-end,...), read from the page itself."""
+    where, params = page(project, "scale=0.25")
+    r = subprocess.run(["node", str(KIT / "capture.mjs"), "--root", str(project), "--page", where, "--probe", "--params", params],
+                       capture_output=True, text=True)
+    return ",".join(f"{m[0]}:{m[1]}-{m[2]}" for m in re.findall(r"shot (\S+): ([\d.]+)-([\d.]+) s", r.stderr))
+
+
+def check(project, video, extra=()):
+    """qc.py on a render; a film is also checked shot by shot. Prints, never stops the make."""
+    args = list(extra)
+    if is_film(project):
+        shots = film_shots(project)
+        if shots:
+            args += ["--shots", shots]
+    subprocess.run([sys.executable, str(KIT / "qc.py"), str(video), *args])
+
+
 def load(project):
     """scene.json of a scene project; a film keeps its settings in film.js, so it has none here."""
     return {} if is_film(project) else json.loads((project / "scene.json").read_text())
@@ -161,6 +179,8 @@ def cmd_draft(a):
     capture(project, ["--video", str(silent), "--format", "jpeg", "--crf", "23", "--maxrate", "4M", "--workers", str(a.workers),
                       "--status", str(project / "renders" / "draft.status.json"), *sound_args(project)], params)
     with_sound(project, S, silent, out)
+    if is_film(project):
+        check(project, out)
     print(f"[make] show the user: {out}")
 
 
@@ -185,7 +205,7 @@ def cmd_final(a):
                       "--status", str(project / "renders" / "final.status.json"), *sound_args(project)],
             params)
     with_sound(project, S, silent, out)
-    subprocess.run([sys.executable, str(KIT / "qc.py"), str(out), *([] if is_film(project) else ["--scene", str(project / "scene.json")])])
+    check(project, out, [] if is_film(project) else ["--scene", str(project / "scene.json")])
     print(f"[make] final: {out}")
 
 

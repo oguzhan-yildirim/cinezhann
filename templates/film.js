@@ -21,12 +21,13 @@ export default ({ MOTION: M, EASE }) => ({
   shots: [
     // act($, cam, t, T) runs for every frame: t is seconds into the shot, T into the film. Every piece starts each
     // frame from its rest, so a shot is a pure function of time. Something acts from the first frame.
-    { id: 'slam', set: 'open', from: 0, to: 1.4, act($, cam, t) {
+    // size and move name the shot so the kit can check the cuts (two mediums or two push-ins in a row)
+    { id: 'slam', set: 'open', from: 0, to: 1.4, size: 'wide', move: 'push in', act($, cam, t) {
       $.name.reveal = M.at(t, 0, 0.5);              // the letters arrive one by one
       $.name.scale = 1.6 - 0.6 * M.back(M.at(t, 0, 0.45), 2.2);
       cam.k = 1 + 0.04 * t;                         // the camera leans in a little
     } },
-    { id: 'tight', set: 'open', from: 1.4, to: 3, act($, cam, t) {
+    { id: 'tight', set: 'open', from: 1.4, to: 3, size: 'close', move: 'pull out', act($, cam, t) {
       cam.k = 2.2 - 0.1 * t;                        // the cut changes the shot size: wide to close
       $.name.rot = 4 * Math.sin(t * 9) * Math.exp(-t * 3);   // the hit still shakes it
     } },

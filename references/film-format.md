@@ -69,6 +69,11 @@ A piece is one cut-out on one sheet. It needs one of `src`, `frames` or `text`.
 { id: 'creep', set: 'deck', from: 6.3, to: 10.5, in: { type: 'whip', dur: 0.3 }, act: creep }
 ```
 
+`size` and `move` name the shot for the checks: `size` is how much of the actor the frame holds ('extreme wide',
+'wide', 'full', 'medium', 'close', 'extreme close', or your own word), `move` what the camera does ('push in',
+'pull out', 'pan', 'follow', 'drift', 'still' ...). They change nothing on screen; they let the kit say when two
+mediums or two push-ins meet at a cut.
+
 `in` is how the shot arrives: nothing for a cut, `{ type: 'whip' | 'dissolve', dur }` for a window centred on the
 cut in which both shots run. `act($, cam, t, T)` runs for every frame of the shot. Every frame starts from rest
 (the pieces as defined, the camera at rest), so `act` writes the whole pose as a function of time and nothing
@@ -131,3 +136,12 @@ Before the first frame the runtime refuses a film with a shot on a set that does
 back to back, a piece with neither `src`, `frames` nor `text`, or a `parent` that is not in the same set. A picture
 or font that fails to load stops the render with its name. `capture.mjs --probe` loads everything and prints the
 size, frames and shots without drawing a frame.
+
+It also states the film's own rules, as `check:` lines that do not stop the render: a shot without a `size`, two
+shots of the same size or the same `move` back to back, the same designed transition twice in a row, and words on
+screen (type pieces, captions) with a dash or a phrase that reads as machine-written.
+
+`make.py draft` and `final` then run `qc.py --shots` on the video itself. FAIL when the first two seconds barely
+move (the hook); a WARNING names a shot where nothing moves, a one-frame flash, and a shot more than 3 LU off the
+median loudness of the shots. Motion is measured on 64x36 grey frames with changes under 6 levels ignored, so the
+engine's grain does not count as action.

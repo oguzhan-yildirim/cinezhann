@@ -68,6 +68,9 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    two rounds unless the user wants more.
 9. **Final.** `make.py final PROJECT` and, when asked, `--format 9:16` (a vertical film is staged for its frame:
    check its stills, a 16:9 film does not crop itself well). `qc.py` runs at the end; a FAIL is fixed first.
+   Draft and final both check the film against its shots: a still opening fails, and a shot where nothing moves, a
+   one-frame flash or a shot far off the others' loudness is named. The `check:` lines from the page (sizes, moves,
+   transitions, words) are fixed before the draft is shown, or kept with a reason in STATE.md.
 
 ## Hard rules
 

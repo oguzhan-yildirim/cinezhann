@@ -300,3 +300,63 @@ test('a piece can be defined hidden, so that only the shots that need it bring i
   assert.equal(F.restState(r, { visible: false }).visible, false);
   assert.equal(F.restState(r, { opacity: 0.5 }).opacity, 0.5);
 });
+
+// ------------------------------------------------------------------ film rules (warnings, before a frame is drawn)
+import { filmWarnings } from '../engine/filmcore.js';
+
+const shot = (id, from, to, more = {}) => ({ id, set: 's', from, to, ...more });
+const ruled = (shots, pieces = {}, more = {}) => filmWarnings({ sets: { s: { pieces } }, shots, ...more });
+
+test('a well-cut film has no warnings', () => {
+  assert.deepEqual(ruled([shot('a', 0, 2, { size: 'medium', move: 'push' }), shot('b', 2, 5, { size: 'wide', move: 'pan' }),
+    shot('c', 5, 7, { size: 'close', move: 'still', in: { type: 'whip', dur: 0.3 } })],
+  { t: { text: 'Kadıköy vapuru, 07:42' } }), []);
+});
+
+test('two shots of the same size side by side are named', () => {
+  const w = ruled([shot('a', 0, 2, { size: 'medium' }), shot('b', 2, 4, { size: 'medium' })]);
+  assert.equal(w.length, 1);
+  assert.match(w[0], /"a" and "b".*medium/);
+});
+
+test('the same camera move twice in a row is named, a still camera is not', () => {
+  assert.equal(ruled([shot('a', 0, 2, { size: 'wide', move: 'push' }), shot('b', 2, 4, { size: 'close', move: 'push' })]).length, 1);
+  assert.equal(ruled([shot('a', 0, 2, { size: 'wide', move: 'still' }), shot('b', 2, 4, { size: 'close', move: 'still' })]).length, 0);
+});
+
+test('the same designed transition on two cuts in a row is named', () => {
+  const w = ruled([shot('a', 0, 2, { size: 'wide' }), shot('b', 2, 4, { size: 'close', in: { type: 'whip', dur: 0.3 } }),
+    shot('c', 4, 6, { size: 'wide', in: { type: 'whip', dur: 0.3 } })]);
+  assert.equal(w.length, 1);
+  assert.match(w[0], /whip/);
+});
+
+test('shots without sizes are asked for them once', () => {
+  const w = ruled([shot('a', 0, 2), shot('b', 2, 4)]);
+  assert.equal(w.length, 1);
+  assert.match(w[0], /size/);
+});
+
+test('a dash in the words on screen is named, with the words', () => {
+  for (const t of ['Simit — a film', 'Simit – a film', 'Simit -- a film', 'sabah - akşam']) {
+    const w = ruled([shot('a', 0, 2, { size: 'wide' })], { t: { text: t } });
+    assert.equal(w.length, 1, t);
+    assert.match(w[0], /dash/);
+  }
+  assert.deepEqual(ruled([shot('a', 0, 2, { size: 'wide' })], { t: { text: 'Kadıköy-Eminönü hattı' } }), [], 'a hyphen inside a word is fine');
+});
+
+test('words that sound generated are named, in the captions too', () => {
+  const caps = { cues: [{ start: 0, end: 1, lines: ['Bu bir vapur değil, bir yolculuk.'] }] };
+  const w = ruled([shot('a', 0, 2, { size: 'wide' })], { t: { text: 'Martı adeta uçtu' } }, { captions: caps });
+  assert.equal(w.length, 2);
+  assert.ok(w.some((x) => /adeta/.test(x)) && w.some((x) => /değil/.test(x)));
+});
+
+test('the example film keeps the rules the kit checks', async () => {
+  const motion = await import('../engine/motion.js');
+  const core = await import('../engine/filmcore.js');
+  const made = (await import('../examples/simit/film.js')).default;
+  const film = typeof made === 'function' ? await made({ ...motion, ...core }) : made;
+  assert.deepEqual(filmWarnings(film), []);
+});

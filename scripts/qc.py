@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Checks a rendered video: size, length against the scene, black stretches, frozen stretches, loudness.
+"""Checks a rendered video: size, length against the scene, black stretches, frozen stretches, loudness; with the
+film's shots also the hook, motion and loudness shot by shot, and one-frame flashes.
 
-  qc.py video.mp4 [--scene scene.json]          exit 1 when something fails
+  qc.py video.mp4 [--scene scene.json]                        exit 1 when something fails
+  qc.py video.mp4 --shots hook:0-2.1,strait:2.1-6.3,...       a film: make.py passes the shots of film.js
+
+FAIL: the first 2 s barely move (the hook rule), black frames, loudness off -14 LUFS, true peak over -1 dBTP.
+WARNING (fix it, or keep it and say why in STATE.md): a shot where nothing moves, a shot more than 3 LU from the
+median of the shots, a one-frame flash, a still stretch.
 """
 import argparse
 import json
@@ -15,11 +21,67 @@ def ff(args):
     return subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *args, "-f", "null", "-"], capture_output=True, text=True).stderr
 
 
+def gray_frames(video, w=64, h=36):
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(video), "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo", "-"],
+                         capture_output=True).stdout
+    n = w * h
+    return [raw[i:i + n] for i in range(0, len(raw) - n + 1, n)]
+
+
+def diff(a, b, floor=6):
+    """How much changed between two small gray frames, ignoring changes under `floor` levels (film grain, codec noise)."""
+    return sum(max(0, abs(x - y) - floor) for x, y in zip(a, b)) / len(a)
+
+
+def parse_shots(text):
+    out = []
+    for part in text.split(","):
+        name, _, span = part.rpartition(":")
+        a, b = span.split("-")
+        out.append((name, float(a), float(b)))
+    return out
+
+
+def film_checks(video, shots, fps, has_audio, fails, notes):
+    frames = gray_frames(video)
+    d = [0.0] + [diff(frames[i - 1], frames[i]) for i in range(1, len(frames))]
+    hook = d[1:max(2, round(2 * fps) + 1)]
+    if hook and sum(hook) / len(hook) < 0.4:
+        fails.append(f"hook: the first 2 s barely move (mean change {sum(hook) / len(hook):.2f}); open on an action from frame 1")
+    for name, a, b in shots:
+        i0, i1 = round(a * fps) + 1, round(b * fps)       # the frame after the cut to the last frame of the shot
+        span = d[i0:i1]
+        if len(span) >= 3 and sum(span) / len(span) < 0.25:
+            notes.append(f'WARNING nothing moves in shot "{name}" ({a:.2f}-{b:.2f} s): a beat needs an actor doing something')
+    for i in range(1, len(frames) - 1):
+        d1, d2 = d[i], d[i + 1]
+        if d1 > 12 and d2 > 12 and diff(frames[i - 1], frames[i + 1]) < 0.3 * min(d1, d2):
+            notes.append(f"WARNING one-frame flash at {i / fps:.2f} s (frame {i}): a frame unlike both its neighbours")
+    if has_audio:
+        levels = {}
+        for name, a, b in shots:
+            if b - a < 0.5:
+                continue
+            err = ff(["-ss", f"{a}", "-t", f"{b - a}", "-i", str(video), "-af", "ebur128", "-vn"])
+            I = re.findall(r"I:\s+(-?[\d.]+) LUFS", err)
+            if I and float(I[-1]) > -70:
+                levels[name] = float(I[-1])
+        if len(levels) >= 2:
+            vals = sorted(levels.values())
+            mid = vals[len(vals) // 2] if len(vals) % 2 else (vals[len(vals) // 2 - 1] + vals[len(vals) // 2]) / 2
+            notes.append("shots " + ", ".join(f"{n} {v:.1f}" for n, v in levels.items()) + f" LUFS (median {mid:.1f})")
+            for n, v in levels.items():
+                if abs(v - mid) > 3:
+                    notes.append(f'WARNING shot "{n}" is {abs(v - mid):.1f} LU {"below" if v < mid else "above"} the median of the shots: '
+                                 "level it, or name it as an exception in STATE.md")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("video")
     p.add_argument("--scene")
     p.add_argument("--freeze", type=float, default=2.5, help="flag stretches with no motion longer than this (s)")
+    p.add_argument("--shots", help="the film's shots, id:start-end,... (make.py passes them)")
     a = p.parse_args()
     v = Path(a.video)
     info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(v)],
@@ -46,6 +108,9 @@ def main():
     err = ff(["-i", str(v), "-vf", f"freezedetect=n=0.0008:d={a.freeze}"])
     for m in re.finditer(r"freeze_start: ([\d.]+).*?freeze_end: ([\d.]+)", err, re.S):
         notes.append(f"WARNING still picture {float(m.group(1)):.1f}-{float(m.group(2)):.1f} s (nothing moves; intended?)")
+    if a.shots:
+        num, den = vs["r_frame_rate"].split("/")
+        film_checks(v, parse_shots(a.shots), float(num) / float(den), aud is not None, fails, notes)
     if aud:
         err = ff(["-i", str(v), "-af", "ebur128=peak=true", "-vn"])
         I = re.findall(r"I:\s+(-?[\d.]+) LUFS", err)

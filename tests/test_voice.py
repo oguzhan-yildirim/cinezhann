@@ -93,6 +93,28 @@ class Say(unittest.TestCase):
         self.assertAlmostEqual(log["VO1"]["seconds"], 0.5, delta=0.02)
         self.assertEqual(log["VO1"]["voice"], "Kore")
 
+    def test_words_that_read_as_generated_are_named_before_they_are_spoken(self):
+        self.lines.write_text(json.dumps({"lines": [
+            {"id": "VO1", "at": 0.5, "text": "Bu bir martı değil, bir hırsız."},
+            {"id": "VO2", "at": 3.0, "text": "Vapur adeta uçuyor — sabah."},
+            {"id": "VO3", "at": 5.0, "text": "Martı simidi aldı."}]}, ensure_ascii=False))
+        r = self.run_voice("say", "--lines", str(self.lines), "--out", str(self.tmp / "vo"), "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('check: VO1 "X değil, Y"', r.stdout)
+        self.assertIn('check: VO2 "adeta"', r.stdout)
+        self.assertIn("check: VO2 a dash", r.stdout)
+        self.assertNotIn("check: VO3", r.stdout)
+
+    def test_a_line_that_runs_into_the_next_is_named(self):
+        self.lines.write_text(json.dumps({"lines": [
+            {"id": "VO1", "at": 0.5, "text": "Sabah vapuru."},
+            {"id": "VO2", "at": 0.8, "text": "Martı geldi."},
+            {"id": "VO3", "at": 3.0, "text": "Simit gitti."}]}, ensure_ascii=False))
+        r = self.run_voice("say", "--lines", str(self.lines), "--out", str(self.tmp / "vo"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("check: VO1 runs to 1.00 s and VO2 starts at 0.80 s", r.stdout)
+        self.assertNotIn("check: VO2 runs", r.stdout)
+
     def test_the_request_carries_the_line_the_voice_and_the_delivery(self):
         self.run_voice("say", "--lines", str(self.lines), "--out", str(self.tmp / "vo"), "--voice", "Kore", "--style", "warm, unhurried")
         first, second = self.svc.requests

@@ -184,8 +184,36 @@ def read_lines(path):
     return lines
 
 
+# Phrases that make a narration sound machine-written (the same list the film page checks its words with).
+GENERATED = [
+    (r"\bdeğil,\s", '"X değil, Y"'), (r"\badeta\b", '"adeta"'), (r"fısıld", '"fısıldıyor"'), (r"\bpeki ya\b", '"peki ya"'),
+    (r"\bnot just\b", '"not just"'), (r"\bit'?s not\b[^.]*\bit'?s\b", "\"it's not X, it's Y\""), (r"\bdelve", '"delve"'),
+    (r"\btapestry\b", '"tapestry"'), (r"\btestament to\b", '"a testament to"'), (r"\bin a world where\b", '"in a world where"'),
+]
+
+
+def word_checks(lines):
+    for L in lines:
+        text = L["text"]
+        for pattern, tell in GENERATED:
+            if re.search(pattern, text, re.I):
+                print(f"[voice] check: {L['id']} {tell} sounds generated; rewrite it, or keep it and say why")
+        if re.search(r"[—–]|--|\s-\s", text):
+            print(f"[voice] check: {L['id']} a dash; a voice cannot say one, write the pause as a comma or a full stop")
+
+
+def timing_checks(lines, log, gap=0.15):
+    placed = sorted((L for L in lines if "at" in L and L["id"] in log), key=lambda L: L["at"])
+    for L, nxt in zip(placed, placed[1:]):
+        end = L["at"] + log[L["id"]]["seconds"]
+        if end > nxt["at"] - gap:
+            print(f"[voice] check: {L['id']} runs to {end:.2f} s and {nxt['id']} starts at {nxt['at']:.2f} s: "
+                  f"move {nxt['id']} later or shorten {L['id']}")
+
+
 def cmd_say(a):
     lines = read_lines(a.lines)
+    word_checks(lines)
     only = set(a.only.split(",")) if a.only else None
     out = Path(a.out)
     if a.dry_run:
@@ -214,6 +242,7 @@ def cmd_say(a):
                         "text": L["text"], "take": h}
         print(f"[voice] {L['id']}  {secs:5.2f} s  {'new' if new else 'kept'}  {L['text'][:60]}")
     log_path.write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
+    timing_checks(lines, log)
     print(f"[voice] {asked} asked, {len(log)} lines in {out}. Next: voice.py treat {out}/*.wav --medium ... --space ... --out ...")
 
 

@@ -88,7 +88,9 @@ python3 KIT/scripts/voice.py srt --lines audio/lines.json --vo audio/vo-t --out 
 ```
 
 `audio/lines.json` holds every line with the second it starts (`{"lines": [{"id": "VO1", "at": 2.1, "text": ...}]}`),
-and film.js reads the same file, so the picture, the voice and the captions share one clock:
+`say` names, as `check:` lines, a dash or a phrase that reads as machine-written in a line, and a take that runs
+into the next line's start; fix the line or its `at` and say it again (only the changed lines are asked for).
+film.js reads the same file, so the picture, the voice and the captions share one clock:
 
 ```js
 import script from './audio/lines.json' with { type: 'json' };

@@ -31,7 +31,8 @@ Write the film as beats in `STATE.md` before asking for a single picture:
 
 ## 2. Shots and cuts
 
-- **Adjacent shots change size**: wide, medium, close. Two mediums in a row read as a jump.
+- **Adjacent shots change size**: wide, medium, close. Two mediums in a row read as a jump. Give each shot its
+  `size` and `move` in film.js and the kit holds you to this rule and the next.
 - **Never the same camera move twice in a row**, and never the same designed transition twice in a row. A plain
   cut is the default joint; a whip or a dissolve is a choice with a reason (Simit whips once, into the creep).
 - **Cut on action.** Cut while something moves, and let the motion carry across the cut.

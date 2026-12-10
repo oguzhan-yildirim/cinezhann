@@ -466,6 +466,7 @@ class FilmProjects(unittest.TestCase):
             info = probe(proj / "renders" / "draft-v1.mp4")
             self.assertEqual(sorted(s["codec_type"] for s in info["streams"]), ["audio", "video"])
             self.assertAlmostEqual(float(info["format"]["duration"]), 1.5, delta=0.1)
+            self.assertIn("[qc] FAIL hook", r.stdout, "the draft is checked against the film's shots (this one never moves)")
 
     def test_stills_of_a_film_come_from_its_own_page(self):
         with tempfile.TemporaryDirectory() as d:
@@ -481,6 +482,15 @@ class FilmProjects(unittest.TestCase):
             self.assertEqual(im.size, (160, 90), "half size")
             for got, want in zip(im.getpixel((80, 45)), (51, 102, 153)):
                 self.assertAlmostEqual(got, want, delta=12, msg="the film's backdrop")
+
+    def test_a_new_film_starts_inside_its_own_rules(self):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "fresh"
+            subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film"], check=True, capture_output=True)
+            r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html",
+                                "--params", "film=../film.js&scale=0.25", "--probe"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            self.assertNotIn("check:", r.stderr, "the template is what people copy: it shows the rules kept")
 
     def test_a_draft_can_leave_the_captions_out(self):
         with tempfile.TemporaryDirectory() as d:
@@ -525,6 +535,68 @@ class FilmProjects(unittest.TestCase):
                                   "--params", "film=../film.js&scale=0.25", "--probe"], capture_output=True, text=True)
             self.assertEqual(cap.returncode, 0, cap.stderr[-2000:])   # every picture and font the film names loaded
             self.assertIn("630 frames @ 30 fps", cap.stderr)
+
+
+def clip(path, video, audio=None, secs=4):
+    """A small test video from lavfi sources: `video` is a filter graph ending in [v]; `audio` an optional one ending in [a]."""
+    graph = video + (";" + audio if audio else "")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-filter_complex", graph, "-map", "[v]"] + (["-map", "[a]", "-c:a", "aac"] if audio else []) + \
+          ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-t", str(secs), str(path)]
+    subprocess.run(cmd, check=True)
+    return path
+
+
+MOVING = "testsrc2=s=160x90:r=30:d={d}"
+STILL = "color=c=gray:s=160x90:r=30:d={d}"
+
+
+class FilmQC(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def qc(self, video, *args):
+        return subprocess.run([sys.executable, str(KIT / "scripts/qc.py"), str(video), *args], capture_output=True, text=True)
+
+    def test_a_film_that_opens_on_a_still_frame_fails_the_hook(self):
+        v = clip(self.tmp / "still.mp4", f"{STILL.format(d=2.5)}[s];{MOVING.format(d=1.5)}[m];[s][m]concat=n=2:v=1[v]")
+        r = self.qc(v, "--shots", "a:0-2.5,b:2.5-4")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("FAIL hook", r.stdout)
+
+    def test_film_grain_alone_is_not_motion(self):
+        grainy = "color=c=gray:s=160x90:r=30:d={d},noise=alls=8:allf=t"
+        v = clip(self.tmp / "grain.mp4", f"{grainy.format(d=2.5)}[s];{MOVING.format(d=1.5)}[m];[s][m]concat=n=2:v=1[v]")
+        r = self.qc(v, "--shots", "a:0-2.5,b:2.5-4")
+        self.assertIn("FAIL hook", r.stdout, "the engine's grain changes every pixel a little; that is not an action")
+        self.assertIn('nothing moves in shot "a"', r.stdout)
+
+    def test_a_film_that_moves_from_frame_one_passes_the_hook(self):
+        v = clip(self.tmp / "moving.mp4", f"{MOVING.format(d=4)}[v]")
+        r = self.qc(v, "--shots", "a:0-2,b:2-4")
+        self.assertNotIn("hook", r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_a_shot_where_nothing_moves_is_named(self):
+        v = clip(self.tmp / "mid.mp4", f"{MOVING.format(d=1.5)}[a];{STILL.format(d=1.5)}[b];{MOVING.format(d=1.5)}[c];[a][b][c]concat=n=3:v=1[v]", secs=4.5)
+        r = self.qc(v, "--shots", "one:0-1.5,two:1.5-3,three:3-4.5")
+        self.assertIn('nothing moves in shot "two"', r.stdout)
+        self.assertNotIn('shot "one"', r.stdout)
+        self.assertNotIn('shot "three"', r.stdout)
+
+    def test_a_one_frame_flash_is_named(self):
+        v = clip(self.tmp / "pop.mp4", "testsrc2=s=160x90:r=30:d=3,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='eq(n,45)'[v]", secs=3)
+        r = self.qc(v, "--shots", "a:0-3")
+        self.assertIn("one-frame flash at 1.50 s", r.stdout)
+        clean = clip(self.tmp / "clean.mp4", f"{MOVING.format(d=3)}[v]", secs=3)
+        self.assertNotIn("flash", self.qc(clean, "--shots", "a:0-3").stdout)
+
+    def test_a_shot_far_quieter_than_the_others_is_named(self):
+        v = clip(self.tmp / "loud.mp4", f"{MOVING.format(d=6)}[v]",
+                 "sine=f=330:d=2:sample_rate=48000,volume=-12dB[x];sine=f=330:d=2:sample_rate=48000,volume=-28dB[y];"
+                 "sine=f=330:d=2:sample_rate=48000,volume=-12dB[z];[x][y][z]concat=n=3:v=0:a=1[a]", secs=6)
+        r = self.qc(v, "--shots", "a:0-2,b:2-4,c:4-6")
+        self.assertRegex(r.stdout, r'shot "b" is 1[5-7]\.\d LU below')
+        self.assertNotIn('shot "a" is', r.stdout)
 
 
 if __name__ == "__main__":

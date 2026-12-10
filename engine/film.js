@@ -3,7 +3,7 @@
 // time, so any frame can be drawn alone and the same film always renders the same video.
 //
 // Page contract (shared with scripts/capture.mjs, the same one cinecode's capture uses):
-//   window.READY            Promise<{ frames, fps, width, height, renderer, title, shots }>
+//   window.READY            Promise<{ frames, fps, width, height, renderer, title, shots, warnings }>
 //   window.captureFrame(i)  draws frame i, returns a data URL
 //   window.renderAt(T)      draws film time T (seconds) without reading pixels (preview)
 //   window.renderAudio()    the film's sound(S) as a 32-bit float WAV, base64 (null when the film has no sound)
@@ -562,7 +562,7 @@ async function main() {
   };
 
   if (!Q.get('capture')) startPreview(canvas, renderAt, total, fps, W, H);
-  return { frames, fps, width: W, height: H, renderer: gpu, title: film.title, shots: list };
+  return { frames, fps, width: W, height: H, renderer: gpu, title: film.title, shots: list, warnings: core.filmWarnings(film) };
 }
 
 function startPreview(canvas, renderAt, total, fps, W, H) {
