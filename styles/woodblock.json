@@ -1,0 +1,94 @@
+{
+  "id": "woodblock",
+  "name": "Woodblock print (ukiyo-e grammar)",
+  "names": [
+    "ukiyo-e",
+    "woodblock",
+    "japanese print",
+    "ahşap baskı",
+    "hokusai style",
+    "hiroshige style"
+  ],
+  "family": "print",
+  "essence": "The grammar of Edo woodblock prints: a key-block outline, flat colours, bokashi gradients in sky and water, bold compositions with things cut by the frame.",
+  "fits": [
+    "nature and weather",
+    "travel along a road",
+    "calm, contemplative stories",
+    "sea and mountains"
+  ],
+  "medium": "A Japanese woodblock print in the ukiyo-e tradition: a fine black key-block outline, flat areas of water-based colour with visible wood grain, bokashi gradients in the sky and the sea, Prussian blue water with stylised wave patterns, soft paper texture, compositions with strong diagonals and objects cropped by the frame.",
+  "pose_extra": "Each figure drawn with the key-block outline and flat colour, clothing with simple patterns.",
+  "palette": [
+    {
+      "hex": "#efe6d2",
+      "name": "washi paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#1b1b1f",
+      "name": "key-block black",
+      "role": "ink"
+    },
+    {
+      "hex": "#1f4e79",
+      "name": "prussian blue",
+      "role": "blue"
+    },
+    {
+      "hex": "#c8553d",
+      "name": "vermilion",
+      "role": "accent"
+    },
+    {
+      "hex": "#e9c46a",
+      "name": "ochre",
+      "role": "light"
+    },
+    {
+      "hex": "#7a9a62",
+      "name": "pine green",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Zen Old Mincho",
+    "weight": 700,
+    "color": "#1b1b1f",
+    "use": "a narrow vertical title cartouche, or a small caption in a box"
+  },
+  "look": {
+    "backdrop": "#efe6d2",
+    "grain": 0.025,
+    "vignette": 0.12,
+    "paper": 0.28,
+    "steps": 1,
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "Composed like a print: long horizontal moves along a road, a tilt from sky to ground, strong diagonals. Hold the frame and let the weather move.",
+  "motion": "Weather is the actor: rain streaks slide, snow falls in layers, waves curl, trees bend. Figures walk with small steady steps.",
+  "sound": {
+    "bpm": 66,
+    "meter": "4/4",
+    "scale": [
+      0,
+      1,
+      5,
+      7,
+      8
+    ],
+    "instruments": "a koto-like pluck, a shakuhachi-like breathy flute, wood blocks, wind and rain",
+    "room": 2.0,
+    "signature": "a wood block knock at every cut"
+  },
+  "avoid": [
+    "copying famous prints",
+    "anime faces",
+    "gradients anywhere but sky and water"
+  ]
+}

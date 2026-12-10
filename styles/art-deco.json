@@ -1,0 +1,97 @@
+{
+  "id": "art-deco",
+  "name": "Art deco",
+  "names": [
+    "art deco",
+    "deco",
+    "1920s glamour",
+    "gatsby",
+    "gold and black"
+  ],
+  "family": "print",
+  "essence": "Gold, black and deep teal geometry: sunbursts, stepped towers and elegant streamlined figures from the jazz age.",
+  "fits": [
+    "luxury and premium brands",
+    "1920s and 30s stories",
+    "cities and skyscrapers",
+    "elegant openings"
+  ],
+  "medium": "An art deco illustration: strong geometric symmetry, sunburst rays, stepped skyscrapers, chevrons and fan motifs, streamlined elongated figures, flat colours of black, gold, cream and deep teal with fine gold line details, a soft printed texture.",
+  "palette": [
+    {
+      "hex": "#0e1a1f",
+      "name": "deco black teal",
+      "role": "ground"
+    },
+    {
+      "hex": "#0a0a0a",
+      "name": "black",
+      "role": "ink"
+    },
+    {
+      "hex": "#d4af37",
+      "name": "gold",
+      "role": "light"
+    },
+    {
+      "hex": "#1f6f6b",
+      "name": "deep teal",
+      "role": "teal"
+    },
+    {
+      "hex": "#c94f3d",
+      "name": "lacquer red",
+      "role": "accent"
+    },
+    {
+      "hex": "#efe3c6",
+      "name": "cream",
+      "role": "cream"
+    }
+  ],
+  "type": {
+    "family": "Poiret One",
+    "weight": 400,
+    "color": "#d4af37",
+    "use": "thin geometric capitals in gold"
+  },
+  "look": {
+    "backdrop": "#0e1a1f",
+    "grain": 0.025,
+    "vignette": 0.3,
+    "paper": 0.06,
+    "steps": 1,
+    "grade": {
+      "contrast": 1.06
+    },
+    "shadow": {
+      "x": 0.003,
+      "y": -0.005,
+      "blur": 5,
+      "opacity": 0.3
+    }
+  },
+  "camera": "Symmetrical frontal framings, tilts up stepped towers, slow pushes into a sunburst.",
+  "motion": "Elegant and precise: rays fan open, figures glide, lines draw themselves along their paths.",
+  "sound": {
+    "bpm": 116,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      10
+    ],
+    "instruments": "a jazz-age band feel: muted trumpet-like lead, stride piano, upright bass plucks, brushes",
+    "room": 1.4,
+    "signature": "a cymbal swell into every reveal"
+  },
+  "avoid": [
+    "modern flat design",
+    "gradients without line work",
+    "too much ornament at once"
+  ]
+}

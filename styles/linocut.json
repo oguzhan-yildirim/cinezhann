@@ -1,0 +1,89 @@
+{
+  "id": "linocut",
+  "name": "Linocut print",
+  "names": [
+    "linol baskı",
+    "linocut",
+    "relief print",
+    "gravür",
+    "block print",
+    "oyma baskı"
+  ],
+  "family": "print",
+  "essence": "A two-colour relief print: carved black lines and gouge marks over one flat colour, the paper showing through where the block was cut away.",
+  "fits": [
+    "working life and the sea",
+    "folk stories",
+    "protest and history",
+    "strong, simple messages"
+  ],
+  "medium": "A two-colour linocut print: bold black carved lines with visible gouge marks that follow the forms, one flat second colour printed underneath slightly off register, white paper showing through the cut areas, ink texture with small speckles where the roller missed, no gradients, strong silhouettes.",
+  "pose_extra": "Each pose carved like the set, black lines and gouge hatching, with the second colour as a flat fill.",
+  "palette": [
+    {
+      "hex": "#f1ead8",
+      "name": "printing paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#141414",
+      "name": "carbon black ink",
+      "role": "ink"
+    },
+    {
+      "hex": "#d8462c",
+      "name": "vermilion ink",
+      "role": "accent"
+    },
+    {
+      "hex": "#fbf7ee",
+      "name": "cut white",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Archivo Black",
+    "weight": 400,
+    "color": "#141414",
+    "use": "blocky capitals, printed in black or the accent colour"
+  },
+  "look": {
+    "backdrop": "#f1ead8",
+    "grain": 0.03,
+    "vignette": 0.12,
+    "paper": 0.35,
+    "steps": 2,
+    "grade": {
+      "contrast": 1.08
+    },
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "Graphic and decisive: frontal compositions, hard cuts between sizes, a strong diagonal now and then. Push-ins on the carved detail.",
+  "motion": "On twos; things are pulled into place like a print being made: pieces stamp in with a squash, gouge marks can reveal along their direction.",
+  "sound": {
+    "bpm": 92,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "a work song rhythm: stamps and knocks as percussion, a low bowed string, a harmonica-like reed in minor",
+    "room": 0.8,
+    "signature": "the thump of a press on every cut"
+  },
+  "avoid": [
+    "gradients or soft shading",
+    "more than two inks",
+    "thin even vector lines"
+  ]
+}

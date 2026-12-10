@@ -1,0 +1,96 @@
+{
+  "id": "kilim",
+  "name": "Anatolian kilim",
+  "names": [
+    "kilim",
+    "halı",
+    "dokuma",
+    "anatolian weave",
+    "woven",
+    "tapestry weave"
+  ],
+  "family": "turkish tradition",
+  "essence": "Everything woven: stepped diagonals, hooked motifs and wool texture, with characters that move in tight woven steps.",
+  "fits": [
+    "village life and folklore",
+    "a journey across a landscape",
+    "a strong graphic identity for a channel",
+    "patterns that tell a story"
+  ],
+  "medium": "A flat-woven Anatolian kilim: the whole image is made of wool weft threads, so every edge is stepped or a diagonal staircase, colours are flat blocks with slit gaps between them, motifs are hooked lozenges, ram horns, hands-on-hips and eye symbols. Hills, sky, houses and trees are woven shapes; visible thread texture everywhere, slightly irregular hand-spun wool.",
+  "pose_extra": "Each figure is a woven motif, built from stepped blocks of colour, readable at small size.",
+  "palette": [
+    {
+      "hex": "#e8dcc4",
+      "name": "undyed wool",
+      "role": "ground"
+    },
+    {
+      "hex": "#2a1f24",
+      "name": "dark brown wool",
+      "role": "ink"
+    },
+    {
+      "hex": "#b3261e",
+      "name": "madder red",
+      "role": "accent"
+    },
+    {
+      "hex": "#24406b",
+      "name": "indigo",
+      "role": "blue"
+    },
+    {
+      "hex": "#d39b2a",
+      "name": "weld yellow",
+      "role": "light"
+    },
+    {
+      "hex": "#5e7d3a",
+      "name": "olive green",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Rubik Mono One",
+    "weight": 400,
+    "color": "#2a1f24",
+    "use": "short titles in capitals, like a woven border"
+  },
+  "look": {
+    "backdrop": "#e8dcc4",
+    "grain": 0.02,
+    "vignette": 0.18,
+    "paper": 0.3,
+    "steps": 3,
+    "shadow": {
+      "x": 0.003,
+      "y": -0.004,
+      "blur": 2,
+      "opacity": 0.18
+    }
+  },
+  "camera": "Flat and frontal; moves are horizontal slides like reading a long runner, and push-ins into a motif. Cuts on the beat.",
+  "motion": "On threes: figures move in small discrete steps, like woven pixels; shapes appear by growing row by row (reveal from the bottom). Walks are two poses alternated.",
+  "sound": {
+    "bpm": 104,
+    "meter": "7/8",
+    "scale": [
+      0,
+      1,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "a davul and zurna-like reed in kürdi, hand claps, a loom's rhythmic thud as percussion",
+    "room": 0.9,
+    "signature": "a loom beat (a soft thud and a click) under every cut"
+  },
+  "avoid": [
+    "smooth curves anywhere",
+    "a printed fabric look: it is woven",
+    "more than six colours"
+  ]
+}

@@ -7,7 +7,8 @@ description: >-
   sound written against the same cues; headless Chrome renders it and ffmpeg writes an MP4 mastered to -14 LUFS.
   Works with an API key or with pictures saved from the Gemini app. Use when the user says "katmanlı video",
   "görseli hareketlendir", "nano banana katman", "seslendirmeli animasyon", "altyazılı video", "nano banana animasyon", "kesme kağıt animasyon", "cut-out
-  animation", "layered video", "animate this picture", "2.5D", "parallax", "cinezhann", or sends pictures and asks
+  animation", "layered video", "animate this picture", "2.5D", "parallax", "cinezhann", "karagöz animasyon",
+  "minyatür animasyon", "stil kütüphanesi", or sends pictures and asks
   for a video.
 ---
 
@@ -42,12 +43,19 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    (YouTube 16:9, Shorts/Reels 9:16), length, the story in one line, the look (cut paper, paper collage, flat
    print...), words on screen, sound (★ written in the film; the user's own recordings or music; open-licence
    recordings). Write the card in `STATE.md`.
+   **Style.** `styles.py list --q "..."` finds recipes by any word, Turkish or English (36: cut paper, Karagöz,
+   minyatür, ebru, çini, kilim, Yeşilçam poster, linocut, riso, pixel, noir comic, flat explainer, ...). Offer two
+   or three that fit, as a board (`styles.py board a b c --out review/styles.jpg`), and let the user pick by
+   number; then `init_project.py NAME --film --style ID --place "..." --character "..."` gives the project the
+   style's look, type (fetched with its licence), colours, sound palette and its NB3 prompts in `art/PROMPTS.md`.
+   Send the style test prompt first and show it: a wrong style is cheap to fix before the sets exist.
 2. **Beat sheet.** Before any art: the film as beats in `STATE.md`, one row each: time, shot, shot size, who acts
    and what they do, the cue frame, the sound. Frame 1 is an action. Show it; this is the cheapest place to fix
    the film (`references/film-craft.md` §1 and §2).
 3. **Art.** For each place one picture without the actors, split into layers far to near; for each character a
    pose sheet (and a second one for another kind of motion, "exactly the same character as in the previous
-   sheet"); one sheet of props. With a key: `nb3.py generate` and `nb3.py decompose`; without one, the Gemini app
+   sheet"); one sheet of props, in the order and words of `art/PROMPTS.md` when the film has a style. With a key:
+   `nb3.py generate` and `nb3.py decompose`; without one, the Gemini app
    and the user's downloads (`references/nano-banana-3.md`, "Art for a film"). Show every picture before cutting it.
    Never ask the model twice for the same thing.
 4. **Pieces.** `pieces.py trim LAYERS art/deck/` for the layers of a place (each piece remembers where it sat),

@@ -1,0 +1,94 @@
+{
+  "id": "felt",
+  "name": "Felt and stitches",
+  "names": [
+    "keçe",
+    "felt",
+    "fabric",
+    "kumaş",
+    "stitched",
+    "textile craft"
+  ],
+  "family": "craft",
+  "essence": "Soft felt shapes with blanket stitches and buttons, a handmade stop-motion warmth where everything looks touchable.",
+  "fits": [
+    "children's stories",
+    "cosy and gentle tales",
+    "seasonal films",
+    "lullabies"
+  ],
+  "medium": "A handmade felt craft scene: every shape cut from thick wool felt with soft fuzzy edges, sewn with visible contrasting stitches (running stitch and blanket stitch), buttons and beads for eyes and details, slightly irregular hand-cut shapes, soft even studio light with gentle shadows under each layer.",
+  "pose_extra": "Each pose a felt puppet with stitched details and button eyes, limbs as separate felt pieces.",
+  "palette": [
+    {
+      "hex": "#e9dfcf",
+      "name": "oatmeal felt",
+      "role": "ground"
+    },
+    {
+      "hex": "#3b3330",
+      "name": "dark thread",
+      "role": "ink"
+    },
+    {
+      "hex": "#e06b5b",
+      "name": "coral felt",
+      "role": "accent"
+    },
+    {
+      "hex": "#7fb3a8",
+      "name": "mint felt",
+      "role": "green"
+    },
+    {
+      "hex": "#f2c75c",
+      "name": "mustard felt",
+      "role": "light"
+    },
+    {
+      "hex": "#5b7fb8",
+      "name": "denim felt",
+      "role": "blue"
+    }
+  ],
+  "type": {
+    "family": "Baloo 2",
+    "weight": 700,
+    "color": "#3b3330",
+    "use": "round friendly titles"
+  },
+  "look": {
+    "backdrop": "#e9dfcf",
+    "grain": 0.03,
+    "vignette": 0.2,
+    "paper": 0.35,
+    "steps": 2,
+    "shadow": {
+      "x": 0.006,
+      "y": -0.009,
+      "blur": 10,
+      "opacity": 0.3
+    }
+  },
+  "camera": "Gentle: small dollies, soft push-ins, a slight handheld drift like a stop-motion rig.",
+  "motion": "Stop-motion feel on twos: little hops, soft squash, slight boil (tiny random offsets between held poses).",
+  "sound": {
+    "bpm": 92,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "ukulele-like plucks, glockenspiel, soft claps, felt thumps",
+    "room": 0.8,
+    "signature": "a glockenspiel sparkle on every happy moment"
+  },
+  "avoid": [
+    "sharp edges",
+    "glossy materials",
+    "dark or scary lighting"
+  ]
+}

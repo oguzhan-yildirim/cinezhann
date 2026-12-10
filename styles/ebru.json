@@ -1,0 +1,90 @@
+{
+  "id": "ebru",
+  "name": "Ebru marbling",
+  "names": [
+    "ebru",
+    "marbling",
+    "suminagashi",
+    "kağıt ebrusu",
+    "marbled paper"
+  ],
+  "family": "turkish tradition",
+  "essence": "Worlds made of floating colour: combed ebru patterns for skies, seas and fields, with cut-paper figures laid over them.",
+  "fits": [
+    "dreams and memories",
+    "poetry and music videos",
+    "a story about water, wind or time",
+    "an intro or a chapter card"
+  ],
+  "medium": "Turkish ebru marbled paper: colours floated on water and combed into flowing veins, battal stone patterns, combed wave patterns and tulip motifs, with fine white gaps between colour cells. Every surface of the place (sky, sea, hills, fields) is a separate sheet of marbled paper with its own pattern, cut to shape and layered; figures are flat cut paper silhouettes with clean edges.",
+  "pose_extra": "The figures are flat silhouettes cut from one dark marbled sheet, each with a fine pale edge.",
+  "palette": [
+    {
+      "hex": "#f3ecdc",
+      "name": "paper white",
+      "role": "ground"
+    },
+    {
+      "hex": "#1d2a4a",
+      "name": "deep indigo",
+      "role": "ink"
+    },
+    {
+      "hex": "#c4432b",
+      "name": "rust red",
+      "role": "accent"
+    },
+    {
+      "hex": "#3d8a8a",
+      "name": "sea teal",
+      "role": "water"
+    },
+    {
+      "hex": "#d9a43c",
+      "name": "ochre",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Playfair Display",
+    "weight": 700,
+    "color": "#1d2a4a",
+    "use": "italic for words in the film, upright for the title"
+  },
+  "look": {
+    "backdrop": "#f3ecdc",
+    "grain": 0.025,
+    "vignette": 0.2,
+    "paper": 0.2,
+    "steps": 1,
+    "shadow": {
+      "x": 0.004,
+      "y": -0.006,
+      "blur": 8,
+      "opacity": 0.22
+    }
+  },
+  "camera": "Slow lateral drifts that let the marbled sheets slide past each other; a push in into a pattern can become the transition to the next place. Dissolves suit it.",
+  "motion": "Fluid and continuous: sheets scroll and breathe, figures float and sway more than they walk. Use sine eases; nothing snaps except the one beat that should.",
+  "sound": {
+    "bpm": 64,
+    "meter": "6/8",
+    "scale": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      8,
+      11
+    ],
+    "instruments": "water textures (filtered noise drips), a slow plucked oud-like line in nihavend, a bowed drone, a soft bell",
+    "room": 2.4,
+    "signature": "a drop into water at every new pattern"
+  },
+  "avoid": [
+    "digital fluid simulation looks",
+    "marbling inside the figures' faces",
+    "too many patterns in one frame: two or three sheets at a time"
+  ]
+}

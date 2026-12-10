@@ -437,6 +437,19 @@ class FilmLook(unittest.TestCase):
         self.assertEqual(again[5].tobytes(), f[5].tobytes())
 
 
+    def test_on_twos_the_pieces_hold_each_pose_two_frames_and_the_camera_does_not(self):
+        film = """export default { size: [640, 360], fps: 10, look: { backdrop: '#808080', grain: 0, vignette: 0, steps: 2 },
+  sets: { s: { pieces: {
+    red: { src: 'red.png', at: [0, 0], h: 0.1, depth: 0.5, shadow: false },
+    green: { src: 'green.png', at: [0, 0.3], h: 0.1, depth: 0.5, shadow: false } } } },
+  shots: [{ id: 'a', set: 's', from: 0, to: 1, act($, cam, t) { $.red.x = -0.4 + 0.8 * t; cam.x = 0.3 * t; } }] };"""
+        self.proj = project(Path(self.tmp.name) / "p", film)
+        f = frames_of(self.proj, [2, 3, 4])[0]
+        gap = {i: centre(f[i], RED)[0] - centre(f[i], GREEN)[0] for i in f}
+        self.assertAlmostEqual(gap[2], gap[3], delta=0.6, msg="frames 2 and 3 show one pose")
+        self.assertGreater(abs(gap[4] - gap[3]), 10, "frame 4 is the next pose")
+        self.assertGreater(abs(centre(f[3], GREEN)[0] - centre(f[2], GREEN)[0]), 3, "the camera still moves every frame")
+
 class FilmChecks(unittest.TestCase):
     def test_a_broken_film_is_refused_with_its_reason(self):
         with tempfile.TemporaryDirectory() as tmp:

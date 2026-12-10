@@ -1,0 +1,100 @@
+{
+  "id": "old-map",
+  "name": "Antique map",
+  "names": [
+    "eski harita",
+    "antique map",
+    "old map",
+    "portolan",
+    "treasure map",
+    "harita"
+  ],
+  "family": "print",
+  "essence": "Engraved coastlines, compass roses and sea monsters on aged paper, where routes draw themselves and ships sail between ports: history as a journey.",
+  "fits": [
+    "history channels",
+    "expeditions and trade routes",
+    "wars and borders",
+    "travel stories"
+  ],
+  "medium": "An antique engraved map: aged parchment paper with stains and fold lines, finely engraved coastlines with hatched shallow water, mountains drawn as little hills, compass roses and rhumb lines, decorative cartouches, small ships and sea creatures in the ocean, hand-coloured borders in soft watercolour.",
+  "set_extra": "The region seen from above as a map; leave the land names out (they will be set as type).",
+  "pose_extra": "Characters are map figures: small ships, caravans, riders or sea creatures drawn in the engraved style, seen from the side.",
+  "palette": [
+    {
+      "hex": "#e8d6ad",
+      "name": "parchment",
+      "role": "ground"
+    },
+    {
+      "hex": "#3a2a1c",
+      "name": "iron gall ink",
+      "role": "ink"
+    },
+    {
+      "hex": "#a6342a",
+      "name": "route red",
+      "role": "accent"
+    },
+    {
+      "hex": "#7fa7a1",
+      "name": "sea wash",
+      "role": "sea"
+    },
+    {
+      "hex": "#c9a45c",
+      "name": "gilt",
+      "role": "light"
+    },
+    {
+      "hex": "#8a9a5b",
+      "name": "land green",
+      "role": "land"
+    }
+  ],
+  "type": {
+    "family": "EB Garamond",
+    "weight": 700,
+    "color": "#3a2a1c",
+    "use": "italic place names, small caps for regions"
+  },
+  "look": {
+    "backdrop": "#e8d6ad",
+    "grain": 0.035,
+    "vignette": 0.35,
+    "paper": 0.3,
+    "steps": 1,
+    "grade": {
+      "temperature": 0.06
+    },
+    "shadow": {
+      "x": 0.003,
+      "y": -0.004,
+      "blur": 4,
+      "opacity": 0.2
+    }
+  },
+  "camera": "Glide over the map from port to port; push into a region; tilt-free, top-down. Routes and the camera move together.",
+  "motion": "Routes draw themselves (reveal along a line), ships rock and sail along the routes, borders grow, armies advance as rows of markers.",
+  "sound": {
+    "bpm": 84,
+    "meter": "6/8",
+    "scale": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "a sea-shanty feel: frame drum, low strings, a hurdy-gurdy-like drone, waves and creaking wood",
+    "room": 1.3,
+    "signature": "a quill scratch as each route draws"
+  },
+  "avoid": [
+    "real map scans with modern borders",
+    "illegible tiny text drawn by the model: set names as type",
+    "3D globes"
+  ]
+}

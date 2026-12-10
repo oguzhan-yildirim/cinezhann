@@ -1,0 +1,87 @@
+{
+  "id": "tunnel-book",
+  "name": "Paper diorama",
+  "names": [
+    "diorama",
+    "tunnel book",
+    "kağıt tiyatrosu",
+    "pop-up",
+    "paper theatre",
+    "kağıt maket"
+  ],
+  "family": "paper",
+  "essence": "A tunnel book or toy theatre: frames of painted paper stand one behind another with real depth and light falling between them.",
+  "fits": [
+    "a story with a journey inward",
+    "openings and finales",
+    "children's stories",
+    "a museum or archive film"
+  ],
+  "medium": "A paper diorama like a tunnel book or toy theatre: several painted paper frames standing one behind another with real distance between them, each with a cut-out window revealing the next, soft directional light from the side throwing shadows between layers, watercolour and ink painting on thick paper, visible paper edges and thickness.",
+  "palette": [
+    {
+      "hex": "#20262e",
+      "name": "box interior",
+      "role": "ground"
+    },
+    {
+      "hex": "#2c2420",
+      "name": "ink line",
+      "role": "ink"
+    },
+    {
+      "hex": "#d9734e",
+      "name": "terracotta",
+      "role": "accent"
+    },
+    {
+      "hex": "#a9c7c1",
+      "name": "mist green",
+      "role": "far"
+    },
+    {
+      "hex": "#f3e6c8",
+      "name": "lit paper",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Gloock",
+    "weight": 400,
+    "color": "#f3e6c8",
+    "use": "titles on a paper strip"
+  },
+  "look": {
+    "backdrop": "#20262e",
+    "grain": 0.03,
+    "vignette": 0.35,
+    "paper": 0.12,
+    "steps": 1,
+    "shadow": {
+      "x": 0.01,
+      "y": -0.012,
+      "blur": 14,
+      "opacity": 0.4
+    }
+  },
+  "camera": "Push into the tunnel: each frame passes the camera and reveals the next; the sheets view and depth of field suit it strongly.",
+  "motion": "Theatre mechanics: figures on sliders glide along their layer, flats rise and fall, the light shifts. Small hinge moves.",
+  "sound": {
+    "bpm": 72,
+    "meter": "3/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "a toy piano, a soft accordion-like reed, paper rustle foley",
+    "room": 1.0,
+    "signature": "a paper flap sound on every reveal"
+  },
+  "avoid": [
+    "flat layers without shadow between them",
+    "too many frames: three to five"
+  ]
+}

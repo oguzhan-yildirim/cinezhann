@@ -1,0 +1,99 @@
+{
+  "id": "stained-glass",
+  "name": "Stained glass",
+  "names": [
+    "vitray",
+    "stained glass",
+    "leaded glass",
+    "renkli cam",
+    "church window"
+  ],
+  "family": "light",
+  "essence": "Coloured glass held by black lead lines, lit from behind so colour glows; scenes as windows of light.",
+  "fits": [
+    "legends and myths",
+    "solemn or mystical moments",
+    "music videos",
+    "openings"
+  ],
+  "medium": "A stained glass window: pieces of coloured glass with slightly uneven texture and bubbles, held together by thick dark lead lines, painted details in dark grisaille on some pieces, glowing with light from behind so colours are luminous and deep, simple bold shapes.",
+  "pose_extra": "Each figure made of glass pieces held by lead lines, with a few painted details.",
+  "palette": [
+    {
+      "hex": "#0f1424",
+      "name": "dark lead frame",
+      "role": "ground"
+    },
+    {
+      "hex": "#1a1a1a",
+      "name": "lead line",
+      "role": "ink"
+    },
+    {
+      "hex": "#c1272d",
+      "name": "ruby glass",
+      "role": "accent"
+    },
+    {
+      "hex": "#1d4e9e",
+      "name": "cobalt glass",
+      "role": "blue"
+    },
+    {
+      "hex": "#f2c14e",
+      "name": "amber glass",
+      "role": "light"
+    },
+    {
+      "hex": "#2e8b57",
+      "name": "emerald glass",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Grenze Gotisch",
+    "weight": 700,
+    "color": "#f2c14e",
+    "use": "titles in amber, like lettering in a window"
+  },
+  "look": {
+    "backdrop": "#0f1424",
+    "grain": 0.02,
+    "vignette": 0.4,
+    "paper": 0.05,
+    "steps": 1,
+    "grade": {
+      "saturation": 1.12,
+      "contrast": 1.1
+    },
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "Frontal and symmetrical; push in to a panel, pan along a row of windows; light changes are the drama.",
+  "motion": "Solemn: pieces glow brighter in turn, figures move slowly with hinged limbs, light beams sweep. Sine eases.",
+  "sound": {
+    "bpm": 60,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      11
+    ],
+    "instruments": "an organ-like drone, choir-like pads, glass bells",
+    "room": 3.5,
+    "signature": "a glass bell for every new panel"
+  },
+  "avoid": [
+    "real religious works",
+    "photographic light",
+    "thin lead lines"
+  ]
+}

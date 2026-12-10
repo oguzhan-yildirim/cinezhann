@@ -44,6 +44,17 @@ brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânla
   seslendirir, kulakla seçmen için sesleri dinletir, sese filmin kendi işlemesini verir (yakın, radyo, telefon,
   bant, megafon; kuru, oda, salon, sokak), her cümlede müziği kısar, filme kelime kelime altyazı basar ve
   yükleme için SRT yazar.
+- **36 stil, Nano Banana 3 için yazılmış.** `styles.py` her stili çalışır hâlde verir: modelin o malzemeyi nasıl
+  çizeceği, rolleriyle palet, açık lisanslı yazı tipi (Türkçe harfleri denetlenerek, lisansıyla indirilir), motorun
+  görünümü (gren, vinyet, kâğıt, renk, gölge, kesik animasyonun "ikişerli" kare tutuşu), kamera ve hareket dili,
+  ses paleti (tempo, usul, makam ya da dizi, çalgılar). Dokuzu Türk geleneğinden: Karagöz, minyatür, ebru, çini,
+  kilim, Yeşilçam afişi, eski kartpostal, kahvehane resmi, tezhip. `init_project.py --style` projeyi o stille
+  kurar ve sırasıyla gönderilecek istemleri (stil denemesi, set, katmanlar, poz sayfaları, nesne sayfası)
+  `art/PROMPTS.md`'ye yazar.
+- **Film kendini denetler.** Sayfa kendi kurallarını söyler (kesmede plan boyu ve hareket tekrarı, aynı geçiş iki kez,
+  ekrandaki yazıda tire ve yapay kalıplar); taslak ve final videonun kendisinde denetlenir: ilk iki saniye
+  kıpırdamıyorsa FAIL, hiçbir şeyin oynamadığı plan, tek karelik parlama, diğerlerinden çok farklı sesli plan adıyla
+  söylenir.
 - **API anahtarı şart değil.** Görseller Gemini uygulamasından gelebilir; mekânlar, poz sayfaları ve nesne
   sayfaları için işe yarayan istemler `references/nano-banana-3.md` içinde.
 
@@ -93,6 +104,8 @@ engine/sound.js      filmin sesi: ton, gürültü, telli ses, kayıt, yankı, s�
 engine/filmcore.js   tarayıcı gerektirmeyen film matematiği (kamera düzeni, zaman çizelgesi, kontroller), testli
 scripts/pieces.py    katmanlardan (trim) ve poz ya da nesne sayfalarından (split) parça kesme
 scripts/voice.py     seslendirme: Gemini TTS ya da ElevenLabs, ses seçme, ses işleme, altyazı, SRT
+scripts/styles.py    stil kütüphanesi: list, show, board, prompts, apply, check (styles/*.json)
+scripts/fonts.py     Google Fonts koleksiyonundan lisansıyla tam yazı tipi (Türkçe harf denetimi)
 scripts/nb3.py       API ile Nano Banana 3: generate, decompose, svg, isolate, plate, depth (önbellekli)
 scripts/capture.mjs  headless Chrome ile deterministik kare ve ses yakalama, sonra ffmpeg
 scripts/make.py      stills / draft / final / serve

@@ -2,6 +2,8 @@
 """Make a project folder with an engine copy and folders for pictures, sound and renders.
 
   init_project.py my-film --film [--format 16:9|9:16|1:1|4:5] [--fps 30] [--title "My film"]   a film: film.js, art/, fonts/
+  init_project.py my-film --film --style karagoz [--place "a village square" --character "a sly barber"]
+                                                   a film in a style: style.json, its type in fonts/, art/PROMPTS.md
   init_project.py my-video [--format ...]          a picture with a camera over its layers: scene.json, sources/, layers/
   init_project.py my-film --example simit          start from a finished example (examples/ in the kit)
   init_project.py my-film --update-engine          refresh the engine copy from the kit, keep everything else
@@ -32,6 +34,9 @@ def main():
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--title", default=None)
     p.add_argument("--film", action="store_true", help="a film written as code (film.js): pieces, poses, shots, sound")
+    p.add_argument("--style", help="a film in a style of the library (styles.py list): its look, type, colours and NB3 prompts")
+    p.add_argument("--place", help="with --style: the place, for the NB3 prompts in art/PROMPTS.md")
+    p.add_argument("--character", help="with --style: the main character, for the NB3 prompts")
     p.add_argument("--update-engine", action="store_true")
     p.add_argument("--example", help="copy a finished example into the new project: " + ", ".join(examples()))
     a = p.parse_args()
@@ -55,11 +60,22 @@ def main():
         print(f"[init] example '{a.example}' ready: {root}")
         print(f"  next: python3 {KIT / 'scripts' / 'make.py'} stills {root}")
         return
+    if a.style and not a.film:
+        sys.exit("[init] --style makes a film: add --film")
     if a.film:
         film_project(root)
         film = (KIT / "templates" / "film.js").read_text()
+        plain = {"__STYLE_IMPORT__": "", "__FONTS__": "[],                                        // { family, src: 'fonts/x.woff2', weight, style }",
+                 "__LOOK__": "{ backdrop: '#1d2b3a' }", "__INK__": "'#f4ead5'", "__FONT__": "", "__ROOM__": "1.2"}
+        if a.style:
+            sys.path.insert(0, str(KIT / "scripts"))
+            import styles
+            styles.apply(a.style, root, a.place, a.character)
+            plain = {"__STYLE_IMPORT__": "import style from './style.json' with { type: 'json' };   // styles.py show " + a.style + "\n",
+                     "__FONTS__": "style.fonts", "__LOOK__": "style.look", "__INK__": "style.type.color",
+                     "__FONT__": "font: style.type.font, weight: style.type.weight, ", "__ROOM__": "style.sound.room"}
         for key, value in {"__TITLE_COMMENT__": title, "__TITLE__": json.dumps(title, ensure_ascii=False),
-                           "__W__": str(w), "__H__": str(h), "__FPS__": str(a.fps)}.items():
+                           "__W__": str(w), "__H__": str(h), "__FPS__": str(a.fps), **plain}.items():
             film = film.replace(key, value)
         (root / "film.js").write_text(film)
         (root / "STATE.md").write_text((KIT / "templates" / "FILM_STATE.md").read_text().replace("{title}", title))

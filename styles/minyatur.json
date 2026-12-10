@@ -1,0 +1,99 @@
+{
+  "id": "minyatur",
+  "name": "Ottoman miniature",
+  "names": [
+    "minyatür",
+    "nakkaşhane",
+    "osmanlı minyatürü",
+    "miniature painting",
+    "nakkaş"
+  ],
+  "family": "turkish tradition",
+  "essence": "A painted manuscript page: space stacked upward instead of back, gold for the sky, every figure and tile drawn with the same care, no shadow anywhere.",
+  "fits": [
+    "history and chronicles",
+    "a city or a court seen from above",
+    "processions, battles, festivals",
+    "a legend told page by page"
+  ],
+  "medium": "Ottoman court miniature painting in opaque gouache and shell gold on burnished paper: flat bright colours, no cast shadows, no single vanishing point, space shown by stacking things up the page, buildings drawn in clean outlined planes, trees as stylised rounded crowns, water as silver lines, hills as pastel rounded mounds outlined in darker tone, fine black contour lines, small precise figures in patterned robes.",
+  "set_extra": "Leave a band of open gold or lapis sky at the top and a wide open courtyard or meadow in the middle.",
+  "pose_extra": "Figures in three-quarter view with calm faces, the gesture carried by the hands and the sleeves.",
+  "palette": [
+    {
+      "hex": "#efe2c2",
+      "name": "burnished paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#1c1a17",
+      "name": "contour black",
+      "role": "ink"
+    },
+    {
+      "hex": "#b8202a",
+      "name": "vermilion",
+      "role": "accent"
+    },
+    {
+      "hex": "#2a4f9e",
+      "name": "lapis blue",
+      "role": "sky"
+    },
+    {
+      "hex": "#c9a13b",
+      "name": "shell gold",
+      "role": "light"
+    },
+    {
+      "hex": "#4d8b52",
+      "name": "malachite green",
+      "role": "grass"
+    }
+  ],
+  "type": {
+    "family": "Cormorant SC",
+    "weight": 700,
+    "color": "#1c1a17",
+    "use": "captions in a ruled panel, as in a manuscript"
+  },
+  "look": {
+    "backdrop": "#efe2c2",
+    "grain": 0.02,
+    "vignette": 0.15,
+    "paper": 0.18,
+    "steps": 1,
+    "grade": {
+      "saturation": 1.05
+    },
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "The page is the frame: move like an eye reading the page, sliding up from the ground to the sky or across a procession. Close views are crops of the page, never a new angle. Sheets view: the page lifting into its layers suits the style.",
+  "motion": "Measured and ceremonial: figures glide without bobbing, banners and sleeves sway, water lines shimmer by sliding. Animals trot with a gentle hop. Nothing overshoots.",
+  "sound": {
+    "bpm": 72,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      10
+    ],
+    "instruments": "a ney-like breathy flute in rast, a kanun-like plucked zither, a soft kudüm drum pair, a low drone",
+    "room": 1.6,
+    "signature": "a single kudüm stroke on every page turn"
+  },
+  "avoid": [
+    "shadows and highlights on figures",
+    "a vanishing point or a horizon line",
+    "glossy gold that looks like metal in 3D: it is flat shell gold"
+  ]
+}

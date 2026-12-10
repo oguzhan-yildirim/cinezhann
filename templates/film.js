@@ -3,18 +3,18 @@
 //   pictures  art/    Nano Banana 3 layers and pose sheets, cut with scripts/pieces.py (trim | split)
 //   fonts     fonts/  listed in `fonts` below; the type pieces name them by family
 // Look at it:  make.py stills .   Play it with its sound:  make.py serve .   Render:  make.py draft .
-export default ({ MOTION: M, EASE }) => ({
+__STYLE_IMPORT__export default ({ MOTION: M, EASE }) => ({
   title: __TITLE__,
   size: [__W__, __H__],
   fps: __FPS__,
-  fonts: [],                                        // { family, src: 'fonts/x.woff2', weight, style }
-  look: { backdrop: '#1d2b3a' },
+  fonts: __FONTS__,
+  look: __LOOK__,
   sets: {
     open: {
       pieces: {
         // a picture piece: { src: 'art/gull.webp', at: [x, y], h: 0.3, pivot: [0.5, 1], depth: 0.6 }
         // frame units: y up, the frame is 1 high, x runs from -w/2h to +w/2h
-        name: { text: __TITLE__, fill: '#f4ead5', at: [0, 0], h: 0.14, align: 'center', depth: 0.5 },
+        name: { text: __TITLE__, fill: __INK__, __FONT__at: [0, 0], h: 0.14, align: 'center', depth: 0.5 },
       },
     },
   },
@@ -34,7 +34,7 @@ export default ({ MOTION: M, EASE }) => ({
   ],
   // the sound is written here too, locked to the same cues: tones, noise, plucks, a room, a limiter
   sound(S) {
-    S.room({ decay: 1.2 });
+    S.room({ decay: __ROOM__ });
     S.noise({ at: 0, dur: 0.25, color: 'pink', gain: -12, env: [[0, 1], [0.25, 0]], space: 0.3 });
     S.tone({ at: 0.12, dur: 1.2, f: [[0, 110], [0.3, 55]], wave: 'sine', gain: -8, env: [[0, 1], [1.2, 0]] });
     S.noise({ at: 1.4, dur: 0.08, color: 'white', gain: -10, filter: { type: 'highpass', f: 2000 }, env: [[0, 1], [0.08, 0]] });

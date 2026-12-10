@@ -1,0 +1,102 @@
+{
+  "id": "karagoz",
+  "name": "Karagöz shadow play",
+  "names": [
+    "karagöz",
+    "hacivat",
+    "gölge oyunu",
+    "hayal perdesi",
+    "shadow puppet",
+    "shadow theatre"
+  ],
+  "family": "turkish tradition",
+  "essence": "Translucent painted figures pressed against a lit cloth screen: colour glows through the hide, every joint is a pin, and the screen itself is the world.",
+  "fits": [
+    "folk tales and satire",
+    "two characters arguing",
+    "history told with a wink",
+    "a comic explainer"
+  ],
+  "medium": "Traditional Turkish Karagöz shadow puppetry: flat figures cut from translucent camel hide, painted in glowing transparent dyes, with fine pierced dot patterns for clothing and ornament, seen from the audience side through a stretched white cloth screen lit warmly from behind by an oil lamp. Black outlines from the hide's cut edges, visible round pin joints at the neck, shoulders, elbows, waist and knees. The screen is softly hot in the centre and falls off to warm brown at the edges.",
+  "set_extra": "The place is drawn as a single pierced, painted hide panel standing against the screen (a house, a tree, a mosque courtyard, a boat), with the bare glowing screen around it.",
+  "pose_extra": "Each figure in strict profile, pressed flat against the screen, the limbs drawn as separate pieces held by visible round pin joints so they can be turned.",
+  "prop_extra": "Each prop is a small pierced, painted hide cut-out with a visible hole where the rod is attached.",
+  "palette": [
+    {
+      "hex": "#ecd5a0",
+      "name": "lamp-lit screen",
+      "role": "ground"
+    },
+    {
+      "hex": "#2b1a10",
+      "name": "hide outline",
+      "role": "ink"
+    },
+    {
+      "hex": "#c0392b",
+      "name": "madder red",
+      "role": "accent"
+    },
+    {
+      "hex": "#1f6f78",
+      "name": "indigo-teal dye",
+      "role": "dye"
+    },
+    {
+      "hex": "#e0a526",
+      "name": "saffron dye",
+      "role": "light"
+    },
+    {
+      "hex": "#6b8e23",
+      "name": "leaf green dye",
+      "role": "dye"
+    }
+  ],
+  "type": {
+    "family": "Rozha One",
+    "weight": 400,
+    "color": "#2b1a10",
+    "use": "titles in the screen's lower border, upper and lower case"
+  },
+  "look": {
+    "backdrop": "#ecd5a0",
+    "grain": 0.035,
+    "vignette": 0.5,
+    "paper": 0.12,
+    "steps": 2,
+    "grade": {
+      "temperature": 0.12,
+      "contrast": 1.05
+    },
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 4,
+      "opacity": 0.15
+    }
+  },
+  "camera": "A fixed proscenium: the screen is the frame. Cut between the full screen and a closer view of two figures; push in slowly on a punchline. No orbit, no tilt: the world is one flat plane.",
+  "motion": "Figures are moved by a rod from behind: they glide in from the edges, bob a little as they walk, and swing their pinned limbs on hinges with overshoot. Hold every pose two frames. A slap or a fall is a fast rotation of one piece and a shake of the whole figure.",
+  "sound": {
+    "bpm": 96,
+    "meter": "9/8",
+    "scale": [
+      0,
+      1,
+      4,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "a frame drum (def) on the 2+2+2+3 grid, small cymbals (zil) on the accents, a reed whistle (nareke) for the entrances, a plucked saz line in hicaz",
+    "room": 0.7,
+    "signature": "the nareke whistle every time a character enters"
+  },
+  "avoid": [
+    "perspective or depth inside one set: it is one plane",
+    "soft airbrushed shading: colour is flat dye",
+    "copying the traditional characters' exact designs as a brand; make your own cast"
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "dossier",
+  "name": "Case file dossier",
+  "names": [
+    "dosya",
+    "dossier",
+    "case file",
+    "arşiv",
+    "true crime",
+    "kanıt panosu",
+    "evidence board"
+  ],
+  "family": "documentary",
+  "essence": "Archive folders, typed reports, photographs pinned with tape and red string: a story assembled from evidence.",
+  "fits": [
+    "true crime and mysteries",
+    "history investigations",
+    "conspiracy debunks",
+    "biographies"
+  ],
+  "medium": "An investigation desk seen from above: manila folders, typed reports, old black-and-white photographs with white borders, paper clips, tape, stamps, sticky notes, a cork board with pins and red string, lit by a warm desk lamp with soft shadows, worn paper textures.",
+  "set_extra": "Documents show shapes of text but no readable words or names.",
+  "pose_extra": "Characters are photographs: each pose is a black-and-white photo cut-out with a white border, as if pinned to the board.",
+  "palette": [
+    {
+      "hex": "#3a2e25",
+      "name": "desk wood",
+      "role": "ground"
+    },
+    {
+      "hex": "#1b1a17",
+      "name": "typewriter ink",
+      "role": "ink"
+    },
+    {
+      "hex": "#b3261e",
+      "name": "red string",
+      "role": "accent"
+    },
+    {
+      "hex": "#d9c7a3",
+      "name": "manila",
+      "role": "light"
+    },
+    {
+      "hex": "#f3eee2",
+      "name": "paper white",
+      "role": "paper"
+    }
+  ],
+  "type": {
+    "family": "Courier Prime",
+    "weight": 700,
+    "color": "#1b1a17",
+    "use": "typed labels, dates and names"
+  },
+  "look": {
+    "backdrop": "#3a2e25",
+    "grain": 0.05,
+    "vignette": 0.4,
+    "paper": 0.15,
+    "steps": 1,
+    "grade": {
+      "temperature": 0.06,
+      "saturation": 0.9
+    },
+    "shadow": {
+      "x": 0.006,
+      "y": -0.009,
+      "blur": 10,
+      "opacity": 0.4
+    }
+  },
+  "camera": "Top-down over the desk: slide from document to document, push in on a photograph, follow the red string.",
+  "motion": "Papers slide in, photos drop and settle, the string draws between pins, a stamp thumps, a highlighter reveals a line.",
+  "sound": {
+    "bpm": 80,
+    "meter": "4/4",
+    "scale": [
+      0,
+      1,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "low pulsing synth, ticking clock, typewriter, paper and stamp foley",
+    "room": 0.9,
+    "signature": "a typewriter bell at each new fact"
+  },
+  "avoid": [
+    "real victims' photos or names",
+    "readable fake documents that could pass as real records",
+    "gore"
+  ]
+}

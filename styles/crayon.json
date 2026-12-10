@@ -1,0 +1,93 @@
+{
+  "id": "crayon",
+  "name": "Crayon drawing",
+  "names": [
+    "pastel boya",
+    "crayon",
+    "child's drawing",
+    "çocuk çizimi",
+    "mum boya"
+  ],
+  "family": "drawing",
+  "essence": "Wax crayon on paper with the wobble and joy of a child's drawing: scribbled skies, big suns, and pure sincerity.",
+  "fits": [
+    "children's voices and memories",
+    "family stories",
+    "heartfelt messages",
+    "humour"
+  ],
+  "medium": "A drawing in wax crayons on white paper, as a child would draw: waxy uneven strokes with paper grain showing through, scribbled fills that go over the lines, simple shapes, a big sun in the corner, wobbly outlines, bright primary colours.",
+  "pose_extra": "Each pose drawn the same way, simple and wobbly, filled with scribbles.",
+  "palette": [
+    {
+      "hex": "#fdfcf8",
+      "name": "drawing paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#2b2b2b",
+      "name": "black crayon",
+      "role": "ink"
+    },
+    {
+      "hex": "#e63946",
+      "name": "red crayon",
+      "role": "accent"
+    },
+    {
+      "hex": "#457b9d",
+      "name": "blue crayon",
+      "role": "blue"
+    },
+    {
+      "hex": "#ffd166",
+      "name": "yellow crayon",
+      "role": "light"
+    },
+    {
+      "hex": "#06a77d",
+      "name": "green crayon",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Patrick Hand",
+    "weight": 400,
+    "color": "#2b2b2b",
+    "use": "handwriting"
+  },
+  "look": {
+    "backdrop": "#fdfcf8",
+    "grain": 0.03,
+    "vignette": 0.05,
+    "paper": 0.35,
+    "steps": 3,
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "Mostly still, frontal; cuts between drawings; a simple push-in for a big moment.",
+  "motion": "On threes with boil: shapes jitter slightly between held poses, figures hop and slide stiffly, scribbles fill in.",
+  "sound": {
+    "bpm": 100,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "toy instruments: toy piano, kazoo, shaker, hand claps, crayon scribble foley",
+    "room": 0.5,
+    "signature": "a scribble sound when something is drawn in"
+  },
+  "avoid": [
+    "adult drawing skill",
+    "perspective",
+    "neat edges"
+  ]
+}

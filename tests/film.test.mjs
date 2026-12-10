@@ -360,3 +360,12 @@ test('the example film keeps the rules the kit checks', async () => {
   const film = typeof made === 'function' ? await made({ ...motion, ...core }) : made;
   assert.deepEqual(filmWarnings(film), []);
 });
+
+test('on twos a shot holds each pose for two frames, counted from its own first frame', () => {
+  const at = (t, T) => F.heldTime(t, T, 10, 2);
+  assert.deepEqual(at(0.3, 2.3), { t: 0.2, T: 2.2 });
+  assert.deepEqual(at(0.2, 2.2), { t: 0.2, T: 2.2 });
+  assert.deepEqual(at(0, 2.1), { t: 0, T: 2.1 }, 'the first frame of a shot is always a fresh pose');
+  assert.deepEqual(at(0.1, 2.2), { t: 0, T: 2.1 });
+  assert.deepEqual(F.heldTime(0.37, 1.37, 30, 1), { t: 0.37, T: 1.37 }, 'on ones nothing changes');
+});

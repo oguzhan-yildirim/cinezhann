@@ -193,6 +193,15 @@ export function poses(art, dir, want) {
 // not errors: fix each, or keep it and say why in STATE.md. Shots may declare `size` ('wide', 'medium', 'close' ...)
 // and `move` ('push', 'pan', 'orbit', 'still' ...) for these checks; the runtime does not use them.
 const STILL = new Set(['still', 'none', 'locked']);
+// On twos (steps 2) or threes: the pose a shot shows at shot time t, film time T. Each pose is held `steps` frames,
+// counted from the shot's own first frame, so every cut lands on a fresh pose. The camera is not held.
+export function heldTime(t, T, fps, steps = 1) {
+  if (!(steps > 1)) return { t, T };
+  const k = Math.round(t * fps), held = (k - (k % steps)) / fps;
+  const r = (x) => Math.round(x * 1e9) / 1e9;
+  return { t: r(held), T: r(T - (t - held)) };
+}
+
 const GENERATED = [
   [/\bdeğil,\s/iu, '"X değil, Y"'], [/\badeta\b/iu, '"adeta"'], [/fısıld/iu, '"fısıldıyor"'], [/\bpeki ya\b/iu, '"peki ya"'],
   [/\bnot just\b/i, '"not just"'], [/\bit'?s not\b[^.]*\bit'?s\b/i, '"it\'s not X, it\'s Y"'], [/\bdelve/i, '"delve"'],

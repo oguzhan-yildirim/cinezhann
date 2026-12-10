@@ -1,0 +1,91 @@
+{
+  "id": "silhouette",
+  "name": "Paper silhouette theatre",
+  "names": [
+    "silüet",
+    "silhouette",
+    "scherenschnitt",
+    "black paper silhouette",
+    "gölge siluet"
+  ],
+  "family": "paper",
+  "essence": "Black paper silhouettes with lace-fine detail in front of glowing coloured gradients: fairy-tale theatre where every gesture must read in profile.",
+  "fits": [
+    "fairy tales and fables",
+    "music and dance",
+    "a dramatic story with few words",
+    "night scenes"
+  ],
+  "medium": "A black paper silhouette illustration: every figure, tree and building cut from thin black paper with very fine, lace-like detail (leaves, hair, ornaments), in strict profile, in front of a smooth glowing gradient background of one or two colours like a sky at dusk; no detail inside the silhouettes except cut-out holes.",
+  "set_extra": "The background is a soft gradient sky with the black silhouette landscape layered at the bottom in two or three distances.",
+  "pose_extra": "Each pose a pure black silhouette in profile, gesture clear from the outline alone, fine cut details at the edges.",
+  "palette": [
+    {
+      "hex": "#2b1b3d",
+      "name": "dusk violet",
+      "role": "ground"
+    },
+    {
+      "hex": "#0b0b0d",
+      "name": "silhouette black",
+      "role": "ink"
+    },
+    {
+      "hex": "#f28c38",
+      "name": "dusk orange",
+      "role": "accent"
+    },
+    {
+      "hex": "#f9d27d",
+      "name": "glow yellow",
+      "role": "light"
+    },
+    {
+      "hex": "#4b7bb3",
+      "name": "twilight blue",
+      "role": "sky"
+    }
+  ],
+  "type": {
+    "family": "Instrument Serif",
+    "weight": 400,
+    "color": "#f9d27d",
+    "use": "elegant small titles, italic"
+  },
+  "look": {
+    "backdrop": "#2b1b3d",
+    "grain": 0.03,
+    "vignette": 0.35,
+    "paper": 0.05,
+    "steps": 2,
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "Side-on like a stage: lateral moves follow the action left to right, layers slide at different speeds; few push-ins.",
+  "motion": "Everything reads in profile: big clear gestures, hinged limbs, flowing hair and capes by small rotations. On twos for the figures, smooth for the sky.",
+  "sound": {
+    "bpm": 80,
+    "meter": "3/4",
+    "scale": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "a music box, pizzicato strings, a celesta-like bell, soft timpani",
+    "room": 1.8,
+    "signature": "a music-box phrase that returns at the end"
+  },
+  "avoid": [
+    "colour inside silhouettes",
+    "front-facing poses",
+    "drawn faces"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "yesilcam",
+  "name": "Yeşilçam poster",
+  "names": [
+    "yeşilçam",
+    "yesilcam afişi",
+    "türk sineması afişi",
+    "film poster painting",
+    "old turkish cinema"
+  ],
+  "family": "turkish tradition",
+  "essence": "Hand-painted 1960s and 70s Turkish cinema posters: big glowing faces, dramatic tilted lettering, gouache brushwork and melodrama.",
+  "fits": [
+    "drama and comedy sketches",
+    "nostalgia",
+    "a trailer or a parody trailer",
+    "stories of love, villains and heroes"
+  ],
+  "medium": "A hand-painted Turkish film poster from the 1960s and 1970s: gouache and poster paint on paper, big expressive faces with warm skin and strong highlights, loose confident brushstrokes, figures cut out and collaged at different scales, a flat bold colour background (red, yellow or cyan), printed with slight offset misregistration and paper wear.",
+  "set_extra": "The place is a painted backdrop with flat colour sky, painted quickly, leaving the centre open.",
+  "pose_extra": "Each figure painted with the dramatic lighting of a poster portrait, strong expression, a clear silhouette.",
+  "palette": [
+    {
+      "hex": "#f2e6c9",
+      "name": "poster paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#1e1712",
+      "name": "brush black",
+      "role": "ink"
+    },
+    {
+      "hex": "#d7262e",
+      "name": "poster red",
+      "role": "accent"
+    },
+    {
+      "hex": "#f2c230",
+      "name": "chrome yellow",
+      "role": "light"
+    },
+    {
+      "hex": "#1f8fb3",
+      "name": "cyan",
+      "role": "cyan"
+    },
+    {
+      "hex": "#e8a07a",
+      "name": "warm skin",
+      "role": "skin"
+    }
+  ],
+  "type": {
+    "family": "Anton",
+    "weight": 400,
+    "color": "#d7262e",
+    "use": "tall condensed titles, tilted, in red or yellow with a black edge"
+  },
+  "look": {
+    "backdrop": "#f2e6c9",
+    "grain": 0.06,
+    "vignette": 0.25,
+    "paper": 0.22,
+    "steps": 2,
+    "grade": {
+      "saturation": 1.1,
+      "contrast": 1.08,
+      "temperature": 0.06
+    }
+  },
+  "camera": "Fast punch-ins on faces, crash zooms, dutch tilts on the villain, whip transitions. Big and melodramatic.",
+  "motion": "Dramatic and theatrical: heads turn sharply, faces slide in at different scales, titles slam with overshoot. Hold on reactions.",
+  "sound": {
+    "bpm": 120,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      8,
+      11
+    ],
+    "instruments": "a 70s film orchestra: string stabs, a surf-twang electric guitar, bongos, a Hammond-like organ in nihavend",
+    "room": 1.2,
+    "signature": "a three-note string stab on every dramatic reveal"
+  },
+  "avoid": [
+    "real actors' likenesses",
+    "real film titles or studio names",
+    "clean vector shapes: it is all brushwork"
+  ]
+}

@@ -43,6 +43,17 @@ brief ─► beat sheet ─► Nano Banana 3: each place split into layers, pose
   words) or ElevenLabs, auditions voices for you to pick by ear, gives the voice the film's own treatment (close,
   radio, phone, tape, megaphone; dry, room, hall, street), ducks the music under every line, burns word-by-word
   captions into the film and writes the SRT for the upload.
+- **36 styles, written for Nano Banana 3.** `styles.py` gives every style in working order: how the model should
+  draw the medium, a palette with roles, an open-licence typeface (fetched with its licence, checked for Turkish
+  letters), the engine look (grain, vignette, paper, grade, shadow, and poses held on twos like real cut-out
+  animation), camera and motion grammar, a sound palette (tempo, metre, makam or scale, instruments). Nine come from
+  Turkish traditions: Karagöz, Ottoman miniature, ebru, İznik tile, kilim, Yeşilçam poster, old postcard,
+  coffeehouse folk painting, tezhip. `init_project.py --style` sets a project up in the style and writes the
+  prompts to send, in order (style test, set, layers, pose sheets, prop sheet), to `art/PROMPTS.md`.
+- **The film checks itself.** The page states its own rules (shot size and camera move repeated at a cut, the same
+  transition twice, dashes and generated phrases on screen); drafts and finals are checked on the video itself:
+  FAIL when the first two seconds do not move, and a shot where nothing moves, a one-frame flash or a shot far
+  louder or quieter than the others is named.
 - **No API key needed.** The art can come from the Gemini app; `references/nano-banana-3.md` has the prompts that
   worked for sets, pose sheets and prop sheets.
 
@@ -92,6 +103,8 @@ engine/sound.js      the film's sound: tones, noise, plucks, recordings, room, l
 engine/filmcore.js   the maths of a film without a browser (camera rig, timeline, checks), tested
 scripts/pieces.py    cut-outs from layers (trim) and from pose or prop sheets (split)
 scripts/voice.py     narration: Gemini TTS or ElevenLabs, auditions, voice treatments, captions, SRT
+scripts/styles.py    the style library: list, show, board, prompts, apply, check (styles/*.json)
+scripts/fonts.py     whole open-licence fonts from the Google Fonts collection, with their licence
 scripts/nb3.py       Nano Banana 3 through the API: generate, decompose, svg, isolate, plate, depth (cached)
 scripts/capture.mjs  deterministic frame and sound capture in headless Chrome, then ffmpeg
 scripts/make.py      stills / draft / final / serve

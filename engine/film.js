@@ -507,11 +507,17 @@ async function main() {
   quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
   const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
+  const steps = Math.max(1, Math.round(look.steps ?? 1));
   function drawShot(shot, t, T, target) {
     const set = sets[shot.set], cam = restCamera();
     cam.aspect = W / H;
     for (const p of set.pieces) Object.assign(p.state, p.template);
     if (shot.act) shot.act(set.$, cam, t, T);
+    if (shot.act && steps > 1) {                            // on twos: the camera above, the pieces from the held pose
+      const held = core.heldTime(t, T, fps, steps);
+      for (const p of set.pieces) Object.assign(p.state, p.template);
+      shot.act(set.$, Object.assign(restCamera(), { aspect: W / H }), held.t, held.T);
+    }
     const view = cameraPose(cam, set.rig);
     if (cam.shake) {                                        // handheld: smooth, seeded by the film's clock
       const vf = planeHeight(cam.focus, set.rig);

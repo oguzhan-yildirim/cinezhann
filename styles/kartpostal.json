@@ -1,0 +1,102 @@
+{
+  "id": "kartpostal",
+  "name": "Old postcard",
+  "names": [
+    "kartpostal",
+    "eski istanbul",
+    "photochrom",
+    "hand-tinted photo",
+    "eski fotoğraf",
+    "nostalji"
+  ],
+  "family": "turkish tradition",
+  "essence": "A hand-tinted photochrom postcard from around 1900: soft sepia detail with pastel tints laid on top, a caption in the margin, the past brought gently to life.",
+  "fits": [
+    "city history",
+    "then and now",
+    "documentary narration",
+    "family and memory stories"
+  ],
+  "medium": "A hand-tinted photochrom postcard from around 1900: a fine-grained sepia photograph with soft transparent pastel colour tints laid by hand (pale sky blue, rose, sage, cream), slightly misaligned to the edges, gentle haze in the distance, paper with a creamy tone and tiny foxing spots, crisp architectural detail.",
+  "set_extra": "The view is a classic postcard view of the place, people absent, with room in the foreground for figures.",
+  "pose_extra": "Each figure looks like a tinted photograph of a person in period clothes, cut out cleanly.",
+  "palette": [
+    {
+      "hex": "#efe4cc",
+      "name": "postcard cream",
+      "role": "ground"
+    },
+    {
+      "hex": "#3b2a1e",
+      "name": "sepia shadow",
+      "role": "ink"
+    },
+    {
+      "hex": "#b5654a",
+      "name": "rose tint",
+      "role": "accent"
+    },
+    {
+      "hex": "#9fb8c8",
+      "name": "sky tint",
+      "role": "sky"
+    },
+    {
+      "hex": "#a9b48c",
+      "name": "sage tint",
+      "role": "green"
+    },
+    {
+      "hex": "#f6ecd6",
+      "name": "highlight cream",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Libre Caslon Display",
+    "weight": 400,
+    "color": "#3b2a1e",
+    "use": "a caption in the bottom margin, like a printed postcard title"
+  },
+  "look": {
+    "backdrop": "#efe4cc",
+    "grain": 0.05,
+    "vignette": 0.35,
+    "paper": 0.2,
+    "steps": 1,
+    "grade": {
+      "saturation": 0.8,
+      "temperature": 0.08,
+      "contrast": 0.95
+    },
+    "shadow": {
+      "x": 0.003,
+      "y": -0.005,
+      "blur": 6,
+      "opacity": 0.2
+    }
+  },
+  "camera": "The slow documentary drift: dolly in through the layers, small parallax, long holds. Each set reads as one postcard; a turn of the card or a dissolve takes us to the next.",
+  "motion": "Gentle and lifelike: people stroll, smoke rises, boats bob, birds cross. Small movements with sine eases; nothing cartoonish.",
+  "sound": {
+    "bpm": 76,
+    "meter": "3/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      11
+    ],
+    "instruments": "a gramophone-filtered waltz (bandpassed piano and violin), city ambience (bells, gulls, hooves), crackle",
+    "room": 1.8,
+    "signature": "a gramophone crackle that opens and closes the film"
+  },
+  "avoid": [
+    "modern objects in a period view",
+    "saturated colour: the tints are pale",
+    "a fake torn-edge frame on every shot"
+  ]
+}

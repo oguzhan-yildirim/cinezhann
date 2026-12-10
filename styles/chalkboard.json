@@ -1,0 +1,89 @@
+{
+  "id": "chalkboard",
+  "name": "Chalkboard explainer",
+  "names": [
+    "kara tahta",
+    "tebeşir",
+    "chalkboard",
+    "blackboard",
+    "chalk talk",
+    "ders anlatımı"
+  ],
+  "family": "drawing",
+  "essence": "White and coloured chalk on a dark green board, smudges and all: a teacher's explanation drawn while you watch.",
+  "fits": [
+    "explainers and lessons",
+    "maths, science, history",
+    "how something works",
+    "quick YouTube tutorials"
+  ],
+  "medium": "Chalk drawing on a dark green school chalkboard: white chalk lines with dusty broken texture, a few coloured chalks for emphasis, smudged erased areas and ghosts of old writing faintly visible, hand-drawn diagrams, arrows and simple figures.",
+  "pose_extra": "Each pose drawn in chalk lines, simple and readable, on a fully transparent background so the board shows through.",
+  "palette": [
+    {
+      "hex": "#24352d",
+      "name": "chalkboard green",
+      "role": "ground"
+    },
+    {
+      "hex": "#f2f2ea",
+      "name": "white chalk",
+      "role": "ink"
+    },
+    {
+      "hex": "#f4a261",
+      "name": "orange chalk",
+      "role": "accent"
+    },
+    {
+      "hex": "#8ecae6",
+      "name": "blue chalk",
+      "role": "blue"
+    },
+    {
+      "hex": "#ffe66d",
+      "name": "yellow chalk",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Kalam",
+    "weight": 700,
+    "color": "#f2f2ea",
+    "use": "handwritten words that write themselves"
+  },
+  "look": {
+    "backdrop": "#24352d",
+    "grain": 0.04,
+    "vignette": 0.25,
+    "paper": 0.2,
+    "steps": 2,
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "A board is wide: slide across it as the lesson moves on, push in on the key formula or diagram.",
+  "motion": "Things are drawn: lines and words reveal along their path, an eraser wipes, arrows grow. Figures are simple and move on twos.",
+  "sound": {
+    "bpm": 96,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "light pizzicato, chalk tap and scratch foley, a soft piano",
+    "room": 0.9,
+    "signature": "a chalk tap on every new point"
+  },
+  "avoid": [
+    "long sentences on the board",
+    "perfect vector lines",
+    "too many colours"
+  ]
+}

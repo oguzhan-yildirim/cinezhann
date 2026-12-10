@@ -1,0 +1,96 @@
+{
+  "id": "pixel",
+  "name": "Pixel art",
+  "names": [
+    "piksel",
+    "pixel art",
+    "16-bit",
+    "retro game",
+    "8-bit",
+    "oyun grafiği"
+  ],
+  "family": "screen",
+  "essence": "Crisp 16-bit pixel scenes with a limited palette, parallax layers and sprites that move in frames: retro game nostalgia.",
+  "fits": [
+    "gaming channels",
+    "tech history",
+    "nostalgia",
+    "playful explainers"
+  ],
+  "medium": "16-bit pixel art: a limited palette, crisp square pixels with no anti-aliasing, dithering for gradients, parallax-ready background layers (sky, far hills, near ground), clean readable sprites with a one-pixel dark outline.",
+  "pose_extra": "Each pose a pixel sprite at the same pixel scale, like frames of a game sprite sheet.",
+  "palette": [
+    {
+      "hex": "#1b1d33",
+      "name": "night",
+      "role": "ground"
+    },
+    {
+      "hex": "#0b0c14",
+      "name": "outline",
+      "role": "ink"
+    },
+    {
+      "hex": "#ff5d5d",
+      "name": "hero red",
+      "role": "accent"
+    },
+    {
+      "hex": "#47c2ff",
+      "name": "sky",
+      "role": "blue"
+    },
+    {
+      "hex": "#ffd96a",
+      "name": "coin gold",
+      "role": "light"
+    },
+    {
+      "hex": "#57c46b",
+      "name": "grass",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Press Start 2P",
+    "weight": 400,
+    "color": "#ffd96a",
+    "use": "small pixel titles, short words"
+  },
+  "look": {
+    "backdrop": "#1b1d33",
+    "grain": 0,
+    "vignette": 0.1,
+    "paper": 0,
+    "steps": 3,
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "Side-scrolling: lateral moves with parallax, no rotation, no zoom except in whole-number steps.",
+  "motion": "Sprite animation on threes: two to four frame cycles, snappy jumps with arcs, coin bounces; no smooth easing on characters.",
+  "sound": {
+    "bpm": 140,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      11
+    ],
+    "instruments": "chiptune: square and triangle waves, noise drums, arpeggios",
+    "room": 0.3,
+    "signature": "a coin blip on every point made"
+  },
+  "avoid": [
+    "blurry scaling",
+    "anti-aliased edges",
+    "too many colours"
+  ]
+}

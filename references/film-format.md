@@ -31,7 +31,7 @@ export default ({ MOTION: M, EASE, lerp, layers, poses }) => ({        // or exp
 |---|---|
 | `title`, `size: [w, h]`, `fps` | `make.py final` names the file after the project; `size` defaults to 1920x1080, `fps` to 30 |
 | `fonts` | `{ family, src, weight, style }`, loaded before the first frame; a font that fails to load stops the render |
-| `look` | `backdrop` colour behind everything; `grain`, `vignette`, `paper` (paper texture) 0..1; `shadow` `{ x, y, blur, opacity, color }` cast by every piece (frame units, blur in pixels of a 1080 frame); `grade` `{ exposure, contrast, saturation, temperature, lift, gain }`; `sheet` `{ ink, line, fill }` for the sheet-stack view |
+| `look` | `backdrop` colour behind everything; `grain`, `vignette`, `paper` (paper texture) 0..1; `shadow` `{ x, y, blur, opacity, color }` cast by every piece (frame units, blur in pixels of a 1080 frame); `grade` `{ exposure, contrast, saturation, temperature, lift, gain }`; `sheet` `{ ink, line, fill }` for the sheet-stack view; `steps` 2 or 3 holds every pose two or three frames (on twos, the cut-out and stop-motion look; counted from each shot's first frame, the camera stays on ones). A film in a style takes all of it from `style.json` (`look: style.look`) |
 | `sets` | name → `{ pieces, backdrop, fov, near, far }`: the pieces that live together, drawn as one stack of sheets |
 | `shots` | back to back: each `from` is the previous `to` (checked before the first frame) |
 | `sound(S, KIT)` | schedules the film's sound: `references/sound.md` |

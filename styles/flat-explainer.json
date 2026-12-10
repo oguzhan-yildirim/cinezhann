@@ -1,0 +1,94 @@
+{
+  "id": "flat-explainer",
+  "name": "Flat explainer",
+  "names": [
+    "düz vektör",
+    "flat design",
+    "explainer",
+    "infografik",
+    "infographic",
+    "motion graphics"
+  ],
+  "family": "screen",
+  "essence": "Clean flat vector shapes, a tight modern palette and clear icons: information first, charm second, made for YouTube explainers.",
+  "fits": [
+    "economics and science explainers",
+    "data and comparisons",
+    "how-to videos",
+    "news summaries"
+  ],
+  "medium": "A clean flat vector illustration for an explainer video: simple geometric shapes with no outlines, flat colours with one subtle shade per object, rounded corners, friendly simple characters with minimal faces, icons and charts, generous negative space, consistent stroke-free style.",
+  "pose_extra": "Each pose a flat vector character with simple shapes, readable at small size.",
+  "palette": [
+    {
+      "hex": "#f5f7fa",
+      "name": "off-white",
+      "role": "ground"
+    },
+    {
+      "hex": "#1f2937",
+      "name": "slate",
+      "role": "ink"
+    },
+    {
+      "hex": "#ff6b4a",
+      "name": "signal orange",
+      "role": "accent"
+    },
+    {
+      "hex": "#3b82f6",
+      "name": "blue",
+      "role": "blue"
+    },
+    {
+      "hex": "#facc15",
+      "name": "yellow",
+      "role": "light"
+    },
+    {
+      "hex": "#10b981",
+      "name": "green",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Manrope",
+    "weight": 800,
+    "color": "#1f2937",
+    "use": "bold clear labels and numbers"
+  },
+  "look": {
+    "backdrop": "#f5f7fa",
+    "grain": 0.01,
+    "vignette": 0.05,
+    "paper": 0,
+    "steps": 1,
+    "shadow": {
+      "x": 0.003,
+      "y": -0.005,
+      "blur": 8,
+      "opacity": 0.12
+    }
+  },
+  "camera": "Purposeful: slide to the next idea, push in on a number, hard cuts on the beat of the narration.",
+  "motion": "Crisp motion graphics: elements scale in with overshoot, bars grow, numbers count up, icons pop and settle.",
+  "sound": {
+    "bpm": 112,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "light electronic beat, plucky synths, whooshes and UI clicks",
+    "room": 0.5,
+    "signature": "a soft pop when a key number appears"
+  },
+  "avoid": [
+    "clutter",
+    "more than five colours",
+    "tiny text drawn by the model: set every word as type"
+  ]
+}

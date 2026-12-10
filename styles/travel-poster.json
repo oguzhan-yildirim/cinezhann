@@ -1,0 +1,96 @@
+{
+  "id": "travel-poster",
+  "name": "Mid-century travel poster",
+  "names": [
+    "seyahat afişi",
+    "travel poster",
+    "gouache poster",
+    "vintage poster",
+    "1950s poster"
+  ],
+  "family": "print",
+  "essence": "Flat gouache shapes, long warm light and a sense of place in four or five colours, like a vintage railway or airline poster.",
+  "fits": [
+    "places and journeys",
+    "tourism and city films",
+    "openings and promos",
+    "documentary chapter cards"
+  ],
+  "medium": "A mid-century travel poster painted in flat gouache: simplified shapes with crisp edges, four or five flat colours with one gradient sky, long warm late-afternoon shadows as flat shapes, subtle dry-brush texture, strong silhouettes of landmarks, a sense of distance through lighter, cooler colours far away.",
+  "pose_extra": "Each figure simplified into flat gouache shapes, readable as a silhouette, no facial detail.",
+  "palette": [
+    {
+      "hex": "#f3e3c3",
+      "name": "sand",
+      "role": "ground"
+    },
+    {
+      "hex": "#1f3b4d",
+      "name": "deep teal",
+      "role": "ink"
+    },
+    {
+      "hex": "#e4572e",
+      "name": "sunset orange",
+      "role": "accent"
+    },
+    {
+      "hex": "#76b0c4",
+      "name": "sky blue",
+      "role": "sky"
+    },
+    {
+      "hex": "#f6c453",
+      "name": "sun yellow",
+      "role": "light"
+    },
+    {
+      "hex": "#3c6e47",
+      "name": "pine",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Josefin Sans",
+    "weight": 700,
+    "color": "#1f3b4d",
+    "use": "geometric capitals, widely spaced, at the top or bottom like a poster"
+  },
+  "look": {
+    "backdrop": "#f3e3c3",
+    "grain": 0.03,
+    "vignette": 0.15,
+    "paper": 0.15,
+    "steps": 1,
+    "grade": {
+      "temperature": 0.05
+    },
+    "shadow": {
+      "x": 0.006,
+      "y": -0.008,
+      "blur": 6,
+      "opacity": 0.2
+    }
+  },
+  "camera": "Wide establishing views with slow lateral dollies through the planes, then medium shots of figures; vertical tilts up a tower; long parallax moves.",
+  "motion": "Smooth and optimistic: vehicles glide, boats bob, figures stroll, birds cross in arcs. Sine eases, gentle overshoot on arrivals.",
+  "sound": {
+    "bpm": 100,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "a brushed jazz trio feel: upright-bass-like plucks, soft vibraphone tones, brushes as filtered noise",
+    "room": 1.2,
+    "signature": "a vibraphone arpeggio on each new place"
+  },
+  "avoid": [
+    "photographic detail",
+    "busy textures",
+    "black outlines"
+  ]
+}

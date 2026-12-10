@@ -1,0 +1,94 @@
+{
+  "id": "storybook",
+  "name": "Watercolour storybook",
+  "names": [
+    "suluboya",
+    "watercolour",
+    "watercolor",
+    "masal kitabı",
+    "children's book",
+    "storybook"
+  ],
+  "family": "paint",
+  "essence": "Loose watercolour washes with a light pen line, white paper breathing everywhere: a picture book come to life.",
+  "fits": [
+    "children's stories",
+    "gentle narrated tales",
+    "memories and letters",
+    "nature"
+  ],
+  "medium": "A children's picture book illustration in loose watercolour: transparent washes with soft blooms and pooled edges, lots of white paper left showing, a light scratchy ink pen line describing shapes, warm gentle colours, cold-press paper texture.",
+  "pose_extra": "Each pose painted in the same loose watercolour with a light pen line, friendly expressive shapes.",
+  "palette": [
+    {
+      "hex": "#fbf8f1",
+      "name": "watercolour paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#3a3a40",
+      "name": "pen line",
+      "role": "ink"
+    },
+    {
+      "hex": "#e07a5f",
+      "name": "warm red wash",
+      "role": "accent"
+    },
+    {
+      "hex": "#81b29a",
+      "name": "green wash",
+      "role": "green"
+    },
+    {
+      "hex": "#f2cc8f",
+      "name": "sand wash",
+      "role": "light"
+    },
+    {
+      "hex": "#3d5a80",
+      "name": "blue wash",
+      "role": "blue"
+    }
+  ],
+  "type": {
+    "family": "Lora",
+    "weight": 600,
+    "color": "#3a3a40",
+    "use": "storybook titles, italic for narration"
+  },
+  "look": {
+    "backdrop": "#fbf8f1",
+    "grain": 0.02,
+    "vignette": 0.1,
+    "paper": 0.3,
+    "steps": 1,
+    "shadow": {
+      "x": 0.002,
+      "y": -0.003,
+      "blur": 5,
+      "opacity": 0.1
+    }
+  },
+  "camera": "Like turning pages: gentle pushes, lateral drifts, dissolves between spreads.",
+  "motion": "Soft and lively: characters bounce gently, leaves drift, washes bloom in (reveal). Sine eases, small overshoot.",
+  "sound": {
+    "bpm": 78,
+    "meter": "3/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "acoustic guitar picking, glockenspiel, soft strings, page turns",
+    "room": 1.2,
+    "signature": "a page turn between scenes"
+  },
+  "avoid": [
+    "hard digital edges",
+    "full-coverage colour",
+    "dark tones"
+  ]
+}

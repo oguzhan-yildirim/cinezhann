@@ -1,0 +1,92 @@
+{
+  "id": "risograph",
+  "name": "Risograph print",
+  "names": [
+    "riso",
+    "risograph",
+    "risografi",
+    "zine",
+    "two-ink overprint"
+  ],
+  "family": "print",
+  "essence": "Fluorescent pink and blue soy inks overprinting into purple, grainy halftones and a slightly wrong registration that makes it feel alive.",
+  "fits": [
+    "indie music and culture",
+    "explainers with attitude",
+    "city life",
+    "playful brand films"
+  ],
+  "medium": "A risograph print in two inks, fluorescent pink and medium blue, overprinting to purple where they meet: grainy stipple and coarse halftone dots instead of smooth tones, slightly misaligned registration between the inks, uneven ink coverage with speckles, off-white uncoated paper, bold simple shapes.",
+  "pose_extra": "Each pose printed in the same two inks with halftone shading, the two colour layers slightly out of register.",
+  "palette": [
+    {
+      "hex": "#f4efe6",
+      "name": "uncoated paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#ff48b0",
+      "name": "fluorescent pink",
+      "role": "accent"
+    },
+    {
+      "hex": "#0078bf",
+      "name": "riso blue",
+      "role": "ink"
+    },
+    {
+      "hex": "#6c3fa0",
+      "name": "overprint purple",
+      "role": "shade"
+    },
+    {
+      "hex": "#ffe800",
+      "name": "yellow",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Space Grotesk",
+    "weight": 700,
+    "color": "#0078bf",
+    "use": "tight bold headlines, overprinted in pink"
+  },
+  "look": {
+    "backdrop": "#f4efe6",
+    "grain": 0.07,
+    "vignette": 0.05,
+    "paper": 0.25,
+    "steps": 2,
+    "grade": {
+      "saturation": 1.15
+    },
+    "shadow": {
+      "x": 0.004,
+      "y": -0.004,
+      "blur": 0,
+      "opacity": 0.35,
+      "color": "#ff48b0"
+    }
+  },
+  "camera": "Flat and graphic: slides, hard cuts, a quick zoom on a detail; the misregistration can jitter on a beat.",
+  "motion": "Snappy on twos: shapes pop in with overshoot, loops and bounces, text slams. Fun over realism.",
+  "sound": {
+    "bpm": 118,
+    "meter": "4/4",
+    "scale": [
+      0,
+      3,
+      5,
+      7,
+      10
+    ],
+    "instruments": "lo-fi drum machine, a detuned synth bass, a bright pluck lead in minor pentatonic, tape wobble",
+    "room": 0.6,
+    "signature": "a tape stop before the last beat"
+  },
+  "avoid": [
+    "photographic shading",
+    "more than three inks",
+    "perfect registration"
+  ]
+}

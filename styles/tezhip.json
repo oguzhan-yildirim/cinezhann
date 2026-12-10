@@ -1,0 +1,100 @@
+{
+  "id": "tezhip",
+  "name": "Illumination (tezhip)",
+  "names": [
+    "tezhip",
+    "illumination",
+    "rumi",
+    "hatayi",
+    "altın yaldız",
+    "illuminated manuscript"
+  ],
+  "family": "turkish tradition",
+  "essence": "Gold-leaf illumination: rumi and hatayi scrolls in gold on deep lapis, where ornament grows, unfolds and frames every story.",
+  "fits": [
+    "openings and title sequences",
+    "poetry and sacred texts (without the text itself)",
+    "a premium channel identity",
+    "chapters of a history"
+  ],
+  "medium": "Ottoman tezhip illumination: burnished gold leaf and shell gold rumi and hatayi scrolls, palmettes, lotuses and cloud bands, outlined in fine dark lines, on a deep lapis blue and soft cream ground, with small touches of red and turquoise; symmetrical medallion compositions; the gold has a soft warm sheen, not a metallic 3D reflection.",
+  "set_extra": "Compose the picture as an illuminated panel: a central medallion area left open, ornament around it.",
+  "pose_extra": "If the character is a figure, draw it in the same gold and lapis with an ornamental edge.",
+  "palette": [
+    {
+      "hex": "#14234f",
+      "name": "lapis",
+      "role": "ground"
+    },
+    {
+      "hex": "#e8d9b0",
+      "name": "cream ground",
+      "role": "paper"
+    },
+    {
+      "hex": "#c9a13b",
+      "name": "shell gold",
+      "role": "light"
+    },
+    {
+      "hex": "#a32a2a",
+      "name": "carmine",
+      "role": "accent"
+    },
+    {
+      "hex": "#2d8f8a",
+      "name": "turquoise",
+      "role": "teal"
+    },
+    {
+      "hex": "#0d0d12",
+      "name": "fine outline",
+      "role": "ink"
+    }
+  ],
+  "type": {
+    "family": "Marcellus",
+    "weight": 400,
+    "color": "#c9a13b",
+    "use": "gold capitals, generously spaced"
+  },
+  "look": {
+    "backdrop": "#14234f",
+    "grain": 0.02,
+    "vignette": 0.3,
+    "paper": 0.12,
+    "steps": 1,
+    "grade": {
+      "contrast": 1.05
+    },
+    "shadow": {
+      "x": 0,
+      "y": -0.003,
+      "blur": 4,
+      "opacity": 0.25
+    }
+  },
+  "camera": "Symmetric and centred; slow push-ins into a medallion, slow rotations around the centre. The sheets view of the layered ornament is a natural reveal.",
+  "motion": "Ornament grows: scrolls unfurl along their path (reveal), petals open, medallions rotate slowly. Stately, sine eases, no bounce.",
+  "sound": {
+    "bpm": 60,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      9,
+      10
+    ],
+    "instruments": "a ney-like flute, a tanbur-like plucked drone, soft bells, a long reverb",
+    "room": 2.8,
+    "signature": "a shimmer of bells as the gold appears"
+  },
+  "avoid": [
+    "calligraphy or sacred text drawn by the model: leave text out",
+    "glossy 3D gold",
+    "crowding: ornament needs its open centre"
+  ]
+}

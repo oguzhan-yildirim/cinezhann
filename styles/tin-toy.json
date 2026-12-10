@@ -1,0 +1,95 @@
+{
+  "id": "tin-toy",
+  "name": "Tin toy",
+  "names": [
+    "teneke oyuncak",
+    "tin toy",
+    "wind-up",
+    "kurmalı oyuncak",
+    "lithographed tin"
+  ],
+  "family": "craft",
+  "essence": "Lithographed tin toys with printed details, rivets and a wind-up key: cheerful, mechanical and a little nostalgic.",
+  "fits": [
+    "childhood and nostalgia",
+    "inventions and machines",
+    "comedy",
+    "toy-like product films"
+  ],
+  "medium": "Vintage lithographed tin toys: shapes stamped from thin metal with printed flat colour details and small printed patterns, visible rivets, tabs and seams, slight wear on the edges, wind-up keys, soft studio light with gentle specular highlights on the metal, set on a printed tin base.",
+  "pose_extra": "Each pose a tin toy figure, printed details, joints as tabs and rivets.",
+  "palette": [
+    {
+      "hex": "#f1e3c6",
+      "name": "toy-box cream",
+      "role": "ground"
+    },
+    {
+      "hex": "#1f2933",
+      "name": "printed outline",
+      "role": "ink"
+    },
+    {
+      "hex": "#d62828",
+      "name": "tin red",
+      "role": "accent"
+    },
+    {
+      "hex": "#2b6cb0",
+      "name": "tin blue",
+      "role": "blue"
+    },
+    {
+      "hex": "#f4c430",
+      "name": "tin yellow",
+      "role": "light"
+    },
+    {
+      "hex": "#9aa5b1",
+      "name": "bare metal",
+      "role": "metal"
+    }
+  ],
+  "type": {
+    "family": "Lilita One",
+    "weight": 400,
+    "color": "#d62828",
+    "use": "bold toy-box titles"
+  },
+  "look": {
+    "backdrop": "#f1e3c6",
+    "grain": 0.025,
+    "vignette": 0.25,
+    "paper": 0.08,
+    "steps": 2,
+    "shadow": {
+      "x": 0.006,
+      "y": -0.009,
+      "blur": 8,
+      "opacity": 0.3
+    }
+  },
+  "camera": "Low table-top angles, push-ins as if leaning over the toys, small shakes as they clatter.",
+  "motion": "Mechanical: repetitive cycles (a two-pose walk, a bobbing head), a key that turns, moves that slow down as the spring runs out.",
+  "sound": {
+    "bpm": 120,
+    "meter": "2/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      11
+    ],
+    "instruments": "music box, ratchets and clicks, a tinny toy piano, spring boings",
+    "room": 0.5,
+    "signature": "a winding ratchet before the action starts"
+  },
+  "avoid": [
+    "modern plastic toys",
+    "brand logos",
+    "smooth natural motion"
+  ]
+}

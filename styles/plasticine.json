@@ -1,0 +1,96 @@
+{
+  "id": "plasticine",
+  "name": "Plasticine relief",
+  "names": [
+    "hamur",
+    "plastilin",
+    "claymation",
+    "clay",
+    "kil animasyon",
+    "stop motion clay"
+  ],
+  "family": "craft",
+  "essence": "Modelling clay pressed into low relief: thumbprints, soft highlights and chunky shapes that wobble when they move.",
+  "fits": [
+    "comedy shorts",
+    "kids and family content",
+    "product explainers with charm",
+    "food stories"
+  ],
+  "medium": "A low-relief plasticine scene: everything modelled from matte modelling clay pressed flat onto a board, visible fingerprints and tool marks, rounded chunky shapes, soft studio lighting with gentle highlights and soft shadows, slightly imperfect handmade forms, saturated playful colours.",
+  "pose_extra": "Each pose a clay figure in low relief, chunky rounded shapes, fingerprints visible, expressive simple face.",
+  "palette": [
+    {
+      "hex": "#f0e2c8",
+      "name": "board",
+      "role": "ground"
+    },
+    {
+      "hex": "#2d2a2e",
+      "name": "dark clay",
+      "role": "ink"
+    },
+    {
+      "hex": "#ef5b3b",
+      "name": "tomato clay",
+      "role": "accent"
+    },
+    {
+      "hex": "#4aa3df",
+      "name": "sky clay",
+      "role": "blue"
+    },
+    {
+      "hex": "#ffd34e",
+      "name": "banana clay",
+      "role": "light"
+    },
+    {
+      "hex": "#6cc04a",
+      "name": "lime clay",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Fredoka",
+    "weight": 600,
+    "color": "#2d2a2e",
+    "use": "chunky rounded titles"
+  },
+  "look": {
+    "backdrop": "#f0e2c8",
+    "grain": 0.03,
+    "vignette": 0.22,
+    "paper": 0.1,
+    "steps": 2,
+    "shadow": {
+      "x": 0.007,
+      "y": -0.01,
+      "blur": 12,
+      "opacity": 0.32
+    }
+  },
+  "camera": "Close and playful: punch-ins on faces, quick pans, small shakes on impacts.",
+  "motion": "Squash and stretch everywhere, wobble on landings, big anticipation, on twos with a little boil.",
+  "sound": {
+    "bpm": 110,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      11
+    ],
+    "instruments": "bouncy tuba-like bass, xylophone, slide whistle, squelchy clay foley",
+    "room": 0.6,
+    "signature": "a squelch on every landing"
+  },
+  "avoid": [
+    "photoreal skin",
+    "hard plastic shine",
+    "realistic proportions"
+  ]
+}

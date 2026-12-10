@@ -1,0 +1,96 @@
+{
+  "id": "cut-paper",
+  "name": "Layered cut paper",
+  "names": [
+    "kesik kağıt",
+    "kağıt kesme",
+    "papercut",
+    "paper cut-out",
+    "cut-out animation",
+    "simit"
+  ],
+  "family": "paper",
+  "essence": "Sheets of coloured paper cut with a knife and stacked with real gaps between them, so every layer casts a soft shadow on the next. The kit's own style (the Simit film).",
+  "fits": [
+    "short stories with a clear action",
+    "city and nature scenes",
+    "brand and channel films",
+    "anything that needs warmth and craft"
+  ],
+  "medium": "A layered cut-paper illustration: every element is cut from matte coloured card with clean knife edges and slightly rounded corners, the layers stacked with small gaps so each casts a soft shadow on the layer behind, subtle paper fibre texture, limited warm palette, simple flat shapes with a few cut-out details (windows, waves, leaves) instead of drawn lines.",
+  "pose_extra": "Each pose is cut from card like the set, the parts (head, body, wings or arms) as separate cut shapes layered on each other.",
+  "palette": [
+    {
+      "hex": "#151a21",
+      "name": "night card",
+      "role": "ground"
+    },
+    {
+      "hex": "#f4ead5",
+      "name": "cream card",
+      "role": "light"
+    },
+    {
+      "hex": "#e0663a",
+      "name": "persimmon",
+      "role": "accent"
+    },
+    {
+      "hex": "#2f5d7c",
+      "name": "bosphorus blue",
+      "role": "ink"
+    },
+    {
+      "hex": "#e9b949",
+      "name": "simit gold",
+      "role": "gold"
+    },
+    {
+      "hex": "#7aa3a0",
+      "name": "sea green",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Fraunces",
+    "weight": 900,
+    "color": "#f4ead5",
+    "use": "heavy titles cut like the paper, italic 500 for small words"
+  },
+  "look": {
+    "backdrop": "#151a21",
+    "grain": 0.035,
+    "vignette": 0.22,
+    "paper": 0.07,
+    "steps": 1,
+    "shadow": {
+      "x": 0.007,
+      "y": -0.011,
+      "blur": 9,
+      "opacity": 0.3
+    }
+  },
+  "camera": "Dollies through the sheets so the layers slide past each other; shot sizes change at every cut; a whip once, with a reason; the sheets view at the end to show how it is built.",
+  "motion": "Cut-out acting: pose swaps on the beat, hinge rotations with overshoot, squash on landings, anticipation before a grab. Every shot has an actor doing something from frame one.",
+  "sound": {
+    "bpm": 103,
+    "meter": "9/8",
+    "scale": [
+      0,
+      1,
+      4,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "a darbuka on 2+2+2+3, a doubled saz, an oud-like bass, paper and wind foley",
+    "room": 1.1,
+    "signature": "a ferry horn that comes back changed under the title"
+  },
+  "avoid": [
+    "drawn outlines: edges are cuts",
+    "glossy or plastic surfaces",
+    "parallax alone with nobody acting"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "id": "ink-wash",
+  "name": "Ink wash (sumi-e grammar)",
+  "names": [
+    "mürekkep",
+    "ink wash",
+    "sumi-e",
+    "çini mürekkebi",
+    "brush painting",
+    "fırça resmi"
+  ],
+  "family": "paint",
+  "essence": "Black ink in a few decisive brush strokes on rice paper, with mist and empty space doing half the work.",
+  "fits": [
+    "philosophy and quiet stories",
+    "mountains, rivers, weather",
+    "martial and focus themes",
+    "poetic narration"
+  ],
+  "medium": "An East Asian ink wash painting: black ink brushstrokes on soft rice paper, from dense wet black to pale grey washes, dry-brush texture on rocks and branches, large areas of empty paper as mist and sky, a single small red seal-like accent, mountains fading into fog by distance.",
+  "pose_extra": "Each figure in a few confident brushstrokes, gesture over detail.",
+  "palette": [
+    {
+      "hex": "#f2eee4",
+      "name": "rice paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#141414",
+      "name": "ink black",
+      "role": "ink"
+    },
+    {
+      "hex": "#9a9a96",
+      "name": "ink grey",
+      "role": "grey"
+    },
+    {
+      "hex": "#b5302c",
+      "name": "seal red",
+      "role": "accent"
+    },
+    {
+      "hex": "#ffffff",
+      "name": "paper light",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Spectral",
+    "weight": 300,
+    "color": "#141414",
+    "use": "small quiet titles"
+  },
+  "look": {
+    "backdrop": "#f2eee4",
+    "grain": 0.02,
+    "vignette": 0.15,
+    "paper": 0.25,
+    "steps": 1,
+    "grade": {
+      "saturation": 0.9
+    },
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "Vertical scroll moves from mountain top to river; slow; long holds; depth of field through mist layers.",
+  "motion": "Minimal and precise: one movement at a time, mist drifts, a bird crosses, a brushstroke reveals along its path.",
+  "sound": {
+    "bpm": 56,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      5,
+      7,
+      9
+    ],
+    "instruments": "a guqin-like pluck, breathy flute, water and wind, long silences",
+    "room": 2.6,
+    "signature": "silence before every important moment"
+  },
+  "avoid": [
+    "colour beyond the red seal",
+    "filling the frame",
+    "copying classic paintings"
+  ]
+}

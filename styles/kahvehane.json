@@ -1,0 +1,98 @@
+{
+  "id": "kahvehane",
+  "name": "Coffeehouse folk painting",
+  "names": [
+    "kahvehane resmi",
+    "halk resmi",
+    "naif resim",
+    "naive painting",
+    "folk painting",
+    "anadolu halk resmi"
+  ],
+  "family": "turkish tradition",
+  "essence": "Naive Anatolian folk painting as seen on coffeehouse walls and painted chests: bold outlines, flat bright colour, heroes and lions, joy over accuracy.",
+  "fits": [
+    "legends and epics",
+    "village comedy",
+    "children's stories",
+    "music videos with folk songs"
+  ],
+  "medium": "Naive Anatolian folk painting as on coffeehouse walls and painted wooden chests: flat bright enamel colours, thick dark outlines, figures larger than buildings, decorative flowers and stars filling empty space, simple frontal faces with big eyes, slightly wobbly hand-drawn lines on a painted wood panel with visible grain.",
+  "palette": [
+    {
+      "hex": "#f0dfb4",
+      "name": "painted panel",
+      "role": "ground"
+    },
+    {
+      "hex": "#22201c",
+      "name": "thick outline",
+      "role": "ink"
+    },
+    {
+      "hex": "#d92b2b",
+      "name": "enamel red",
+      "role": "accent"
+    },
+    {
+      "hex": "#2a6db3",
+      "name": "enamel blue",
+      "role": "blue"
+    },
+    {
+      "hex": "#f2b705",
+      "name": "sunflower yellow",
+      "role": "light"
+    },
+    {
+      "hex": "#3f9b48",
+      "name": "grass green",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Alfa Slab One",
+    "weight": 400,
+    "color": "#22201c",
+    "use": "chunky titles with a painted look"
+  },
+  "look": {
+    "backdrop": "#f0dfb4",
+    "grain": 0.03,
+    "vignette": 0.22,
+    "paper": 0.25,
+    "steps": 2,
+    "grade": {
+      "saturation": 1.1
+    },
+    "shadow": {
+      "x": 0.004,
+      "y": -0.006,
+      "blur": 4,
+      "opacity": 0.25
+    }
+  },
+  "camera": "Frontal, like looking at a wall painting; cut between the full panel and close crops of a face. Simple push-ins, no complex moves.",
+  "motion": "Bouncy and earnest: figures hop rather than walk, swords and arms swing on hinges with big overshoot, decorative flowers spin. On twos.",
+  "sound": {
+    "bpm": 112,
+    "meter": "2/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      10
+    ],
+    "instruments": "bağlama strums in rast, davul, a zurna-like reed, hand claps",
+    "room": 0.8,
+    "signature": "a davul hit on every entrance of the hero"
+  },
+  "avoid": [
+    "correct perspective or anatomy",
+    "subtle shading",
+    "irony: it is sincere"
+  ]
+}

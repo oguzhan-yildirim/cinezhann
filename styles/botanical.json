@@ -1,0 +1,95 @@
+{
+  "id": "botanical",
+  "name": "Natural history engraving",
+  "names": [
+    "botanik",
+    "botanical",
+    "natural history",
+    "engraving",
+    "doğa tarihi",
+    "hand-coloured engraving"
+  ],
+  "family": "print",
+  "essence": "Fine copperplate engraving with delicate hand colouring: plants, animals and specimens observed with care, as in an old natural history book.",
+  "fits": [
+    "nature documentaries",
+    "science explainers",
+    "how a plant or animal works",
+    "calm educational films"
+  ],
+  "medium": "A 19th-century natural history plate: fine copperplate engraving with precise hatching and stippling, delicately hand-coloured with transparent watercolour washes, specimens drawn with scientific care, cream laid paper with a faint plate mark, small neat labels in a fine hand.",
+  "set_extra": "The habitat drawn lightly and sparsely, mostly paper, so the specimens read clearly.",
+  "pose_extra": "Each pose as a scientific drawing of the animal or plant, accurate anatomy, engraved hatching, delicate colour.",
+  "palette": [
+    {
+      "hex": "#f2ead6",
+      "name": "laid paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#2a2622",
+      "name": "engraving ink",
+      "role": "ink"
+    },
+    {
+      "hex": "#b5523b",
+      "name": "madder wash",
+      "role": "accent"
+    },
+    {
+      "hex": "#7a9a6c",
+      "name": "sap green wash",
+      "role": "green"
+    },
+    {
+      "hex": "#a7bfcf",
+      "name": "pale blue wash",
+      "role": "blue"
+    },
+    {
+      "hex": "#e2c27a",
+      "name": "yellow ochre wash",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Cormorant Garamond",
+    "weight": 600,
+    "color": "#2a2622",
+    "use": "italic labels and small captions"
+  },
+  "look": {
+    "backdrop": "#f2ead6",
+    "grain": 0.02,
+    "vignette": 0.12,
+    "paper": 0.22,
+    "steps": 1,
+    "shadow": {
+      "x": 0.002,
+      "y": -0.003,
+      "blur": 4,
+      "opacity": 0.12
+    }
+  },
+  "camera": "Calm documentary framings, slow pushes on details, cuts from the whole plate to a close detail; labels appear beside what they name.",
+  "motion": "Observed life: a wing unfolds, a leaf turns, a seed falls, a beetle walks with small steps. Slow, true to the creature.",
+  "sound": {
+    "bpm": 70,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "a solo piano, light strings, real-feeling nature foley (birds, wind, leaves)",
+    "room": 1.5,
+    "signature": "a pencil scratch when a label appears"
+  },
+  "avoid": [
+    "cartoon faces on animals",
+    "saturated colour",
+    "inaccurate anatomy"
+  ]
+}

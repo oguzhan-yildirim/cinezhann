@@ -1,0 +1,88 @@
+{
+  "id": "blueprint",
+  "name": "Blueprint",
+  "names": [
+    "teknik çizim",
+    "blueprint",
+    "mavi kopya",
+    "engineering drawing",
+    "schematic"
+  ],
+  "family": "technical",
+  "essence": "White line drawings on Prussian blue with dimensions, callouts and grids: how things are built, explained precisely.",
+  "fits": [
+    "engineering and inventions",
+    "architecture",
+    "how machines work",
+    "tech explainers"
+  ],
+  "medium": "A technical blueprint: crisp thin white lines on deep Prussian blue paper with a faint grid, orthographic and exploded views, dimension lines with arrows, hatched sections, small numbered callout circles, slight paper texture and fold marks.",
+  "pose_extra": "Each pose a white line technical drawing of the subject, clean and precise.",
+  "palette": [
+    {
+      "hex": "#123a6b",
+      "name": "prussian blue",
+      "role": "ground"
+    },
+    {
+      "hex": "#e8f1ff",
+      "name": "white line",
+      "role": "ink"
+    },
+    {
+      "hex": "#ffb703",
+      "name": "highlight amber",
+      "role": "accent"
+    },
+    {
+      "hex": "#7fb3ff",
+      "name": "light grid",
+      "role": "grid"
+    },
+    {
+      "hex": "#ffffff",
+      "name": "white",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "IBM Plex Mono",
+    "weight": 500,
+    "color": "#e8f1ff",
+    "use": "labels and dimensions"
+  },
+  "look": {
+    "backdrop": "#123a6b",
+    "grain": 0.02,
+    "vignette": 0.2,
+    "paper": 0.1,
+    "steps": 1,
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "Precise moves: slide along a drawing, push in on a component, step back to the whole; exploded views move apart with the camera.",
+  "motion": "Lines draw themselves, parts slide apart and back together along straight axes, gears turn, labels pop with a callout line.",
+  "sound": {
+    "bpm": 104,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "clean synth plucks, ticking clock, soft mechanical foley",
+    "room": 0.8,
+    "signature": "a drafting pen click on every new label"
+  },
+  "avoid": [
+    "illegible tiny text drawn by the model: set labels as type",
+    "colour beyond the accent",
+    "perspective views without lines"
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "id": "constructivist",
+  "name": "Constructivist poster",
+  "names": [
+    "konstrüktivist",
+    "constructivism",
+    "propaganda poster",
+    "avant-garde poster",
+    "bauhaus"
+  ],
+  "family": "print",
+  "essence": "Diagonal geometry, red and black on cream, photo cut-outs and bold type driving forward: urgent, graphic, revolutionary energy.",
+  "fits": [
+    "history of the 20th century",
+    "industry and technology",
+    "manifestos and calls to action",
+    "sport"
+  ],
+  "medium": "A 1920s constructivist poster: bold geometric shapes (circles, bars, wedges) in red and black on cream paper, strong diagonals, figures as high-contrast black-and-white photo cut-outs or flat silhouettes, halftone texture, slightly faded print, dynamic low angles.",
+  "pose_extra": "Each figure as a high-contrast black-and-white cut-out, heroic low angle, strong diagonal.",
+  "palette": [
+    {
+      "hex": "#ece3cf",
+      "name": "poster cream",
+      "role": "ground"
+    },
+    {
+      "hex": "#141414",
+      "name": "black",
+      "role": "ink"
+    },
+    {
+      "hex": "#d3202f",
+      "name": "signal red",
+      "role": "accent"
+    },
+    {
+      "hex": "#7d7d7d",
+      "name": "photo grey",
+      "role": "grey"
+    },
+    {
+      "hex": "#fbf6ea",
+      "name": "white",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Russo One",
+    "weight": 400,
+    "color": "#d3202f",
+    "use": "heavy capitals set on diagonals"
+  },
+  "look": {
+    "backdrop": "#ece3cf",
+    "grain": 0.04,
+    "vignette": 0.1,
+    "paper": 0.2,
+    "steps": 2,
+    "grade": {
+      "contrast": 1.1
+    },
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "camera": "Dutch angles, diagonal slides, crash zooms into a circle; shot sizes change hard at every cut.",
+  "motion": "Mechanical and forceful: bars shoot in on diagonals, circles roll, type stamps. Straight paths, fast eases out.",
+  "sound": {
+    "bpm": 132,
+    "meter": "2/4",
+    "scale": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "march snare, brass stabs, anvil and machine percussion",
+    "room": 1.0,
+    "signature": "an anvil strike on each slogan"
+  },
+  "avoid": [
+    "real historical propaganda slogans",
+    "soft curves",
+    "more than three colours"
+  ]
+}

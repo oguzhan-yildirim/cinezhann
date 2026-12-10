@@ -1,0 +1,91 @@
+{
+  "id": "collage",
+  "name": "Vintage collage",
+  "names": [
+    "kolaj",
+    "collage",
+    "photomontage",
+    "fotomontaj",
+    "magazine cut-out",
+    "dada"
+  ],
+  "family": "paper",
+  "essence": "Cut-outs from old magazines, engravings and photographs glued together with torn edges and absurd scale: surreal and funny.",
+  "fits": [
+    "satire and absurd humour",
+    "history explainers",
+    "music videos",
+    "opinion pieces"
+  ],
+  "medium": "A surreal vintage collage: elements cut from old magazines, 19th-century engravings and black-and-white photographs, with rough scissor and torn paper edges, halftone dots, yellowed paper, mismatched scales, flat coloured paper shapes behind, visible glue shadows and slight lift at the edges.",
+  "pose_extra": "Each figure built from cut photograph and engraving pieces, a head on a different body is fine, edges roughly scissor-cut.",
+  "palette": [
+    {
+      "hex": "#e9e0cc",
+      "name": "old paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#1b1b1b",
+      "name": "print black",
+      "role": "ink"
+    },
+    {
+      "hex": "#d64933",
+      "name": "poster red",
+      "role": "accent"
+    },
+    {
+      "hex": "#3c7a89",
+      "name": "faded teal",
+      "role": "teal"
+    },
+    {
+      "hex": "#f2c14e",
+      "name": "mustard",
+      "role": "light"
+    }
+  ],
+  "type": {
+    "family": "Abril Fatface",
+    "weight": 400,
+    "color": "#1b1b1b",
+    "use": "ransom-note headlines on paper strips"
+  },
+  "look": {
+    "backdrop": "#e9e0cc",
+    "grain": 0.05,
+    "vignette": 0.2,
+    "paper": 0.25,
+    "steps": 2,
+    "shadow": {
+      "x": 0.006,
+      "y": -0.008,
+      "blur": 5,
+      "opacity": 0.35
+    }
+  },
+  "camera": "Flat, frontal, theatrical: things enter from the edges, the camera rarely moves; jump cuts and pops.",
+  "motion": "Jerky cut-out comedy: heads hinge open, pieces slide in on straight paths, things pop in and out with squash, on twos.",
+  "sound": {
+    "bpm": 126,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      10
+    ],
+    "instruments": "a ragtime piano feel, kazoo-like reed, slide whistle, pops and boings",
+    "room": 0.7,
+    "signature": "a slide whistle on every absurd entrance"
+  },
+  "avoid": [
+    "recognisable copyrighted photos",
+    "clean digital edges",
+    "real politicians' faces"
+  ]
+}

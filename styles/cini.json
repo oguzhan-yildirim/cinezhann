@@ -1,0 +1,100 @@
+{
+  "id": "cini",
+  "name": "İznik tile",
+  "names": [
+    "çini",
+    "iznik",
+    "iznik çini",
+    "kütahya çinisi",
+    "tile",
+    "ceramic tile"
+  ],
+  "family": "turkish tradition",
+  "essence": "A world painted on glazed fritware: cobalt, turquoise and raised coral red under a glassy shine, outlined in black, with tulips and carnations growing everywhere.",
+  "fits": [
+    "Istanbul and Anatolian stories",
+    "gardens, spring, flowers",
+    "an elegant title or opening",
+    "history of art and craft"
+  ],
+  "medium": "İznik ceramic tile painting: brilliant white fritware ground under a clear glassy glaze, designs outlined in fine black and filled with cobalt blue, turquoise, emerald green and a raised coral red, saz leaves, tulips, carnations, hyacinths and cloud bands, slight crackle in the glaze and soft specular sheen. Everything is drawn as a tile panel: architecture, figures and plants are flat painted shapes, edges of the tiles faintly visible as a grid.",
+  "pose_extra": "Each figure is painted like a tile motif: flat colour fills inside a black outline, with no shading.",
+  "palette": [
+    {
+      "hex": "#f6f4ee",
+      "name": "fritware white",
+      "role": "ground"
+    },
+    {
+      "hex": "#16203a",
+      "name": "outline black",
+      "role": "ink"
+    },
+    {
+      "hex": "#d1452f",
+      "name": "coral red",
+      "role": "accent"
+    },
+    {
+      "hex": "#1f4fa3",
+      "name": "cobalt",
+      "role": "blue"
+    },
+    {
+      "hex": "#2fa3a0",
+      "name": "turquoise",
+      "role": "light"
+    },
+    {
+      "hex": "#2e7d4f",
+      "name": "emerald",
+      "role": "green"
+    }
+  ],
+  "type": {
+    "family": "Cinzel",
+    "weight": 700,
+    "color": "#1f4fa3",
+    "use": "titles in cobalt, spaced capitals"
+  },
+  "look": {
+    "backdrop": "#f6f4ee",
+    "grain": 0.015,
+    "vignette": 0.12,
+    "paper": 0.06,
+    "steps": 1,
+    "grade": {
+      "saturation": 1.08,
+      "contrast": 1.05
+    },
+    "shadow": {
+      "x": 0.002,
+      "y": -0.003,
+      "blur": 3,
+      "opacity": 0.12
+    }
+  },
+  "camera": "Frontal and symmetrical; the panel's grid is a gift for framing. Slide along a tiled wall, push in on a single tulip, step back to show the whole panel. Sheets view shows tile layers.",
+  "motion": "Elegant and decorative: stems grow, petals open, figures glide with small hops. Motifs can rotate around their centre like a medallion.",
+  "sound": {
+    "bpm": 84,
+    "meter": "7/8",
+    "scale": [
+      0,
+      1,
+      4,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "glassy bells and a kanun-like zither in hicaz, a light darbuka on 2+2+3, a breathy flute",
+    "room": 1.4,
+    "signature": "a glassy chime when a motif completes"
+  },
+  "avoid": [
+    "3D tiles or bevels",
+    "modern turquoise souvenir kitsch",
+    "shading inside motifs"
+  ]
+}
