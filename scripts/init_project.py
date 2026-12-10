@@ -5,6 +5,7 @@
   init_project.py my-film --film --style karagoz [--place "a village square" --character "a sly barber"]
                                                    a film in a style: style.json, its type in fonts/, art/PROMPTS.md
   init_project.py my-video [--format ...]          a picture with a camera over its layers: scene.json, sources/, layers/
+  init_project.py my-film --film --like golge-oyunu  a film in a saved format (formats.py): its look, type, instruments, frame
   init_project.py my-film --example simit          start from a finished example (examples/ in the kit)
   init_project.py my-film --update-engine          refresh the engine copy from the kit, keep everything else
 """
@@ -30,13 +31,14 @@ def is_project(root):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("folder")
-    p.add_argument("--format", default="16:9", choices=SIZES)
-    p.add_argument("--fps", type=int, default=30)
+    p.add_argument("--format", choices=SIZES, help="the frame (default 16:9, or the saved format's with --like)")
+    p.add_argument("--fps", type=int, help="frames a second (default 30, or the saved format's with --like)")
     p.add_argument("--title", default=None)
     p.add_argument("--film", action="store_true", help="a film written as code (film.js): pieces, poses, shots, sound")
     p.add_argument("--style", help="a film in a style of the library (styles.py list): its look, type, colours and NB3 prompts")
     p.add_argument("--place", help="with --style: the place, for the NB3 prompts in art/PROMPTS.md")
     p.add_argument("--character", help="with --style: the main character, for the NB3 prompts")
+    p.add_argument("--like", help="a film in a saved format (formats.py list): its look, type, instruments, frame and rhythm")
     p.add_argument("--update-engine", action="store_true")
     p.add_argument("--example", help="copy a finished example into the new project: " + ", ".join(examples()))
     a = p.parse_args()
@@ -53,24 +55,38 @@ def main():
     if is_project(root):
         made = "film.js" if (root / "film.js").exists() else "scene.json"
         sys.exit(f"[init] EXISTS: {root} already has a {made}; open it instead of making a new one")
-    w, h = SIZES[a.format]
+    w, h = SIZES[a.format or "16:9"]
+    fps = a.fps or 30
     title = a.title or root.name
     if a.example and (KIT / "examples" / a.example / "film.js").is_file():
         film_project(root, KIT / "examples" / a.example)
         print(f"[init] example '{a.example}' ready: {root}")
         print(f"  next: python3 {KIT / 'scripts' / 'make.py'} stills {root}")
         return
-    if a.style and not a.film:
-        sys.exit("[init] --style makes a film: add --film")
+    if (a.style or a.like) and not a.film:
+        sys.exit("[init] --style and --like make a film: add --film")
+    if a.style and a.like:
+        sys.exit("[init] --like brings its own style: leave --style out")
     if a.film:
         film_project(root)
         film = (KIT / "templates" / "film.js").read_text()
+        if a.like:                                        # a saved format: its style, type, instruments and frame
+            sys.path.insert(0, str(KIT / "scripts"))
+            import formats
+            f = formats.start(a.like, root)
+            if not a.format:
+                w, h = f["frame"]
+            fps = a.fps or f["fps"]
+            rhythm = " | ".join(f"{', '.join(x for x in (b['size'], b['move']) if x)} {b['secs']:g} s" for b in f["rhythm"])
+            film = (f"// In the format \"{f['name']}\" (FORMAT.md). Its rhythm, to start from: {rhythm}\n"
+                    f"// Its hook: {f['hook'] or 'see FORMAT.md'}. Its ending: {f['ending'] or 'see FORMAT.md'}.\n" + film)
         plain = {"__STYLE_IMPORT__": "", "__FONTS__": "[],                                        // { family, src: 'fonts/x.woff2', weight, style }",
                  "__LOOK__": "{ backdrop: '#1d2b3a' }", "__INK__": "'#f4ead5'", "__FONT__": "", "__ROOM__": "1.2"}
         if a.style:
             sys.path.insert(0, str(KIT / "scripts"))
             import styles
             styles.apply(a.style, root, a.place, a.character)
+        if a.style or (root / "style.json").is_file():
             if a.place and a.character:                   # a first plan; art.py prompts turns it into the steps to send
                 plan = {"sets": {"main": {"place": a.place}},
                         "characters": {"hero": {"who": a.character, "sheets": {"stand": {
@@ -79,11 +95,12 @@ def main():
                 (root / "art" / "plan.json").write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
                 import art
                 art.write_prompts(root)
-            plain = {"__STYLE_IMPORT__": "import style from './style.json' with { type: 'json' };   // styles.py show " + a.style + "\n",
+            sid = a.style or json.loads((root / "style.json").read_text()).get("id", "")
+            plain = {"__STYLE_IMPORT__": "import style from './style.json' with { type: 'json' };   // styles.py show " + sid + "\n",
                      "__FONTS__": "style.fonts", "__LOOK__": "style.look", "__INK__": "style.type.color",
                      "__FONT__": "font: style.type.font, weight: style.type.weight, ", "__ROOM__": "style.sound.room"}
         for key, value in {"__TITLE_COMMENT__": title, "__TITLE__": json.dumps(title, ensure_ascii=False),
-                           "__W__": str(w), "__H__": str(h), "__FPS__": str(a.fps), **plain}.items():
+                           "__W__": str(w), "__H__": str(h), "__FPS__": str(fps), **plain}.items():
             film = film.replace(key, value)
         (root / "film.js").write_text(film)
         (root / "STATE.md").write_text((KIT / "templates" / "FILM_STATE.md").read_text().replace("{title}", title))
@@ -94,7 +111,7 @@ def main():
         (root / sub).mkdir(parents=True, exist_ok=True)
     shutil.copytree(KIT / "engine", root / "engine", dirs_exist_ok=True)
     scene = json.loads((KIT / "templates" / "scene.json").read_text())
-    scene.update({"title": title, "width": w, "height": h, "fps": a.fps, "shots": []})
+    scene.update({"title": title, "width": w, "height": h, "fps": fps, "shots": []})
     (root / "scene.json").write_text(json.dumps(scene, indent=2, ensure_ascii=False) + "\n")
     (root / "STATE.md").write_text((KIT / "templates" / "STATE.md").read_text().replace("{title}", scene["title"]))
     if a.example:                                     # the example's scene, layers and sound replace the empty ones

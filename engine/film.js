@@ -559,7 +559,7 @@ async function main() {
   const quality = +(Q.get('quality') || 0.92);
   window.renderAt = (T) => renderAt(T);
   window.captureFrame = (i) => { renderAt(i / fps, i); return canvas.toDataURL(fmt, quality); };
-  const list = shots.map((s, n) => ({ id: s.id ?? String(n), start: s.from, end: s.to }));
+  const list = shots.map((s, n) => ({ id: s.id ?? String(n), start: s.from, end: s.to, size: s.size, move: s.move }));
   window.FILM = { shots: list, total };
   window.renderAudio = async () => {
     if (typeof film.sound !== 'function') return null;

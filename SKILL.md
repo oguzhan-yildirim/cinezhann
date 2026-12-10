@@ -31,7 +31,7 @@ a recommendation.
 ```
 brief ─► beat sheet (STATE.md) ─► art: Nano Banana 3 (sets split into layers, pose sheets, prop sheets)
       ─► pieces.py trim / split ─► art/<set>/pieces.json ─► film.js: sets, shots, act(), sound()
-      ─► make.py stills (look, fix, show) ─► make.py draft (show, ask to listen) ─► make.py final [--format 9:16] ─► qc.py
+      ─► make.py stills (look, fix, show) ─► make.py animatic (timing) ─► make.py draft (show, ask to listen) ─► make.py final [--format 9:16] ─► qc.py
 ```
 
 KIT = the folder of this file (`scripts/`, `engine/`, `templates/`, `references/`), read only.
@@ -77,7 +77,9 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    audition of three or four voices on the first line (`voice.py audition`), the user picks by ear, then
    `voice.py say`, `voice.py treat` (a medium and a space that fit the story), `S.voice` in `sound()` with the
    music marked `duck: true`, and `voice.py captions` / `voice.py srt` for the words on screen and the upload.
-8. **Draft.** `make.py draft PROJECT`: half size, with the mastered sound. Show it with the seconds that matter
+8. **Animatic, then draft.** `make.py animatic PROJECT [--every 0.5]` holds one pose a beat with each shot's name,
+   size and move burned in, over the film's own mastered sound: the whole timing in seconds (Simit: 46 poses in
+   35 s on a machine with no GPU). Fix the timing there. Then `make.py draft PROJECT`: half size, with the mastered sound. Show it with the seconds that matter
    named, and ask the user to listen on headphones and on a phone speaker. Notes become numbers in film.js; at most
    two rounds unless the user wants more.
 9. **Final.** `make.py final PROJECT` and, when asked, `--format 9:16` (a vertical film is staged for its frame:
@@ -86,6 +88,9 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    Draft and final both check the film against its shots: a still opening fails, and a shot where nothing moves, a
    one-frame flash or a shot far off the others' loudness is named. The `check:` lines from the page (sizes, moves,
    transitions, words) are fixed before the draft is shown, or kept with a reason in STATE.md.
+10. **Save the format** when the user likes the film and wants more like it: `formats.py save "NAME" --project
+   PROJECT --hook "..." --ending "..."` keeps its look, type, instruments, frame and rhythm; the next one starts
+   with `init_project.py NEW --film --like NAME` and makes its own story, pictures, words and music.
 
 ## Hard rules
 

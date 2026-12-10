@@ -22,7 +22,7 @@ planda ne yaptığı ve ses.
 ```
 brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânlar, poz sayfaları, nesne sayfaları
      ─► pieces.py (nerede durduğunu bilen parçalar) ─► film.js (mekânlar, planlar, act(), sound())
-     ─► make.py stills ─► make.py draft ─► make.py final [--format 9:16]
+     ─► make.py stills ─► make.py animatic ─► make.py draft ─► make.py final [--format 9:16] ─► formats.py save
 ```
 
 - **Katmanlardan mekân.** Bir mekân, uzaktan yakına katmanlara ayrılmış tek bir görsel. Her katman görseldeki yerinde
@@ -64,6 +64,11 @@ brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânla
   çalgıları önce sayar. Yalnız gereken kayıtlar iner (perdeli çalgıda menzile yayılmış bir düzine nota, davulda üç
   şiddetin her birinden iki üç vuruş), lisans satırı ve commit'iyle; `S.instrument()` notayı en yakın kayıttan
   çalar, vuruşları sırayla döndürür ki bir trampete aynı kayıt üst üste çalmasın.
+- **Animatik ve kayıtlı format.** `make.py animatic` filmin her vuruşundan bir pozu, plan adı, boyu ve hareketiyle,
+  filmin kendi sesi üstünde tutar: bütün zamanlama saniyeler içinde (Simit: 46 poz, ekran kartı olmadan 35 saniye).
+  Beğenilen film `formats.py save` ile format olur (görünüş, yazı tipi ve lisansı, kayıtlı çalgılar, kadraj,
+  her planın boyu, hareketi ve süresi, açılış ve kapanış türü); sonraki film `init_project.py --like` ile o dilde
+  başlar, hikâyesi, görselleri ve müziği yeni olur.
 - **Film kendini denetler.** Sayfa kendi kurallarını söyler (kesmede plan boyu ve hareket tekrarı, aynı geçiş iki kez,
   ekrandaki yazıda tire ve yapay kalıplar); taslak ve final videonun kendisinde denetlenir: ilk iki saniye
   kıpırdamıyorsa FAIL, hiçbir şeyin oynamadığı plan, tek karelik parlama, diğerlerinden çok farklı sesli plan adıyla
@@ -80,6 +85,7 @@ git clone https://github.com/oguzhan-yildirim/cinezhann && cd cinezhann
 pip install -r requirements.txt
 python3 scripts/init_project.py ~/simit --example simit      # örnek film
 python3 scripts/make.py stills ~/simit                       # karelerden tek bir temas sayfası
+python3 scripts/make.py animatic ~/simit                     # her vuruşa bir poz, plan adlarıyla, filmin sesiyle (saniyeler)
 python3 scripts/make.py draft ~/simit                        # ~/simit/renders/draft-v1.mp4, yarım boy, sesli
 python3 scripts/make.py final ~/simit                        # ~/simit/simit.mp4
 ```
@@ -123,7 +129,8 @@ scripts/sounds.py    CC0 kayıtlı çalgılar (VCSL): list, get; Türkçe adlarl
 scripts/fonts.py     Google Fonts koleksiyonundan lisansıyla tam yazı tipi (Türkçe harf denetimi)
 scripts/nb3.py       API ile Nano Banana 3: generate, decompose, svg, isolate, plate, depth (önbellekli)
 scripts/capture.mjs  headless Chrome ile deterministik kare ve ses yakalama, sonra ffmpeg
-scripts/make.py      stills / draft / final / serve
+scripts/make.py      stills / animatic / draft / final / serve
+scripts/formats.py   kayıtlı formatlar: biten filmin dili (görünüş, yazı, çalgılar, kadraj, ritim); init_project.py --like
 scripts/audio.py     filmler için -14 LUFS mastering; görsel modu için miks ve mastering
 scripts/qc.py        bitmiş dosyada kontroller
 templates/film.js    yeni bir projenin başlangıç filmi

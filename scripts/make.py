@@ -3,6 +3,7 @@
 
   make.py stills PROJECT [--times 0.5,2,4.5 | --every 1.5] [--shots s1]   half-size stills + one contact sheet
   make.py draft  PROJECT [--shots s1,s2]          half size, no motion blur, quick encode  -> renders/draft-vN.mp4
+  make.py animatic PROJECT [--every 0.5]          one held pose a beat, each shot named, the film's sound -> renders/animatic-vN.mp4
   make.py final  PROJECT [--format 9:16] [--shutter 4]   full size, motion blur, mastered sound, QC -> <title>.mp4
   make.py serve  PROJECT [--port 8123]            live preview in a browser (play / scrub)
 
@@ -124,15 +125,22 @@ def size_params(a):
     return out
 
 
-def cmd_stills(a):
-    project = Path(a.project).resolve()
-    where, params = page(project, f"scale=0.5{size_params(a)}{'&shots=' + a.shots if a.shots else ''}")
+def probe_page(project, params):
+    """(frames, fps, [(shot id, start, end, "size, move")], (width, height)) of the page as it would render."""
+    where, params = page(project, params)
     probe = subprocess.run(["node", str(KIT / "capture.mjs"), "--root", str(project), "--page", where, "--probe", "--params", params],
                            capture_output=True, text=True)
     m = re.search(r"(\d+) frames @ ([\d.]+) fps", probe.stderr)
     if not m:
         sys.exit(f"[make] probe failed:\n{probe.stderr[-2000:]}")
-    frames, fps = int(m.group(1)), float(m.group(2))
+    shots = [(i, float(a), float(b), how) for i, a, b, how in re.findall(r"shot (\S+): ([\d.]+)-([\d.]+) s(?: \(([^)]*)\))?", probe.stderr)]
+    w, h = map(int, re.search(r"page: (\d+)x(\d+)", probe.stderr).groups())
+    return int(m.group(1)), float(m.group(2)), shots, (w, h)
+
+
+def cmd_stills(a):
+    project = Path(a.project).resolve()
+    frames, fps, _, _ = probe_page(project, f"scale=0.5{size_params(a)}{'&shots=' + a.shots if a.shots else ''}")
     if a.times:
         times = [float(x) for x in a.times.split(",")]
     else:
@@ -184,6 +192,78 @@ def cmd_draft(a):
     print(f"[make] show the user: {out}")
 
 
+def beats(shots, frames, fps, every):
+    """The frames an animatic holds: each shot's first frame, then one every `every` seconds of the shot, each held
+    until the next one. Returns [(frame, frames held, shot)]."""
+    idx = {}
+    for shot in shots:
+        _, start, end, _ = shot
+        k = 0
+        while start + k * every < end - 1e-6:
+            f = min(frames - 1, round((start + k * every) * fps))
+            idx.setdefault(f, shot)
+            k += 1
+    keys = sorted(idx) or [0]
+    if keys[0] != 0:
+        idx[0] = idx[keys[0]]
+        keys.insert(0, 0)
+    return [(f, (keys[n + 1] if n + 1 < len(keys) else frames) - f, idx.get(f)) for n, f in enumerate(keys)]
+
+
+def label(src, dst, shot, t):
+    """The shot's name, size and move and the film time, in a dark band along the bottom of a held pose."""
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.open(src).convert("RGB")
+    h = max(16, round(im.height * 0.08))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, im.height - h, im.width, im.height], fill=(12, 12, 14))
+    try:
+        font = ImageFont.truetype("DejaVuSans-Bold.ttf", round(h * 0.6))
+    except OSError:
+        font = ImageFont.load_default()
+    name = f"{shot[0]}  {shot[3]}" if shot and shot[3] else (shot[0] if shot else "")
+    d.text((h * 0.4, im.height - h * 0.82), name, fill=(240, 236, 226), font=font)
+    clock = f"{t:5.1f} s"
+    d.text((im.width - d.textlength(clock, font=font) - h * 0.4, im.height - h * 0.82), clock, fill=(240, 236, 226), font=font)
+    im.save(dst, quality=90)
+
+
+def cmd_animatic(a):
+    """A quick look at the whole film's timing: one pose a beat, held, with its sound. Seconds to make, not minutes."""
+    import os
+    import shutil
+    import time
+    project = Path(a.project).resolve()
+    started = time.time()
+    params = f"scale={a.scale}{size_params(a)}"
+    frames, fps, shots, _ = probe_page(project, params)
+    held = beats(shots, frames, fps, a.every)
+    out = next_version(project / "renders", "animatic")
+    work = out.with_suffix(".work")
+    shutil.rmtree(work, ignore_errors=True)
+    (work / "poses").mkdir(parents=True)
+    capture(project, ["--frames", ",".join(str(f) for f, _, _ in held), "--out", str(work / "poses"), "--format", "jpeg",
+                      *sound_args(project)], params)
+    n = 0
+    for f, hold, shot in held:
+        pose = work / f"pose{f:05d}.jpg"
+        label(work / "poses" / f"f{f:05d}.jpg", pose, shot, f / fps)
+        for _ in range(hold):
+            os.link(pose, work / f"s{n:05d}.jpg")
+            n += 1
+    silent = out.with_suffix(".silent.mp4")
+    r = subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-framerate", f"{fps:g}", "-i", str(work / "s%05d.jpg"),
+                        "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p", str(silent)])
+    if r.returncode:
+        sys.exit("[make] animatic encode failed")
+    with_sound(project, {}, silent, out)
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"[make] {len(held)} poses, every {a.every:g} s, over {len(shots)} shots:")
+    for i, start, end, how in shots:
+        print(f"[make]   {i}  {start:.1f}-{end:.1f} s  {how}".rstrip())
+    print(f"[make] show the user: {out}  (made in {time.time() - started:.0f} s)")
+
+
 def final_shutter(S, asked=None):
     """Motion-blur samples per frame of a final render: --shutter, else the scene's own "shutter", else 4."""
     return asked or S.get("shutter") or 4
@@ -226,6 +306,9 @@ def main():
     s.add_argument("--no-captions", action="store_true")
     d = sub.add_parser("draft"); d.add_argument("project"); d.add_argument("--shots"); d.add_argument("--workers", type=int, default=3)
     d.add_argument("--format", choices=SIZES); d.set_defaults(func=cmd_draft); d.add_argument("--no-captions", action="store_true")
+    m = sub.add_parser("animatic"); m.add_argument("project"); m.add_argument("--every", type=float, default=0.5)
+    m.add_argument("--scale", type=float, default=0.5); m.add_argument("--format", choices=SIZES); m.add_argument("--no-captions", action="store_true")
+    m.set_defaults(func=cmd_animatic)
     f = sub.add_parser("final"); f.add_argument("project"); f.add_argument("--format", choices=SIZES); f.add_argument("--shutter", type=int)
     f.add_argument("--workers", type=int, default=3); f.set_defaults(func=cmd_final); f.add_argument("--no-captions", action="store_true")
     v = sub.add_parser("serve"); v.add_argument("project"); v.add_argument("--port", type=int, default=8123); v.set_defaults(func=cmd_serve)

@@ -483,6 +483,41 @@ class FilmProjects(unittest.TestCase):
             for got, want in zip(im.getpixel((80, 45)), (51, 102, 153)):
                 self.assertAlmostEqual(got, want, delta=12, msg="the film's backdrop")
 
+    def test_an_animatic_holds_a_pose_per_beat_with_the_shot_named_and_the_film_s_sound(self):
+        moving = """export default { title: 'Moving', size: [320, 180], fps: 10,
+  look: { grain: 0, vignette: 0, paper: 0, backdrop: '#336699' },
+  sets: { s: { pieces: { dot: { text: 'H', font: '700 100px sans-serif', fill: '#ffffff', at: [0, 0], h: 0.6, depth: 0.5,
+    shadow: false } } } },
+  shots: [{ id: 'a', set: 's', from: 0, to: 1, size: 'wide', move: 'push in', act($, cam, t) { $.dot.x = -0.6 + 1.2 * t; } },
+          { id: 'b', set: 's', from: 1, to: 2, size: 'close', move: 'pull out', act($, cam, t) { $.dot.x = 0.6 - 1.2 * t; } }],
+  sound(S) { S.tone({ at: 0, dur: 2, f: 220, gain: -20 }); } };"""
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "moving"
+            subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film"], check=True, capture_output=True)
+            (proj / "film.js").write_text(moving)
+            r = subprocess.run([sys.executable, str(KIT / "scripts/make.py"), "animatic", str(proj), "--every", "0.5"],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, (r.stdout + r.stderr)[-3000:])
+            out = proj / "renders" / "animatic-v1.mp4"
+            info = probe(out)
+            self.assertEqual(sorted(s["codec_type"] for s in info["streams"]), ["audio", "video"])
+            self.assertAlmostEqual(float(info["format"]["duration"]), 2.0, delta=0.1)
+            self.assertIn("a  0.0-1.0 s  wide, push in", r.stdout, "the shots it holds, named")
+
+            def frame(t):
+                from PIL import Image
+                png = Path(d) / f"f{t}.png"
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(t), "-i", str(out), "-frames:v", "1", str(png)], check=True)
+                return Image.open(png).convert("L")
+
+            def diff(a, b):
+                return sum(abs(x - y) for x, y in zip(a.tobytes(), b.tobytes())) / (a.width * a.height)
+            self.assertLess(diff(frame(0.1), frame(0.4)), 1.5, "a pose is held for its beat")
+            self.assertGreater(diff(frame(0.4), frame(0.6)), 3, "and the next beat has the next pose")
+            low = frame(1.2)
+            band = [low.getpixel((x, y)) for x in range(0, low.width, 4) for y in range(low.height - 6, low.height)]
+            self.assertLess(sum(band) / len(band), 60, "a dark band carries the shot's name and time")
+
     def test_a_new_film_starts_inside_its_own_rules(self):
         with tempfile.TemporaryDirectory() as d:
             proj = Path(d) / "fresh"

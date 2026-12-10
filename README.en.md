@@ -21,7 +21,7 @@ piece does in each of them, and the sound.
 ```
 brief ─► beat sheet ─► Nano Banana 3: each place split into layers, pose sheets, prop sheets
       ─► pieces.py (cut-outs that remember where they sat) ─► film.js (sets, shots, act(), sound())
-      ─► make.py stills ─► make.py draft ─► make.py final [--format 9:16]
+      ─► make.py stills ─► make.py animatic ─► make.py draft ─► make.py final [--format 9:16] ─► formats.py save
 ```
 
 - **Sets from layers.** A place is one picture split into layers far to near. Every layer becomes a piece that rests
@@ -64,6 +64,11 @@ brief ─► beat sheet ─► Nano Banana 3: each place split into layers, pose
   the ones the style's sound asks for first. Only the takes a score needs come down (a dozen notes across a pitched
   instrument's range, two or three hits at each of three loudnesses for a drum), each with its licence row and
   commit; `S.instrument()` plays a note from its nearest take and turns among the hits so a roll never repeats one.
+- **Animatic and saved formats.** `make.py animatic` holds one pose a beat with the shot's name, size and move, over
+  the film's own sound: the whole timing in seconds (Simit: 46 poses in 35 s without a GPU). A film the user likes
+  becomes a format with `formats.py save` (look, type and its licence, recorded instruments, frame, each shot's size,
+  move and length, the kind of hook and ending); the next film starts in it with `init_project.py --like` and has
+  its own story, pictures and music.
 - **The film checks itself.** The page states its own rules (shot size and camera move repeated at a cut, the same
   transition twice, dashes and generated phrases on screen); drafts and finals are checked on the video itself:
   FAIL when the first two seconds do not move, and a shot where nothing moves, a one-frame flash or a shot far
@@ -80,6 +85,7 @@ git clone https://github.com/oguzhan-yildirim/cinezhann && cd cinezhann
 pip install -r requirements.txt
 python3 scripts/init_project.py ~/simit --example simit      # the example film
 python3 scripts/make.py stills ~/simit                       # one contact sheet of stills
+python3 scripts/make.py animatic ~/simit                     # a held pose a beat, shots named, the film's sound (seconds)
 python3 scripts/make.py draft ~/simit                        # ~/simit/renders/draft-v1.mp4, half size, with sound
 python3 scripts/make.py final ~/simit                        # ~/simit/simit.mp4
 ```
@@ -123,7 +129,8 @@ scripts/sounds.py    CC0 recorded instruments (VCSL): list, get; Turkish names, 
 scripts/fonts.py     whole open-licence fonts from the Google Fonts collection, with their licence
 scripts/nb3.py       Nano Banana 3 through the API: generate, decompose, svg, isolate, plate, depth (cached)
 scripts/capture.mjs  deterministic frame and sound capture in headless Chrome, then ffmpeg
-scripts/make.py      stills / draft / final / serve
+scripts/make.py      stills / animatic / draft / final / serve
+scripts/formats.py   saved formats: a finished film's language (look, type, instruments, frame, rhythm); init_project.py --like
 scripts/audio.py     master to -14 LUFS (films), mix and master (picture mode)
 scripts/qc.py        checks on the finished file
 templates/film.js    the starter film of a new project

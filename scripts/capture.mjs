@@ -129,7 +129,10 @@ try { info = await first.evaluate('window.READY'); } catch (e) { die(`READY fail
 log(`renderer: ${info.renderer}`);
 log(`page: ${info.width}x${info.height}, ${info.frames} frames @ ${info.fps} fps (${(info.frames / info.fps).toFixed(2)} s)`);
 for (const w of info.warnings || []) log(`check: ${w}`);
-for (const s of info.shots || []) log(`shot ${s.id}: ${s.start.toFixed(2)}-${s.end.toFixed(2)} s${s.overscan === undefined ? '' : `, overscan ${s.overscan}`}`);
+for (const s of info.shots || []) {
+  const how = [s.size, s.move].filter(Boolean).join(', ');
+  log(`shot ${s.id}: ${s.start.toFixed(2)}-${s.end.toFixed(2)} s${how ? ` (${how})` : ''}${s.overscan === undefined ? '' : `, overscan ${s.overscan}`}`);
+}
 if (/swiftshader|llvmpipe|software/i.test(info.renderer)) log('note: software rendering (no GPU); renders will be slow');
 if (args.probe) { process.exit(0); }
 if (typeof args.audio === 'string') {
