@@ -176,8 +176,8 @@ def numbered(poses):
 
 
 def test_prompt(s, place, character):
-    return (f"{s['medium']} A 16:9 key frame: {character} in {place}, in the middle of an action. Colours: {colours(s)}. "
-            "No text, letters, logos, borders or watermarks.")
+    return (f"Create a 16:9 key frame in this style: {s['medium']} The place: {place}. In it: {character}, in the middle "
+            f"of an action. Colours: {colours(s)}. No text, letters, logos, borders or watermarks.")
 
 
 def set_prompt(s, place):

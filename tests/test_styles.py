@@ -141,6 +141,9 @@ class Prompts(unittest.TestCase):
         self.assertIn("not touching", out, "or pieces.py cannot split them")
         self.assertIn("Decompose the layers", out)
         self.assertIn("exactly the same", out, "the second sheet keeps the character")
+        self.assertNotIn("an old fisherman with a grey cap in a fishing harbour", out,
+                         "the key frame names the place and the character in sentences of their own (a long description runs into the next)")
+        self.assertIn("The place: a fishing harbour at dawn.", out)
         for hexcode in re.findall(r"#[0-9a-f]{6}", json.dumps(json.loads((KIT / "styles" / "linocut.json").read_text())["palette"])):
             self.assertIn(hexcode, out)
 
