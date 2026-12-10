@@ -62,7 +62,7 @@ def main():
                            "__W__": str(w), "__H__": str(h), "__FPS__": str(a.fps)}.items():
             film = film.replace(key, value)
         (root / "film.js").write_text(film)
-        (root / "STATE.md").write_text((KIT / "templates" / "STATE.md").read_text().replace("{title}", title))
+        (root / "STATE.md").write_text((KIT / "templates" / "FILM_STATE.md").read_text().replace("{title}", title))
         print(f"[init] film ready: {root}")
         print(f"  next: write film.js, then  python3 {KIT / 'scripts' / 'make.py'} stills {root}")
         return

@@ -492,7 +492,7 @@ async function main() {
   window.FILM = { shots: list, total };
   window.renderAudio = async () => {
     if (typeof film.sound !== 'function') return null;
-    const S = makeSound(total);
+    const S = makeSound(total, 48000, FILM_URL.href);
     await film.sound(S, KIT);
     return wavBase64(await S.render());
   };

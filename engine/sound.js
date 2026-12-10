@@ -5,6 +5,7 @@
 //   S.tone({ at, dur, f, wave, gain, env, pan, space, filter })   an oscillator; f a number or [[t, hz], ...]
 //   S.noise({ at, dur, color, seed, gain, env, pan, space, filter })   white | pink | brown noise, seeded
 //   S.pluck({ at, f, dur, gain, bright, pan, space, seed })      a plucked string (Karplus-Strong)
+//   S.sample({ src, at, from, dur, gain, env, pan, space, filter })   a recording (wav, mp3, ogg next to film.js)
 //   S.room({ decay, tone, gain })                                the one shared space every `space` send goes to
 //   S.limit({ ceiling })                                         a limiter on the master (dB)
 //   S.hz('D4'), S.db(-6)                                         a note's frequency, a level in dB as a factor
@@ -51,12 +52,13 @@ function noiseData(n, color, seed) {
   return out;
 }
 
-export function makeSound(duration, rate = 48000) {
+export function makeSound(duration, rate = 48000, base = location.href) {
   const length = Math.max(1, Math.round(duration * rate));
   const ctx = new OfflineAudioContext(2, length, rate);
   const master = ctx.createGain();
   master.connect(ctx.destination);
   let out = master, roomIn = null;
+  const loading = [];                             // recordings still being fetched and decoded; render() waits for them
 
   function room({ decay = 1.2, tone = 5000, gain = 0, seed = 7, pre = 0.012 } = {}) {
     const n = Math.round((decay + pre) * rate), ir = ctx.createBuffer(2, n, rate);
@@ -160,9 +162,25 @@ export function makeSound(duration, rate = 48000) {
     play(data, { ...o, env }, dur);
   }
 
+  // a recording: `from` seconds into the file, `dur` seconds of it (to its end by default), resampled to the film's rate
+  function sample(o) {
+    if (!o.src) throw new Error('S.sample(): needs src, the path of a sound file relative to film.js');
+    const url = new URL(o.src, base).href;
+    loading.push((async () => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`S.sample(): cannot load ${o.src} (HTTP ${res.status})`);
+      const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+      const from = o.from ?? 0, dur = o.dur ?? Math.max(0, buf.duration - from);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const at = chain(src, o, dur);
+      src.start(at, from, dur + 0.01);
+    })());
+  }
+
   return {
-    duration, rate, hz, db, tone, noise, pluck, room, limit,
-    render: () => ctx.startRendering(),
+    duration, rate, hz, db, tone, noise, pluck, sample, room, limit,
+    render: async () => { await Promise.all(loading); return ctx.startRendering(); },
   };
 }
 

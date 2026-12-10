@@ -1,8 +1,10 @@
 # cinezhann for agents
 
 Read `SKILL.md` first: it is the workflow. Then, only when a step needs it:
-`references/scene-format.md` (every field of scene.json), `references/motion.md` (how to make layers move well),
-`references/nano-banana-3.md` (API calls, limits, costs, and the route through the Gemini app without a key).
+`references/film-craft.md` (what makes it a film: beats, cuts, cut-out acting, type),
+`references/film-format.md` (every field of film.js), `references/sound.md` (the film's sound and its master),
+`references/nano-banana-3.md` (API calls, the Gemini app route, prompts for sets, pose sheets and prop sheets).
+Picture mode only: `references/scene-format.md` and `references/motion.md`.
 
 Commands live in `scripts/`; each prints its own usage with `--help`. Never edit files in this kit while making a
-video: a project is a separate folder made by `scripts/init_project.py`.
+film: a project is a separate folder made by `scripts/init_project.py`.

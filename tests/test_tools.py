@@ -467,6 +467,21 @@ class FilmProjects(unittest.TestCase):
             self.assertEqual(sorted(s["codec_type"] for s in info["streams"]), ["audio", "video"])
             self.assertAlmostEqual(float(info["format"]["duration"]), 1.5, delta=0.1)
 
+    def test_stills_of_a_film_come_from_its_own_page(self):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "tiny"
+            subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film"], check=True, capture_output=True)
+            (proj / "film.js").write_text(TINY_FILM)
+            r = subprocess.run([sys.executable, str(KIT / "scripts/make.py"), "stills", str(proj), "--times", "0.2,1.2"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, (r.stdout + r.stderr)[-3000:])
+            stills = sorted((proj / "renders" / "stills").glob("f*.jpg"))
+            self.assertEqual(len(stills), 2)
+            from PIL import Image
+            im = Image.open(stills[0]).convert("RGB")
+            self.assertEqual(im.size, (160, 90), "half size")
+            for got, want in zip(im.getpixel((80, 45)), (51, 102, 153)):
+                self.assertAlmostEqual(got, want, delta=12, msg="the film's backdrop")
+
     def test_the_film_starter_plays_as_it_is(self):
         with tempfile.TemporaryDirectory() as d:
             proj = Path(d) / "first"
@@ -477,6 +492,7 @@ class FilmProjects(unittest.TestCase):
                                   "--params", "film=../film.js&scale=0.25", "--probe"], capture_output=True, text=True)
             self.assertEqual(cap.returncode, 0, cap.stderr[-2000:])
             self.assertIn("page: 270x480", cap.stderr, "the starter takes the format asked for")
+            self.assertIn("## Beat sheet", (proj / "STATE.md").read_text(), "a film's state starts with its beat sheet")
             again = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film"], capture_output=True, text=True)
             self.assertNotEqual(again.returncode, 0, "a second init must not overwrite the film")
             self.assertIn("EXISTS", again.stdout + again.stderr)

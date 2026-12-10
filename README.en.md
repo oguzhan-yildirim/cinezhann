@@ -1,54 +1,63 @@
 # cinezhann
 
-**Open-source kit that turns still pictures into moving video with code.** Nano Banana 3 splits a picture into
-layers (background plate, objects, live text) and draws its depth map; a three.js 2.5D engine moves the camera over
-that relief and every layer as pure functions of time; headless Chrome captures the frames and ffmpeg writes an MP4
-with a -14 LUFS master. Use it as a skill for Claude Code, Gemini CLI or Cursor, or by hand from the command line.
+**Open-source kit for short cut-paper films made with code from Nano Banana 3 pictures.** The model draws each
+place and splits it into layers, draws pose sheets of the characters and sheets of props. The pieces are cut out,
+and one `film.js` poses them shot by shot as pure functions of time on a three.js stack of paper sheets, with the
+film's sound written against the same cues. Headless Chrome renders the frames; ffmpeg writes an MP4 mastered to
+-14 LUFS. Use it as a skill for Claude Code, Gemini CLI or Cursor, or by hand.
 
 [Türkçe](README.md)
 
-![example video](docs/valley.webp)
+![Simit, the example film](docs/simit.webp)
 
-This video came from one picture: the clean background plate, four object layers and one depth map that Nano
-Banana 3 returned. All of it is in `examples/valley`.
+**Simit** (21 s, `examples/simit`): on a morning Bosphorus ferry a gull steals a passenger's simit. Every picture
+in it is a Nano Banana 3 layer or pose; `examples/simit/film.js` is the whole film: two sets, six shots, what every
+piece does in each of them, and the sound.
 
-![layers](docs/valley-layers.jpg)
+![the six shots](docs/simit-shots.jpg)
 
-## What it does
+## How a film is made
 
-- **Layers.** `nb3.py decompose` splits a picture into a background plate (the area behind every object filled in)
-  and object layers. `nb3.py svg` gives named layers and **live text** for posters and covers; the engine redraws
-  the text sharp.
-- **Relief.** Give the plate a depth map and it stops being a flat card: when the camera slides, the near ground
-  moves more than the far hills, and haze and depth of field follow the map point by point. Objects that stand on
-  the ground (`ground`) are tied to the relief, so they do not slide over the grass.
-- **No API key needed.** Make the layers in the Gemini app, save them, and `layers.py import` tells plate, objects
-  and depth map apart by what is in the pictures.
-- **2.5D scene.** Camera presets (push-in, pan, orbit, crane, dolly-zoom) and keyframes give real parallax; the
-  overscan that keeps picture edges out of frame is worked out from the corner rays of every move.
-- **Layer motion.** float, sway, drift, wiggle, enter/exit, pop, rise, typewriter, flicker, rack focus and more.
-- **Atmosphere.** Haze by depth, depth of field, dust/snow/embers/rain/fireflies, grade, vignette, grain, motion
-  blur, fade from and to black.
-- **Formats.** 16:9, 9:16, 1:1, 4:5; `reframe` keeps the subject in a vertical crop.
-- **Sound.** Music, voice and timed cues, ducking under the voice, -14 LUFS / -1 dBTP master.
-- **Checks.** Length, black frames, frozen picture and loudness.
-- **Deterministic.** Nano Banana 3 takes no seed, so every result is saved and never asked for twice. A render reads
-  only saved files: the same `scene.json` gives the same video every time.
+```
+brief ─► beat sheet ─► Nano Banana 3: each place split into layers, pose sheets, prop sheets
+      ─► pieces.py (cut-outs that remember where they sat) ─► film.js (sets, shots, act(), sound())
+      ─► make.py stills ─► make.py draft ─► make.py final [--format 9:16]
+```
 
-## Try it in a minute
+- **Sets from layers.** A place is one picture split into layers far to near. Every layer becomes a piece that rests
+  exactly where it was, on its own sheet of the stack; when the camera moves, the sheets slide past each other.
+- **Characters from pose sheets.** "The same gull, three standing poses" and "exactly the same gull, flying, five
+  poses" give a cast that keeps its size and feet across pose swaps. Pivots, parents (a hand on an arm, steam on a
+  glass), bend and wave meshes, squash and stretch.
+- **Shots are code.** `act($, cam, t, T)` sets every piece and the camera as a function of time: anticipation,
+  overshoot, springs, characters on twos, paths, seeded noise. Any frame renders alone and the same film always
+  renders the same video.
+- **A camera that is a camera.** Dolly, zoom, orbit, rise, pan, focus and depth of field, handheld, whip pans and
+  dissolves between shots, and the sheet-stack view that steps back to show how the picture is built.
+- **Type by unit.** Titles and labels that arrive letter by letter or word by word, in the film's own fonts, on the
+  glass (`screen: true`) or in the world.
+- **Sound written in the film.** `sound(S)` places tones, seeded noise, plucked strings and recordings
+  (`S.sample`) on the same cue constants as the picture, in one shared room; `make.py` renders it with the picture
+  and masters it to -14 LUFS / -1 dBTP.
+- **No API key needed.** The art can come from the Gemini app; `references/nano-banana-3.md` has the prompts that
+  worked for sets, pose sheets and prop sheets.
 
-Needs Node 22+, Python 3.9+, ffmpeg and Google Chrome. No API key for this part.
+## Try it
+
+Needs Node 22+, Python 3.9+, ffmpeg and Google Chrome. No API key.
 
 ```bash
 git clone https://github.com/oguzhan-yildirim/cinezhann && cd cinezhann
 pip install -r requirements.txt
-python3 scripts/init_project.py ~/valley --example valley    # a finished example project
-python3 scripts/make.py draft ~/valley                       # ~/valley/renders/draft-v1.mp4
-python3 scripts/make.py final ~/valley --format 9:16         # ~/valley/valley-9x16.mp4
+python3 scripts/init_project.py ~/simit --example simit      # the example film
+python3 scripts/make.py stills ~/simit                       # one contact sheet of stills
+python3 scripts/make.py draft ~/simit                        # ~/simit/renders/draft-v1.mp4, half size, with sound
+python3 scripts/make.py final ~/simit                        # ~/simit/simit.mp4
 ```
 
-Then change a number in `~/valley/scene.json` and render again: the camera `keys`, `relief`, a layer's `motion`.
-`python3 scripts/make.py serve ~/valley` opens a live preview in the browser.
+Then change a number in `~/simit/film.js` (a cue, a camera move, a sound) and render again.
+`python3 scripts/make.py serve ~/simit` opens a live preview in the browser. Your own film starts with
+`init_project.py my-film --film [--format 9:16]`.
 
 ## As an agent skill
 
@@ -57,80 +66,51 @@ git clone https://github.com/oguzhan-yildirim/cinezhann ~/.claude/skills/cinezha
 pip install -r ~/.claude/skills/cinezhann/requirements.txt
 ```
 
-Tell the agent "split this photo into layers and make an 8 second parallax video". The workflow is in `SKILL.md`.
+Tell the agent what the film is about ("a 20 second cut-paper film: a cat steals a fish at the market"). The
+workflow is in `SKILL.md`: brief, beat sheet, art, pieces, stills, sound, draft, final. The agent shows you the
+beat sheet, the pictures, the stills and the draft before going on.
 
-## Your own picture, with an API key
+## Picture mode
 
-```bash
-export GEMINI_API_KEY=...        # Nano Banana 3 (paid tier), or GOOGLE_CLOUD_PROJECT + gcloud login
-K=~/.claude/skills/cinezhann/scripts
-python3 $K/init_project.py mountains && cd mountains
-python3 $K/nb3.py generate --prompt "misty mountains, a single pine in front, sunset" --out sources/s1.png
-python3 $K/nb3.py decompose --image sources/s1.png --out layers/s1
-python3 $K/nb3.py depth --image layers/s1/layer_00.png --out layers/s1/depth.png
-python3 $K/layers.py analyze layers/s1 && python3 $K/layers.py sheet layers/s1
-python3 $K/layers.py scene scene.json --shot s1 --layers layers/s1 --duration 6 --camera push-in
-python3 $K/make.py stills . && python3 $K/make.py draft . && python3 $K/make.py final . --format 9:16
-```
-
-## Your own picture, without an API key
-
-The same model answers in the Gemini app, and the kit takes in what you save from it:
-
-1. Generate or upload the picture in Gemini.
-2. Ask for the layers (the prompt `nb3.py decompose` sends):
-   > Decompose the layers in this image. Return the clean background plate first (with the area behind every
-   > object filled in), then one transparent RGBA layer per foreground object, ordered from farthest to nearest.
-   > Keep every layer at the full canvas size of the input, aligned to it.
-3. Ask for the depth map in the same chat:
-   > Generate a depth map of the clean background plate you returned (the first image of your last answer). Same
-   > full canvas size and framing, pixel-aligned with it. Grayscale only: white = nearest to the camera, black =
-   > farthest (sky). Smooth continuous gradients that follow the terrain from the distant mountains to the near
-   > ground, no outlines, no texture detail, no text.
-4. Save every picture at full size into one empty folder. The pictures of one answer all get the same file name:
-   some browsers number them, others write over the last one, so check that they are all there.
-5. Bring them in and draft the scene:
+The kit's first mode moves a camera over the layers of one picture, with a depth map for relief
+(`examples/valley`, `references/scene-format.md`). It makes a living background or a short loop, not a film:
 
 ```bash
-python3 $K/init_project.py mountains && cd mountains
-python3 $K/layers.py import layers/s1 ~/Downloads/gemini-layers
-python3 $K/layers.py sheet layers/s1
-python3 $K/layers.py scene scene.json --shot s1 --layers layers/s1 --duration 8
-python3 $K/make.py stills . && python3 $K/make.py draft .
+python3 scripts/init_project.py ~/valley --example valley && python3 scripts/make.py draft ~/valley
 ```
-
-No depth map? `layers.py groundplane layers/s1 --horizon 0.5` draws a flat-ground one. `examples/demo` runs the
-same pipeline on drawn layers, with no AI picture at all (`init_project.py try --example demo`).
 
 ## Layout
 
 ```
-SKILL.md            the agent's workflow (Claude Code / Cursor); AGENTS.md, GEMINI.md point to it
-scripts/nb3.py      Nano Banana 3: generate, decompose, svg, isolate, plate, depth, upscale (cached)
-scripts/layers.py   import (from the Gemini app), analysis, SVG split, contact sheet, scene draft
-scripts/capture.mjs deterministic frame capture in headless Chrome → ffmpeg
-scripts/make.py     stills / draft / final / serve
-scripts/audio.py    mix and -14 LUFS master
-scripts/qc.py       checks on the finished file
-engine/             the three.js 2.5D engine (copied into each project); motion.js is the pure maths, tested
-examples/           valley (real Nano Banana 3 layers), demo (drawn layers)
-references/         scene format, motion craft, Nano Banana 3 notes
-tests/              python3 -m unittest discover -s tests
+SKILL.md             the agent's workflow; AGENTS.md, GEMINI.md point to it
+engine/film.js       the film runtime (three.js): sets of sheets, pieces, poses, camera, cuts, type, look
+engine/sound.js      the film's sound: tones, noise, plucks, recordings, room, limiter (OfflineAudioContext)
+engine/filmcore.js   the maths of a film without a browser (camera rig, timeline, checks), tested
+scripts/pieces.py    cut-outs from layers (trim) and from pose or prop sheets (split)
+scripts/nb3.py       Nano Banana 3 through the API: generate, decompose, svg, isolate, plate, depth (cached)
+scripts/capture.mjs  deterministic frame and sound capture in headless Chrome, then ffmpeg
+scripts/make.py      stills / draft / final / serve
+scripts/audio.py     master to -14 LUFS (films), mix and master (picture mode)
+scripts/qc.py        checks on the finished file
+templates/film.js    the starter film of a new project
+examples/            simit (the film), valley (picture mode), demo (picture mode, drawn layers)
+references/          film craft, film format, sound, Nano Banana 3 notes; picture-mode format and motion
+tests/               python3 -m unittest discover -s tests; node --test tests/*.test.mjs
 ```
 
 ## About AI pictures
 
-Nano Banana outputs carry an invisible SynthID watermark and C2PA Content Credentials. The tools copy files byte for
-byte, so the credentials stay in the layer files. A rendered video is a new file: label a video made from generated
-pictures as AI-generated where the platform asks. Where the pictures in `examples/valley` come from is written in
-that folder's README.
+Nano Banana outputs carry an invisible SynthID watermark and, as downloaded, C2PA Content Credentials. Cut-outs
+are new files and a rendered video is a new file: label a film made from generated pictures as AI-generated where
+the platform asks. Where the pictures of each example come from is written in its README.
 
 ## Credits
 
-The workflow, the deterministic render contract (`window.READY` / `window.captureFrame`), -14 LUFS mastering and
-"show before you ask" are inspired by Sarp Yıldız's [cinecode](https://github.com/sarpstar/cinecode) (MIT).
-The code is written for this project. three.js is MIT licensed (`engine/vendor/THREE-LICENSE`). The example's
-font is Inter, under the SIL Open Font License 1.1 (`examples/valley/fonts/OFL.txt`).
+The craft rules (a hook from frame 1, an actor in every beat, cuts that change shot size, sound from the first
+draft, -14 LUFS), the deterministic render contract (`window.READY` / `window.captureFrame`) and "show before you
+ask" come from Sarp Yıldız's [cinecode](https://github.com/sarpstar/cinecode) (MIT). The code is written for this
+project. three.js is MIT licensed (`engine/vendor/THREE-LICENSE`). Fonts: Fraunces in `examples/simit` and Inter in
+`examples/valley`, both under the SIL Open Font License 1.1 (their `fonts/OFL.txt`).
 
 ## License
 

@@ -34,6 +34,46 @@ https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-nano
   the depth map is rewritten, as a grey PNG). A rendered video is a new file without them: say that it is
   AI-generated where a platform asks.
 
+## Art for a film: sets, pose sheets, prop sheets
+
+A film needs more than one split picture. What `examples/simit` was made from, all in one Gemini chat (Ultra plan,
+"4 Neon" model, thinking level high, image tool on, 16:9):
+
+| art | ask for | cut with |
+|---|---|---|
+| **a set** (one per place: the deck, the wide strait) | the picture of the place, empty of the characters that will act in it, then the decomposition prompt above | `pieces.py trim layers/ art/deck/` |
+| **a pose sheet** per character | the character several times on one sheet, each pose separate, on a transparent background | `pieces.py split sheet.png art/gull/ --names stand,look,grab` |
+| **a prop sheet** | small things that move on their own (a hand, puffs of smoke, steam, crumbs) | `pieces.py split props.png art/props/ --names hand,puffS,...` |
+
+Prompts in the shape that worked (change the subject, keep the instructions):
+
+> A character sheet of the gull from this picture, in the same cut-paper style: three separate standing poses side
+> by side, the same size and the same light, not touching: standing in profile facing right, turning its head
+> to look back, leaning forward with its beak open to grab. Full body, nothing cropped. On a fully transparent
+> background (a real alpha channel), no ground, no shadow, no text.
+
+> Now exactly the same gull as in the previous sheet, flying: five separate poses in one row, the same size:
+> wings up, wings level, wings down, gliding, landing with feet forward. On a fully transparent background (a
+> real alpha channel).
+
+What came back and what to do about it:
+
+- **Real alpha** when the prompt says "fully transparent background (a real alpha channel)". A background that
+  comes back as a drawn checkerboard is a picture of transparency: ask again rather than keying it out.
+- **The same character across sheets** when the second sheet says "exactly the same ... as in the previous sheet".
+  Flying poses were still drawn at another size: `poses()` takes a `scale` per pose to match them.
+- **Ten pictures at most per answer.** A decomposition with more layers stops at ten and offers the rest on
+  "continue".
+- **Strips are redrawn**: in the deck's decomposition the sea bands came back taller than they were in the picture.
+  `layers()` rests every piece where its box says; move a strip by hand (Simit's `lower()`) when it was redrawn.
+- **Separate poses must not touch** on the sheet, or `pieces.py split` keeps them together; `--join` keeps loose
+  bits (a feather, a seed) with their figure.
+- **Pivots** come from `pieces.py`: `foot` (the middle of the figure's lowest strip, at its bottom) and `mid` (the middle of the figure); anything else (a wing root, a
+  wrist) is measured on the picture and written in film.js.
+- **Cut-outs are new files.** `pieces.py` writes trimmed WebP, so the C2PA credentials of the downloads are not in
+  them: keep the downloads next to the project (`sources/`), log what was generated in `STATE.md`, and label the
+  video as AI-generated where a platform asks.
+
 ## Without an API key: the Gemini app
 
 The same model answers in the Gemini app (gemini.google.com), and its pictures can be saved and brought in with

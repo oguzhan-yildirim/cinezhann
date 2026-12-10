@@ -1,4 +1,6 @@
-# Motion craft for layered pictures
+# Motion craft for layered pictures (picture mode)
+
+For characters, cuts and acting in a film, see `film-craft.md`; this page is about one picture's layers.
 
 A layered still lives or dies on restraint. The eye accepts a photograph that moves a little; it rejects cardboard
 cut-outs sliding around. These defaults are where to start; change them by looking at stills and drafts.

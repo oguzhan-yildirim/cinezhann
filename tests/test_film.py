@@ -628,6 +628,34 @@ class FilmSound(unittest.TestCase):
         self.assertLess(rms(window(left, rate, 0.0, 0.1)), 0.3 * rms(window(left, rate, 0.45, 0.55)))
         self.assertLess(rms(window(left, rate, 0.9, 1.0)), 0.3 * rms(window(left, rate, 0.45, 0.55)))
 
+    def test_a_recording_plays_where_the_film_puts_it(self):
+        # a real recording beats synthesis: a 330 Hz take, 0.3 s long, from a file next to film.js, at 0.4 s, only its 0.1 s in
+        proj = project(Path(self.tmp.name) / "rec", SOUND.replace(
+            "SOUND", "sound(S) { S.sample({ src: 'audio/take.wav', at: 0.4, from: 0.1, dur: 0.3, pan: 1 }); }"))
+        (proj / "audio").mkdir()
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "aevalsrc=0.5*sin(2*PI*330*t)*gte(t\\,0.1):d=0.6:s=44100",
+                        str(proj / "audio" / "take.wav")], check=True)
+        out = proj / "out.wav"
+        r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html", "--params", "film=../film.js",
+                            "--audio", str(out)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        rate, _, left, right = wav(out)
+        self.assertEqual(rate, 48000, "resampled to the film's rate")
+        self.assertLess(rms(window(right, rate, 0, 0.38)), 1e-4, "silent before its cue")
+        self.assertAlmostEqual(rms(window(right, rate, 0.45, 0.65)), 0.5 / 2 ** 0.5, delta=0.03, msg="playing at its own level")
+        self.assertGreater(rms(window(right, rate, 0.41, 0.45)), 0.3, "from: the take's first 0.1 s (silence) is skipped")
+        self.assertAlmostEqual(crossings(window(right, rate, 0.45, 0.65)) / 2 / 0.2, 330, delta=10, msg="at its own pitch")
+        self.assertLess(rms(window(right, rate, 0.72, 1)), 1e-4, "stopped after dur")
+        self.assertLess(rms(window(left, rate, 0.45, 0.65)), 1e-3, "panned right")
+
+    def test_a_missing_recording_stops_the_sound_with_its_name(self):
+        proj = project(Path(self.tmp.name) / "gone", SOUND.replace("SOUND", "sound(S) { S.sample({ src: 'audio/horn.wav', at: 0 }); }"))
+        r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html", "--params", "film=../film.js",
+                            "--audio", str(proj / "out.wav")], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("audio/horn.wav", r.stderr)
+        self.assertFalse((proj / "out.wav").exists())
+
     def test_a_film_without_sound_says_so(self):
         proj = project(Path(self.tmp.name) / "quiet", SOUND.replace("SOUND", "title: 'q'"))
         r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html", "--params", "film=../film.js",

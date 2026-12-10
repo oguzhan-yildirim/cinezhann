@@ -1,4 +1,6 @@
-# scene.json
+# scene.json (picture mode)
+
+Picture mode moves a camera over the layers of one picture. For a film, see `film-format.md`.
 
 All positions in frame units unless named otherwise. Times in seconds. Paths relative to `scene.json`.
 

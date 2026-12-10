@@ -1,57 +1,64 @@
 # cinezhann
 
-**Durağan görselleri kodla hareketli videoya çeviren açık kaynak araç seti.** Nano Banana 3 bir görseli katmanlara
-ayırır (arka plan, nesneler, canlı yazı) ve derinlik haritasını çizer; three.js tabanlı 2.5D motor kamerayı bu
-kabartmanın üzerinde, her katmanı da zamanın saf fonksiyonu olarak hareket ettirir; headless Chrome kareleri
-yakalar, ffmpeg -14 LUFS sesle MP4 yazar. Claude Code, Gemini CLI, Cursor gibi ajanlar için bir skill olarak da,
-elle komut satırından da kullanılır.
+**Nano Banana 3 görsellerinden kodla kısa kesme kağıt filmler yapan açık kaynak araç seti.** Model her mekânı
+çizip katmanlara ayırır, karakterlerin poz sayfalarını ve nesne sayfalarını çizer. Parçalar kesilir; tek bir
+`film.js` onları plan plan, zamanın saf fonksiyonu olarak, three.js üzerinde üst üste duran kağıt tabakalarda
+oynatır. Filmin sesi de aynı işaret noktalarına göre aynı dosyada yazılır. Headless Chrome kareleri çıkarır, ffmpeg
+-14 LUFS'a ayarlanmış sesle MP4 yazar. Claude Code, Gemini CLI, Cursor gibi ajanlar için skill olarak da, elle de
+kullanılır.
 
 [English](README.en.md)
 
-![örnek video](docs/valley.webp)
+![Örnek film: Simit](docs/simit.webp)
 
-Bu video tek bir görselden çıktı: Nano Banana 3'ün verdiği temiz arka plan, dört nesne katmanı ve bir derinlik
-haritası. Dosyaların hepsi `examples/valley` içinde.
+**Simit** (21 sn, `examples/simit`): sabah vapurunda bir martı bir yolcunun simidini kapar. Filmdeki her görsel bir
+Nano Banana 3 katmanı ya da pozu; `examples/simit/film.js` filmin kendisi: iki mekân, altı plan, her parçanın her
+planda ne yaptığı ve ses.
 
-![katmanlar](docs/valley-layers.jpg)
+![altı plan](docs/simit-shots.jpg)
 
-![akış](docs/pipeline.svg)
+## Bir film nasıl yapılır
 
-## Ne yapar
+```
+brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânlar, poz sayfaları, nesne sayfaları
+     ─► pieces.py (nerede durduğunu bilen parçalar) ─► film.js (mekânlar, planlar, act(), sound())
+     ─► make.py stills ─► make.py draft ─► make.py final [--format 9:16]
+```
 
-- **Katmanlara ayırma:** `nb3.py decompose` görseli arka plan + nesne katmanlarına böler (arkada kalan alan doldurulur).
-  `nb3.py svg` afiş ve kapak gibi yazılı görsellerde isimli katmanlar ve **canlı yazı** verir; yazı motor tarafından
-  keskin şekilde yeniden çizilir.
-- **Kabartma:** arka plana bir derinlik haritası verince düz bir kart olmaktan çıkar. Kamera kayarken yakındaki zemin
-  uzaktaki tepelerden daha çok kayar; pus ve alan derinliği de noktası noktasına bu haritayı izler. Zemine basan
-  nesneler (`ground`) kabartmaya bağlanır, çimenin üstünde kaymaz.
-- **API anahtarı şart değil:** katmanları Gemini uygulamasında üretip indirirsen `layers.py import` hangisinin arka
-  plan, hangisinin nesne, hangisinin derinlik haritası olduğunu içeriğinden anlar.
-- **2.5D sahne:** her katman derinliğine göre yerleşir; kamera hareketi (push-in, pan, orbit, crane, dolly-zoom,
-  anahtar kareler) gerçek paralaks üretir. Kenar görünmesin diye taşma payı köşe ışınlarından hesaplanır.
-- **Katman hareketi:** float, sway, drift, wiggle, enter/exit, pop, rise, typewriter, flicker, rack focus ve daha fazlası.
-- **Atmosfer:** derinliğe göre pus, alan derinliği bulanıklığı, toz/kar/kıvılcım/yağmur/ateşböceği parçacıkları,
-  renk düzeltme, vinyet, grain, hareket bulanıklığı, siyahtan açılış ve siyaha kapanış.
-- **Biçimler:** 16:9, 9:16, 1:1, 4:5; dikey kırpmada `reframe` ile özne ortada kalır.
-- **Ses:** müzik + seslendirme + zamanlı efektler, seslendirmede müziği kısma, -14 LUFS / -1 dBTP mastering.
-- **Kalite kontrol:** süre, siyah kare, donmuş görüntü ve ses seviyesi kontrolü.
-- **Deterministik:** Nano Banana 3 seed almaz; her sonuç diske kaydedilir ve bir daha istenmez. Render yalnızca
-  kayıtlı dosyalardan yapılır, aynı `scene.json` her seferinde aynı videoyu verir.
+- **Katmanlardan mekân.** Bir mekân, uzaktan yakına katmanlara ayrılmış tek bir görsel. Her katman görseldeki yerinde
+  duran bir parça olur, kendi tabakasında; kamera hareket edince tabakalar birbirinin önünden kayar.
+- **Poz sayfalarından karakter.** "Aynı martı, üç ayakta duruş pozu" ve "önceki sayfadaki martının aynısı, uçarken,
+  beş poz" istekleri, poz değişince boyu ve ayağı kaymayan bir oyuncu kadrosu verir. Pivotlar, bağlı parçalar
+  (kolda el, bardakta buhar), bükülme ve dalga ağları, ezilip uzama.
+- **Planlar kod.** `act($, cam, t, T)` her parçayı ve kamerayı zamanın fonksiyonu olarak kurar: hazırlık hareketi,
+  hedefi aşıp geri dönme, yay, karakterler ikişer karede, yollar, tohumlu gürültü. Her kare tek başına çizilebilir,
+  aynı film her seferinde aynı videoyu verir.
+- **Gerçek bir kamera.** Dolly, zoom, yörünge, yükselme, pan, odak ve alan derinliği, el kamerası, planlar arasında
+  hızlı savrulma (whip) ve geçiş, bir de geri çekilip görselin nasıl kurulduğunu gösteren tabaka görünümü.
+- **Harf harf yazı.** Başlıklar ve etiketler harf harf ya da kelime kelime gelir, filmin kendi yazı tipiyle, camın
+  üstünde (`screen: true`) ya da dünyanın içinde.
+- **Ses filmin içinde yazılır.** `sound(S)` tonları, tohumlu gürültüyü, telli çalgı seslerini ve ses kayıtlarını
+  (`S.sample`) resimle aynı işaret sabitlerine, ortak bir mekân yankısına yerleştirir; `make.py` sesi resimle birlikte
+  çıkarır ve -14 LUFS / -1 dBTP'ye ayarlar.
+- **API anahtarı şart değil.** Görseller Gemini uygulamasından gelebilir; mekânlar, poz sayfaları ve nesne
+  sayfaları için işe yarayan istemler `references/nano-banana-3.md` içinde.
 
-## Bir dakikada dene
+## Dene
 
-Gerekenler: Node 22+, Python 3.9+, ffmpeg, Google Chrome. Bu deneme için API anahtarı gerekmez.
+Gerekenler: Node 22+, Python 3.9+, ffmpeg, Google Chrome. API anahtarı gerekmez.
 
 ```bash
 git clone https://github.com/oguzhan-yildirim/cinezhann && cd cinezhann
 pip install -r requirements.txt
-python3 scripts/init_project.py ~/vadi --example valley     # hazır örnek proje
-python3 scripts/make.py draft ~/vadi                        # ~/vadi/renders/draft-v1.mp4
-python3 scripts/make.py final ~/vadi --format 9:16          # ~/vadi/valley-9x16.mp4
+python3 scripts/init_project.py ~/simit --example simit      # örnek film
+python3 scripts/make.py stills ~/simit                       # karelerden tek bir temas sayfası
+python3 scripts/make.py draft ~/simit                        # ~/simit/renders/draft-v1.mp4, yarım boy, sesli
+python3 scripts/make.py final ~/simit                        # ~/simit/simit.mp4
 ```
 
-Sonra `~/vadi/scene.json` içinde bir sayıyı değiştirip yeniden render al: kameranın `keys` değerleri, `relief`,
-katmanların `motion` listesi. `python3 scripts/make.py serve ~/vadi` tarayıcıda canlı önizleme açar.
+Sonra `~/simit/film.js` içinde bir sayıyı değiştir (bir işaret, bir kamera hareketi, bir ses) ve yeniden çıkar.
+`python3 scripts/make.py serve ~/simit` tarayıcıda canlı önizleme açar. Kendi filmin
+`init_project.py filmim --film [--format 9:16]` ile başlar.
 
 ## Ajan skill'i olarak
 
@@ -60,85 +67,52 @@ git clone https://github.com/oguzhan-yildirim/cinezhann ~/.claude/skills/cinezha
 pip install -r ~/.claude/skills/cinezhann/requirements.txt
 ```
 
-Ajana "bu fotoğrafı katmanlara ayırıp 8 saniyelik bir parallax video yap" demen yeterli. İş akışı `SKILL.md` içinde.
+Ajana filmin ne anlattığını söyle ("20 saniyelik kesme kağıt bir film: kedi pazarda balık çalıyor"). İş akışı
+`SKILL.md` içinde: brif, sahne akışı, görseller, parçalar, kareler, ses, taslak, final. Ajan devam etmeden önce
+sahne akışını, görselleri, kareleri ve taslağı sana gösterir.
 
-## Kendi görselinle: API anahtarıyla
+## Görsel modu
 
-```bash
-export GEMINI_API_KEY=...        # Nano Banana 3, ücretli katman (ya da GOOGLE_CLOUD_PROJECT + gcloud girişi)
-K=~/.claude/skills/cinezhann/scripts
-python3 $K/init_project.py dag-videosu --format 16:9
-cd dag-videosu
-python3 $K/nb3.py generate --prompt "sisli dağlar, önde tek bir çam, gün batımı" --out sources/s1.png
-python3 $K/nb3.py decompose --image sources/s1.png --out layers/s1
-python3 $K/nb3.py depth --image layers/s1/layer_00.png --out layers/s1/depth.png
-python3 $K/layers.py analyze layers/s1 && python3 $K/layers.py sheet layers/s1
-python3 $K/layers.py scene scene.json --shot s1 --layers layers/s1 --duration 6 --camera push-in
-python3 $K/make.py stills .        # temas sayfası
-python3 $K/make.py serve .         # tarayıcıda canlı önizleme
-python3 $K/make.py draft .         # yarım boy taslak
-python3 $K/make.py final . --format 9:16
-```
-
-## Kendi görselinle: API anahtarı olmadan
-
-Aynı model Gemini uygulamasında da çalışıyor. Oradan kaydettiğin görselleri araç seti içeri alır:
-
-1. Gemini'de görseli üret ya da yükle.
-2. Katmanları iste (`nb3.py decompose` ile aynı istem):
-   > Decompose the layers in this image. Return the clean background plate first (with the area behind every
-   > object filled in), then one transparent RGBA layer per foreground object, ordered from farthest to nearest.
-   > Keep every layer at the full canvas size of the input, aligned to it.
-3. Aynı sohbette derinlik haritasını iste:
-   > Generate a depth map of the clean background plate you returned (the first image of your last answer). Same
-   > full canvas size and framing, pixel-aligned with it. Grayscale only: white = nearest to the camera, black =
-   > farthest (sky). Smooth continuous gradients that follow the terrain from the distant mountains to the near
-   > ground, no outlines, no texture detail, no text.
-4. Bütün görselleri tam boy indirip boş bir klasöre koy. Aynı cevaptaki görseller aynı dosya adıyla iner; bazı
-   tarayıcılar numara ekler, bazıları öncekinin üzerine yazar. Klasörde hepsinin olduğuna bak.
-5. İçeri al ve sahneyi kur:
+Araç setinin ilk modu, tek bir görselin katmanları üzerinde kamerayı gezdirir; derinlik haritasıyla kabartma verir
+(`examples/valley`, `references/scene-format.md`). Canlı bir arka plan ya da kısa bir döngü verir, film değil:
 
 ```bash
-python3 $K/init_project.py dag-videosu && cd dag-videosu
-python3 $K/layers.py import layers/s1 ~/Downloads/gemini-katmanlar
-python3 $K/layers.py sheet layers/s1
-python3 $K/layers.py scene scene.json --shot s1 --layers layers/s1 --duration 8
-python3 $K/make.py stills . && python3 $K/make.py draft .
+python3 scripts/init_project.py ~/vadi --example valley && python3 scripts/make.py draft ~/vadi
 ```
-
-Elinde derinlik haritası yoksa `layers.py groundplane layers/s1 --horizon 0.5` düz bir zemin haritası çizer.
-`examples/demo` ise hiç yapay zekâ görseli kullanmadan, çizilmiş katmanlarla aynı hattı dener
-(`init_project.py deneme --example demo`).
 
 ## Yapı
 
 ```
-SKILL.md            ajanın iş akışı (Claude Code / Cursor)
-AGENTS.md, GEMINI.md diğer ajanlar için giriş
-scripts/nb3.py      Nano Banana 3: generate, decompose, svg, isolate, plate, depth, upscale (önbellekli)
-scripts/layers.py   import (Gemini uygulamasından), katman analizi, SVG ayırma, temas sayfası, sahne taslağı
-scripts/capture.mjs headless Chrome ile deterministik kare yakalama → ffmpeg
-scripts/make.py     stills / draft / final / serve
-scripts/audio.py    miks ve -14 LUFS mastering
-scripts/qc.py       kalite kontrol
-engine/             three.js 2.5D motoru (proje klasörüne kopyalanır); motion.js saf matematik, testli
-examples/           valley (gerçek Nano Banana 3 katmanları), demo (çizilmiş katmanlar)
-references/         sahne biçimi, hareket rehberi, Nano Banana 3 notları
-tests/              python3 -m unittest discover -s tests
+SKILL.md             ajanın iş akışı; AGENTS.md, GEMINI.md ona yönlendirir
+engine/film.js       film motoru (three.js): tabaka setleri, parçalar, pozlar, kamera, kesmeler, yazı, görünüm
+engine/sound.js      filmin sesi: ton, gürültü, telli ses, kayıt, yankı, sınırlayıcı (OfflineAudioContext)
+engine/filmcore.js   tarayıcı gerektirmeyen film matematiği (kamera düzeni, zaman çizelgesi, kontroller), testli
+scripts/pieces.py    katmanlardan (trim) ve poz ya da nesne sayfalarından (split) parça kesme
+scripts/nb3.py       API ile Nano Banana 3: generate, decompose, svg, isolate, plate, depth (önbellekli)
+scripts/capture.mjs  headless Chrome ile deterministik kare ve ses yakalama, sonra ffmpeg
+scripts/make.py      stills / draft / final / serve
+scripts/audio.py     filmler için -14 LUFS mastering; görsel modu için miks ve mastering
+scripts/qc.py        bitmiş dosyada kontroller
+templates/film.js    yeni bir projenin başlangıç filmi
+examples/            simit (film), valley (görsel modu), demo (görsel modu, çizilmiş katmanlar)
+references/          film zanaatı, film biçimi, ses, Nano Banana 3 notları; görsel modu biçimi ve hareket
+tests/               python3 -m unittest discover -s tests; node --test tests/*.test.mjs
 ```
 
 ## Yapay zekâ görselleri hakkında
 
-Nano Banana çıktıları görünmez SynthID filigranı ve C2PA içerik kimliği taşır. Araçlar dosyaları bayt bayt kopyalar,
-kimlik katman dosyalarında kalır. Render edilen video yeni bir dosyadır; yapay zekâ görselinden üretilmiş bir videoyu
-platformun istediği yerde öyle etiketle. `examples/valley` içindeki görsellerin kaynağı o klasörün README'sinde yazılı.
+Nano Banana çıktıları görünmez SynthID filigranı ve indirildikleri haliyle C2PA içerik kimliği taşır. Kesilen
+parçalar da çıkan video da yeni dosyalardır: üretilmiş görsellerden yapılmış bir filmi platformun istediği yerde
+yapay zekâ ile üretilmiş diye etiketle. Her örneğin görsellerinin kaynağı kendi README'sinde yazılı.
 
 ## Teşekkür
 
-İş akışı, deterministik render sözleşmesi (`window.READY` / `window.captureFrame`), -14 LUFS mastering ve "önce göster,
-sonra sor" ilkesi Sarp Yıldız'ın [cinecode](https://github.com/sarpstar/cinecode) projesinden (MIT) esinlenmiştir.
-Kod bu proje için yeniden yazılmıştır. three.js MIT lisanslıdır (`engine/vendor/THREE-LICENSE`). Örnekteki yazı tipi
-Inter, SIL Open Font License 1.1 ile dağıtılır (`examples/valley/fonts/OFL.txt`).
+Zanaat kuralları (ilk kareden başlayan kanca, her vuruşta bir oyuncu, plan boyunu değiştiren kesmeler, ilk
+taslaktan itibaren ses, -14 LUFS), deterministik render sözleşmesi (`window.READY` / `window.captureFrame`) ve
+"önce göster, sonra sor" ilkesi Sarp Yıldız'ın [cinecode](https://github.com/sarpstar/cinecode) projesinden (MIT)
+gelir. Kod bu proje için yazılmıştır. three.js MIT lisanslıdır (`engine/vendor/THREE-LICENSE`). Yazı tipleri:
+`examples/simit` içinde Fraunces, `examples/valley` içinde Inter; ikisi de SIL Open Font License 1.1 ile dağıtılır
+(kendi `fonts/OFL.txt` dosyalarında).
 
 ## Lisans
 
