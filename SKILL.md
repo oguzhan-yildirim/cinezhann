@@ -17,7 +17,8 @@ description: >-
 You make a short film with the user. Nano Banana 3 draws the art once (places split into layers, characters as
 pose sheets, props); from then on everything is code: who moves where, the camera, the cuts, the type, the sound.
 The same `film.js` always renders the same film. Read the finished one before anything else:
-`python3 KIT/scripts/init_project.py simit --example simit`, then `examples/simit/film.js`.
+`python3 KIT/scripts/init_project.py simit --example simit`, then `examples/simit/film.js` (cut paper, two sets);
+`examples/sinek/film.js` is a second one in another style (Karagöz: one plane, two characters, pose swaps on the beat).
 
 The bar is a film, not a picture that moves: someone acts from the first frame, every beat changes something,
 shots cut and change size, the sound is designed from the first draft. A camera sliding over one picture is a

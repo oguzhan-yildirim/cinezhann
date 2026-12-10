@@ -1,0 +1,53 @@
+{
+ "canvas": [
+  2720,
+  1530
+ ],
+ "pieces": {
+  "plate": {
+   "src": "plate.webp",
+   "box": [
+    0,
+    0,
+    2720,
+    1530
+   ]
+  },
+  "tree": {
+   "src": "tree.webp",
+   "box": [
+    2268,
+    137,
+    358,
+    1272
+   ]
+  },
+  "house": {
+   "src": "house.webp",
+   "box": [
+    0,
+    169,
+    831,
+    1361
+   ]
+  },
+  "post": {
+   "src": "post.webp",
+   "box": [
+    1982,
+    1168,
+    325,
+    284
+   ]
+  },
+  "planks": {
+   "src": "planks.webp",
+   "box": [
+    529,
+    1337,
+    1747,
+    193
+   ]
+  }
+ }
+}

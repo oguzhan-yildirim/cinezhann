@@ -16,6 +16,13 @@ piece does in each of them, and the sound.
 
 ![the six shots](docs/simit-shots.jpg)
 
+**Sinek** (20 s, `examples/sinek`, in the Karagöz style): a fly lands on a sleeping boatman's nose; his neighbour swats
+at it, smacks the boatman instead and is head-butted off the screen; the fly lands on the nose again. The set, ten
+poses of two characters and the props are Nano Banana 3; the film was written against `art.py stand-ins` first and the
+real pictures came in later under the same names.
+
+![the six shots of Sinek](docs/sinek-shots.jpg)
+
 ## How a film is made
 
 ```
@@ -136,7 +143,7 @@ scripts/formats.py   saved formats: a finished film's language (look, type, inst
 scripts/audio.py     master to -14 LUFS (films), mix and master (picture mode)
 scripts/qc.py        checks on the finished file
 templates/film.js    the starter film of a new project
-examples/            simit (the film), valley (picture mode), demo (picture mode, drawn layers)
+examples/            simit (a film), sinek (a film, Karagöz), valley (picture mode), demo (picture mode, drawn layers)
 references/          film craft, film format, sound, Nano Banana 3 notes; picture-mode format and motion
 tests/               python3 -m unittest discover -s tests; node --test tests/*.test.mjs
 ```
@@ -152,8 +159,8 @@ the platform asks. Where the pictures of each example come from is written in it
 The craft rules (a hook from frame 1, an actor in every beat, cuts that change shot size, sound from the first
 draft, -14 LUFS), the deterministic render contract (`window.READY` / `window.captureFrame`) and "show before you
 ask" come from Sarp Yıldız's [cinecode](https://github.com/sarpstar/cinecode) (MIT). The code is written for this
-project. three.js is MIT licensed (`engine/vendor/THREE-LICENSE`). Fonts: Fraunces in `examples/simit` and Inter in
-`examples/valley`, both under the SIL Open Font License 1.1 (their `fonts/OFL.txt`).
+project. three.js is MIT licensed (`engine/vendor/THREE-LICENSE`). Fonts: Fraunces in `examples/simit`, Rozha One in
+`examples/sinek` and Inter in `examples/valley`, all under the SIL Open Font License 1.1 (their `fonts/OFL.txt`).
 
 ## License
 

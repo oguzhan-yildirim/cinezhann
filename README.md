@@ -17,6 +17,12 @@ planda ne yaptığı ve ses.
 
 ![altı plan](docs/simit-shots.jpg)
 
+**Sinek** (20 sn, `examples/sinek`, Karagöz üslubu): uyuyan kayıkçının burnuna sinek konar; komşusu sineği kovalarken
+kayıkçıya vurur, kafayı yiyip perdeden uçar; sinek yine buruna konar. Mekân, iki karakterin onar pozu ve aksesuarlar
+Nano Banana 3'ten; film önce `art.py stand-ins` ile yer tutucularla yazıldı, resimler sonra aynı adlarla geldi.
+
+![Sinek'in altı planı](docs/sinek-shots.jpg)
+
 ## Bir film nasıl yapılır
 
 ```
@@ -136,7 +142,7 @@ scripts/formats.py   kayıtlı formatlar: biten filmin dili (görünüş, yazı,
 scripts/audio.py     filmler için -14 LUFS mastering; görsel modu için miks ve mastering
 scripts/qc.py        bitmiş dosyada kontroller
 templates/film.js    yeni bir projenin başlangıç filmi
-examples/            simit (film), valley (görsel modu), demo (görsel modu, çizilmiş katmanlar)
+examples/            simit (film), sinek (film, Karagöz), valley (görsel modu), demo (görsel modu, çizilmiş katmanlar)
 references/          film zanaatı, film biçimi, ses, Nano Banana 3 notları; görsel modu biçimi ve hareket
 tests/               python3 -m unittest discover -s tests; node --test tests/*.test.mjs
 ```
@@ -153,7 +159,7 @@ Zanaat kuralları (ilk kareden başlayan kanca, her vuruşta bir oyuncu, plan bo
 taslaktan itibaren ses, -14 LUFS), deterministik render sözleşmesi (`window.READY` / `window.captureFrame`) ve
 "önce göster, sonra sor" ilkesi Sarp Yıldız'ın [cinecode](https://github.com/sarpstar/cinecode) projesinden (MIT)
 gelir. Kod bu proje için yazılmıştır. three.js MIT lisanslıdır (`engine/vendor/THREE-LICENSE`). Yazı tipleri:
-`examples/simit` içinde Fraunces, `examples/valley` içinde Inter; ikisi de SIL Open Font License 1.1 ile dağıtılır
+`examples/simit` içinde Fraunces, `examples/sinek` içinde Rozha One, `examples/valley` içinde Inter; hepsi SIL Open Font License 1.1 ile dağıtılır
 (kendi `fonts/OFL.txt` dosyalarında).
 
 ## Lisans

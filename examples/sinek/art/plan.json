@@ -1,0 +1,47 @@
+{
+  "film": "Sinek: a fly lands on a sleeping boatman's nose; his fussy neighbour tiptoes in to swat it with a horsehair fly whisk, smacks the boatman instead, and gets head-butted off the screen. The fly lands on the nose again.",
+  "sets": {
+    "iskele": {
+      "place": "a small wooden landing stage by the water: on the left a pierced painted hide panel of a little two-storey waterside house with a latticed bay window and a red-tiled roof, on the right a pierced hide panel of a cypress tree and a mooring post, along the bottom a strip of wooden planks with a coiled rope, and the bare glowing screen above and between them",
+      "layers": [
+        "tree",
+        "house",
+        "post",
+        "planks"
+      ]
+    }
+  },
+  "characters": {
+    "boatman": {
+      "who": "a stout, sleepy boatman: round body, a short round black beard, a big curved nose, a tall red felt cap, a teal vest dotted with pierced patterns over a saffron shirt, baggy dark trousers, bare feet",
+      "sheets": {
+        "poses": {
+          "sleep": "sitting on the planks, facing right, eyes closed, head sunk on his chest, hands on his belly, snoring",
+          "startle": "sitting, facing right, jolted awake: eyes wide, cap tilted, arms flung out",
+          "stand": "standing, facing right, fists on hips, scowling",
+          "butt": "lunging forward to the right, head down, delivering a head-butt, one foot off the ground",
+          "smug": "sitting, facing right, arms folded, chin up, satisfied grin"
+        }
+      }
+    },
+    "neighbour": {
+      "who": "a thin, fussy neighbour: tall and narrow, a long pointed white beard, a huge round white turban, a long madder-red robe with a saffron sash and pierced star patterns, pointed slippers, holding a horsehair fly whisk",
+      "sheets": {
+        "poses": {
+          "tiptoe": "walking on tiptoe, facing left, whisk held up behind him, finger to his lips",
+          "raise": "standing on tiptoe, facing left, both hands raising the whisk high over his head, eyes fixed down",
+          "swing": "the whisk swung down hard to the left, body bent forward, eyes squeezed shut",
+          "shrug": "standing, facing left, shoulders up, palms out, an innocent smile, the whisk dangling from one hand",
+          "tumble": "flung through the air head over heels, turban flying off, limbs spread"
+        }
+      }
+    }
+  },
+  "props": {
+    "fly-up": "a fat housefly seen from the side, wings raised",
+    "fly-down": "the same fly, wings lowered",
+    "star": "a jagged impact star, saffron with a red centre",
+    "zzz": "three small letter-free snore puffs, curly smoke shapes",
+    "turban": "the neighbour's huge round white turban on its own"
+  }
+}

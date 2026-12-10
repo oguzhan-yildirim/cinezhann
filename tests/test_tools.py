@@ -571,6 +571,18 @@ class FilmProjects(unittest.TestCase):
             self.assertEqual(cap.returncode, 0, cap.stderr[-2000:])   # every picture and font the film names loaded
             self.assertIn("630 frames @ 30 fps", cap.stderr)
 
+    def test_the_sinek_film_comes_ready_to_render(self):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "sinek"
+            r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--example", "sinek"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            cap = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html",
+                                  "--params", "film=../film.js&scale=0.25", "--probe"], capture_output=True, text=True)
+            self.assertEqual(cap.returncode, 0, cap.stderr[-2000:])   # every picture and font the film names loaded
+            self.assertIn("609 frames @ 30 fps", cap.stderr)
+            st = subprocess.run([sys.executable, str(KIT / "scripts/art.py"), "status", str(proj)], capture_output=True, text=True)
+            self.assertIn("every picture is in and cut", st.stdout + st.stderr)   # real art, no stand-ins left
+
 
 def clip(path, video, audio=None, secs=4):
     """A small test video from lavfi sources: `video` is a filter graph ending in [v]; `audio` an optional one ending in [a]."""

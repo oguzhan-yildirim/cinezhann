@@ -1,0 +1,12 @@
+{
+  "family": "Rozha One",
+  "licence": "OFL",
+  "fonts": [
+    {
+      "family": "Rozha One",
+      "src": "fonts/RozhaOne-Regular.ttf",
+      "weight": 400,
+      "style": "normal"
+    }
+  ]
+}
