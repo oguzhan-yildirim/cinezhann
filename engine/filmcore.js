@@ -102,6 +102,23 @@ export function restOf(def, imgW, imgH) {
   return { x: (pu - 0.5) * w, y: (0.5 - pv) * h, w, h, pu, pv };
 }
 
+// The rests of a piece with poses (`frames: { name: 'file' | { src, box, pivot, scale } }`), one per pose. Poses cut
+// from one sheet keep the sizes they had on that sheet: the first pose is `h` high and sets the scale for all of
+// them (`scale` corrects a pose that was drawn at another size). Every pose stands on the piece's place with its
+// own pivot, so a swap keeps the feet where they were. `sizes` gives [w, h] in pixels for poses without a box.
+export function frameRests(def, sizes) {
+  const names = Object.keys(def.frames), [pu0, pv0] = def.pivot || [0.5, 0.5];
+  const frame = (n) => (typeof def.frames[n] === 'string' ? { src: def.frames[n] } : def.frames[n]);
+  const pixels = (n) => (frame(n).box ? [frame(n).box[2], frame(n).box[3]] : sizes[n]);
+  const unit = (def.h ?? 1) / pixels(names[0])[1];
+  const out = {};
+  for (const n of names) {
+    const f = frame(n), [w, h] = pixels(n), k = unit * (f.scale ?? 1), [pu, pv] = f.pivot || [pu0, pv0];
+    out[n] = { x: def.at ? def.at[0] : 0, y: def.at ? def.at[1] : 0, w: w * k, h: h * k, pu, pv };
+  }
+  return out;
+}
+
 // What a shot may change on a piece. Every frame starts from this, so a shot's code is a pure function of time.
 export const restState = (rest, def = {}) => ({
   x: rest.x, y: rest.y, rot: 0, scale: 1, sx: 1, sy: 1, flip: false,      // rot in degrees, counter-clockwise

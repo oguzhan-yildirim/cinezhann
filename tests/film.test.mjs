@@ -248,3 +248,19 @@ test('unitProgress() staggers the letters of a line and ends with all of them in
   for (let i = 1; i < 5; i++) assert.ok(mid[i] <= mid[i - 1], 'earlier letters are ahead');
   assert.ok(mid[0] === 1 && mid[4] < 1, `${mid}`);
 });
+
+test('the frames of a pose set share one scale and each keeps its own pivot', () => {
+  const def = { at: [0.1, -0.2], h: 0.46, frames: {
+    stand: { src: 's', box: [85, 364, 825, 893], pivot: [0.58, 0.995] },
+    grab: { src: 'g', box: [1667, 574, 953, 678], pivot: [0.44, 0.994] },
+    big: { src: 'b', box: [0, 0, 100, 893], scale: 1.5 } } };
+  const r = F.frameRests(def, {});
+  near(r.stand.h, 0.46, 1e-12); near(r.stand.w, (0.46 * 825) / 893, 1e-12);
+  assert.deepEqual([r.stand.x, r.stand.y, r.stand.pu, r.stand.pv], [0.1, -0.2, 0.58, 0.995]);
+  near(r.grab.h, (0.46 * 678) / 893, 1e-12, 'a lower pose is lower by what its picture says');
+  assert.equal(r.grab.pv, 0.994);
+  near(r.big.h, 0.46 * 1.5, 1e-12);
+  assert.deepEqual([r.big.pu, r.big.pv], [0.5, 0.5]);
+  const plain = F.frameRests({ at: [0, 0], h: 0.2, frames: { a: 'a.png', b: { src: 'b.png', scale: 2 } } }, { a: [64, 64], b: [64, 64] });
+  near(plain.a.h, 0.2, 1e-12); near(plain.b.h, 0.4, 1e-12); near(plain.b.w, 0.4, 1e-12);
+});

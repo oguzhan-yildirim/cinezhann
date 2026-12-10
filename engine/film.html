@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cinezhann film</title>
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+  body.preview { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: #111; }
+  #ui { display: flex; gap: 10px; align-items: center; height: 48px; color: #ddd; font: 13px system-ui, sans-serif; width: min(900px, 96vw); }
+  #ui input { flex: 1; } #ui button { background: #333; color: #fff; border: 0; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  body[data-error]::after { content: attr(data-error); position: fixed; inset: auto 0 0 0; padding: 12px; background: #a00; color: #fff; font: 14px monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<script type="module" src="./film.js"></script>
+</body>
+</html>
