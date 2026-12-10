@@ -460,6 +460,43 @@ class FilmChecks(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('piece "bird" has no pose "nope" (it has: a, b)', r.stderr)
 
+    def test_a_film_can_be_a_function_of_the_kit_helpers(self):
+        r, im = self.refused("""export default ({ lerp, MOTION, layers }) => {
+          const art = layers({ canvas: [640, 360], pieces: { red: { src: 'red.png', box: [288, 148, 64, 64] } } }, '');
+          return { size: [640, 360], fps: 10, look: { backdrop: '#808080', grain: 0, vignette: 0 },
+            sets: { s: { pieces: { red: { ...art.red, depth: 0.5, shadow: false } } } },
+            shots: [{ id: 'a', set: 's', from: 0, to: 1, act($, cam, t) { $.red.x = lerp(-0.2, 0.2, MOTION.at(t, 0, 1)); } }] };
+        };""")
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        x, y = centre(im, RED)
+        self.assertAlmostEqual(x, W / 2 - 0.2 * H, delta=1.5)
+        self.assertAlmostEqual(y, H / 2, delta=1.5)
+
+    def test_put_moves_a_piece_so_that_a_point_of_its_picture_lands_where_asked(self):
+        r, im = self.refused("""export default { size: [640, 360], fps: 10, look: { backdrop: '#808080', grain: 0, vignette: 0 },
+          sets: { s: { pieces: { red: { src: 'red.png', at: [0, 0], h: 0.2, depth: 0.5, shadow: false } } } },
+          shots: [{ id: 'a', set: 's', from: 0, to: 1, act($) { $.red.rot = 90; $.red.put(0, 0, 0.3, 0.1); } }] };""")
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        x, y = centre(im, RED)                                  # turned a quarter, the picture's top left corner is the lower left one
+        self.assertAlmostEqual(x, W / 2 + 0.4 * H, delta=1.5)
+        self.assertAlmostEqual(y, H / 2 - 0.2 * H, delta=1.5)
+
+    def test_a_screen_piece_stays_on_the_glass_whatever_the_camera_does(self):
+        r, im = self.refused("""export default { size: [640, 360], fps: 10, look: { backdrop: '#808080', grain: 0, vignette: 0 },
+          sets: { s: { pieces: {
+            label: { src: 'blue.png', at: [0.5, -0.2], h: 0.1, depth: 0.45, screen: true, shadow: false },
+            behind: { src: 'cyan.png', at: [-0.5, -0.2], h: 0.1, depth: 0.3, screen: true, shadow: false },
+            wall: { src: 'green.png', at: [0, 0], h: 9, depth: 0.4, shadow: false },
+            world: { src: 'red.png', at: [0, 0.2], h: 0.1, depth: 0.5, shadow: false } } } },
+          shots: [{ id: 'a', set: 's', from: 0, to: 1, act($, cam) { cam.x = 0.3; cam.k = 2; cam.orbit = 25; cam.roll = 10; cam.aperture = 1; } }] };""")
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        x, y = centre(im, BLUE)
+        self.assertAlmostEqual(x, W / 2 + 0.5 * H, delta=1.5)
+        self.assertAlmostEqual(y, H / 2 + 0.2 * H, delta=1.5)
+        self.assertAlmostEqual(count(im, BLUE), (0.1 * H) ** 2, delta=150, msg="its size is the frame's, and it stays sharp")
+        self.assertGreater(abs(centre(im, RED)[0] - W / 2), 40, "the piece in the world went with the camera")
+        self.assertEqual(count(im, CYAN), 0, "depth still orders it: the wall is nearer than this one, so things can pass in front of a title")
+
     TYPE = """export default { size: [640, 360], fps: 10, look: { backdrop: '#808080' }, FONTS
       sets: { s: { pieces: {
         ours: { text: 'HHHH', font: 'Film Face', weight: 800, fill: '#ff00ff', at: [0, 0.25], h: 0.2, shadow: false },

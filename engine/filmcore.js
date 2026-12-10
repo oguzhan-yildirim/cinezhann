@@ -53,9 +53,10 @@ export function cameraPose(c, rig = RIG) {
 // { type: 'whip' | 'dissolve', dur } for a window centred on the cut in which both shots run.
 // Returns the shot that owns film time T, the time inside it, and the mix when T falls inside a window:
 // { i, t, mix: null | { type, from, to, k, tFrom, tTo } } with k running 0..1 through the window.
+const TICK = 1e-6;                                    // a cut at 7 * 2.1 s still owns frame 441 of 30 (14.7 s)
 export function shotAt(shots, T) {
   let i = 0;
-  while (i < shots.length - 1 && T >= shots[i + 1].from) i++;
+  while (i < shots.length - 1 && T >= shots[i + 1].from - TICK) i++;
   const s = shots[i];
   const t = clamp(T - s.from, 0, s.to - s.from);
   for (const j of [i, i + 1]) {                       // the window into this shot, or into the next one
@@ -124,7 +125,7 @@ export function frameRests(def, sizes) {
 // What a shot may change on a piece. Every frame starts from this, so a shot's code is a pure function of time.
 export const restState = (rest, def = {}) => ({
   x: rest.x, y: rest.y, rot: 0, scale: 1, sx: 1, sy: 1, flip: false,      // rot in degrees, counter-clockwise
-  opacity: 1, visible: true, depth: def.depth ?? 0.5, z: def.z ?? 0,
+  opacity: def.opacity ?? 1, visible: def.visible ?? true, depth: def.depth ?? 0.5, z: def.z ?? 0,
   frame: def.frames ? Object.keys(def.frames)[0] : null,
   blur: 0, tint: null, bend: 0, wave: null, scroll: 0, shadow: 1, lift: 1,
   text: def.text, reveal: 1,
@@ -160,4 +161,29 @@ export const carry = (parentNow, parentRest, child) => matMul(matMul(parentNow, 
 export function unitProgress(i, n, k, overlap = 0.6) {
   const d = 1 / (1 + (n - 1) * (1 - overlap));
   return clamp((k - i * d * (1 - overlap)) / d);
+}
+
+// ------------------------------------------------------------------ art
+// scripts/pieces.py writes a pieces.json next to the cut-outs: { canvas, pieces: { name: { src, box, mid, foot } } }.
+// layers() turns it into piece definitions that rest where they were in the picture: spread one into a piece and
+// add its depth. `dir` is the folder of the cut-outs, as the film names it.
+export function layers(art, dir = '') {
+  const out = {};
+  for (const [name, p] of Object.entries(art.pieces)) out[name] = { src: dir + p.src, box: p.box, canvas: art.canvas };
+  return out;
+}
+// poses() builds the `frames` of a character from the same file. `want` names the poses in the order the piece
+// should know them and says what each one stands on: 'foot' or 'mid' (measured by pieces.py), a pivot [u, v], or
+// { pivot, scale } for a pose that was drawn at another size than the first.
+export function poses(art, dir, want) {
+  const out = {};
+  for (const [name, how] of Object.entries(want)) {
+    const p = art.pieces[name];
+    if (!p) throw new Error(`poses(): the art has no piece "${name}" (it has: ${Object.keys(art.pieces).join(', ')})`);
+    const spec = how && typeof how === 'object' && !Array.isArray(how) ? how : { pivot: how };
+    const pivot = Array.isArray(spec.pivot) ? spec.pivot : p[spec.pivot];
+    if (!pivot) throw new Error(`poses(): piece "${name}" has no "${spec.pivot}" in its pieces.json`);
+    out[name] = { src: dir + p.src, box: p.box, pivot, ...(spec.scale === undefined ? {} : { scale: spec.scale }) };
+  }
+  return out;
 }

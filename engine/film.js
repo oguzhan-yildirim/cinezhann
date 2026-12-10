@@ -8,10 +8,18 @@
 //   window.renderAt(T)      draws film time T (seconds) without reading pixels (preview)
 //
 // URL params: film=../film.js  w,h (output size)  scale=0.5 (draft)  capture=1 (no preview UI)  format=jpeg|png  quality=0.92
+//
+// The film module's default export is the film, or a function that receives the kit's helpers (everything
+// motion.js and filmcore.js export) and returns it, so a film file needs no import path into the engine.
 import * as THREE from './vendor/three.module.js';
-import { clamp, noise1, poseCamera, MOTION } from './motion.js';
-import { RIG, planeDistance, planeHeight, restCamera, cameraPose, shotAt, checkFilm, restOf, frameRests, restState, pieceMatrix,
-  matMul, matInv, matPoint, unitProgress } from './filmcore.js';
+import * as motion from './motion.js';
+import * as core from './filmcore.js';
+
+const { clamp, noise1, poseCamera, MOTION } = motion;
+const { RIG, planeDistance, planeHeight, restCamera, cameraPose, shotAt, checkFilm, restOf, frameRests, restState, pieceMatrix,
+  matMul, matInv, matPoint, unitProgress } = core;
+// what a film written as a function receives: export default ({ MOTION, lerp, layers, poses, ... }) => ({ sets, shots })
+const KIT = { ...motion, ...core };
 
 const Q = new URLSearchParams(location.search);
 const FILM_URL = new URL(Q.get('film') || '../film.js', location.href);
@@ -24,7 +32,7 @@ const REACH = 4;                                // an extended piece runs this m
 // uM then takes the picture point to the frame (pose and parents), and the frame point goes on its sheet.
 const PIECE_VS = `
 uniform vec4 uM0; uniform vec2 uM1; uniform vec4 uLocal; uniform vec2 uPad; uniform vec2 uShift; uniform vec2 uPlane;
-uniform vec3 uBend; uniform vec4 uWave; uniform vec2 uWaveAxis;
+uniform vec3 uBend; uniform vec4 uWave; uniform vec2 uWaveAxis; uniform vec2 uScreen;
 varying vec2 vUv; varying vec2 vFrame;
 float sinc(float x){ return abs(x) < 1e-4 ? 1.0 : sin(x) / x; }
 void main(){
@@ -48,7 +56,8 @@ void main(){
   vec2 uv = vec2(p.x / uLocal.z + uLocal.x, uLocal.y - p.y / uLocal.w);
   vec2 fr = vec2(uM0.x * uv.x + uM0.z * uv.y + uM1.x, uM0.y * uv.x + uM0.w * uv.y + uM1.y) + uShift;
   vFrame = fr;
-  gl_Position = projectionMatrix * viewMatrix * vec4(fr * uPlane.x, -uPlane.y, 1.0);
+  gl_Position = uScreen.x > 0.5 ? vec4(fr.x * 2.0 / uScreen.y, fr.y * 2.0, 0.0, 1.0)      // on the glass: no camera
+    : projectionMatrix * viewMatrix * vec4(fr * uPlane.x, -uPlane.y, 1.0);
 }`;
 // uBlur is a radius in screen pixels: the mip bias averages about that many pixels per tap and a ring of taps
 // rounds the result. Outside the picture there is nothing, so a blurred piece fades out past its own edge.
@@ -202,7 +211,7 @@ function quad(geo, fragmentShader, more) {
     uniforms: { uM0: { value: new THREE.Vector4(1, 0, 0, -1) }, uM1: { value: new THREE.Vector2() }, uLocal: { value: new THREE.Vector4(0.5, 0.5, 1, 1) },
       uPad: { value: new THREE.Vector2() }, uShift: { value: new THREE.Vector2() }, uPlane: { value: new THREE.Vector2(1, 1) },
       uBend: { value: new THREE.Vector3(0, 1, 1) }, uWave: { value: new THREE.Vector4(0, 1, 0, 0) }, uWaveAxis: { value: new THREE.Vector2(0, 1) },
-      uAspect: { value: 1 }, ...more } });
+      uScreen: { value: new THREE.Vector2(0, 1) }, uAspect: { value: 1 }, ...more } });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;                   // the shader moves the vertices
   return mesh;
@@ -292,9 +301,14 @@ async function buildSet(name, sdef, ctx) {
       }
       p.rest0Inv = matInv(pieceMatrix(restState(p.rest0), p.rest0));
       p.template = restState(p.rest0, def);
-      p.state = Object.assign(Object.create({ point: (u, v) => matPoint(worldOf(p), u, v) }), p.template);
+      // point(u, v): where a point of the piece's picture is in the frame, as posed so far;
+      // put(u, v, x, y): move the piece so that this point lands on (x, y) (set rot, scale and frame first)
+      p.state = Object.assign(Object.create({
+        point: (u, v) => matPoint(worldOf(p), u, v),
+        put(u, v, x, y) { const [px, py] = matPoint(worldOf(p), u, v); this.x += x - px; this.y += y - py; return this; },
+      }), p.template);
       const geo = gridOf(def.grid?.[0] ?? 1, def.grid?.[1] ?? 1, !!def.extend);
-      if (def.box && def.canvas && def.parent === undefined) {        // a layer of a picture: it has a sheet to show
+      if (def.box && def.canvas && def.parent === undefined && !def.screen) {   // a layer of a picture: it has a sheet to show
         p.aspect = def.canvas[0] / def.canvas[1];
         p.sheet = quad(gridOf(1, 1, false), SHEET_FS, { uInk: { value: new THREE.Vector4(...rgb(ctx.sheet.ink), 0) }, uLine: { value: new THREE.Vector2() } });
         p.sheet.material.uniforms.uM0.value.set(p.aspect, 0, 0, -1);
@@ -344,12 +358,13 @@ function place(p, set, cam, view, ctx) {
   if (p.sheet) p.sheet.visible = on && cam.sheets > 0.001;
   if (!on) return;
   if (p.type) drawType(p, s.text, s.reveal);
-  const depth = rootOf(p).state.depth, rest = restNow(p), m = worldOf(p);
+  const root = rootOf(p), depth = root.state.depth, rest = restNow(p), m = worldOf(p);
+  const screen = !!root.def.screen;               // a piece on the glass of the lens: the frame is its sheet, whatever the camera does
   const V = planeHeight(depth, set.rig), D = planeDistance(depth, set.rig);
-  const px = (ctx.H * V) / (2 * Math.max(0.05, view.z + D) * Math.tan((view.fov * RAD) / 2));   // screen pixels per frame unit on this sheet
+  const px = screen ? ctx.H : (ctx.H * V) / (2 * Math.max(0.05, view.z + D) * Math.tan((view.fov * RAD) / 2));   // screen pixels per frame unit on this sheet
   const tex = p.type ? p.type.texture : p.rests ? p.textures[s.frame] : p.texture;
-  const order = depth * 1000 + s.z * 10 + p.index * 0.01;
-  const soft = (s.blur + cam.aperture * Math.abs(depth - cam.focus) * 40) * (ctx.H / 1080);
+  const order = depth * 1000 + s.z * 10 + p.index * 0.01;   // a screen piece keeps its turn too: what is nearer passes in front of it
+  const soft = (s.blur + (screen ? 0 : cam.aperture * Math.abs(depth - cam.focus) * 40)) * (ctx.H / 1080);
   const tall = rest.h >= rest.w, wave = s.wave;
   const waveY = wave ? (wave.axis ? wave.axis === 'y' : tall) : false;
   for (const mesh of p.shade && p.shade.visible ? [p.shade, p.mesh] : [p.mesh]) {
@@ -360,14 +375,14 @@ function place(p, set, cam, view, ctx) {
     u.uM0.value.set(m[0], m[1], m[2], m[3]); u.uM1.value.set(m[4], m[5]);
     u.uLocal.value.set(rest.pu, rest.pv, rest.w, rest.h);
     u.uPad.value.set(p.def.extend ? 0 : Math.min(4, room / Math.max(1e-6, Math.hypot(m[0], m[1]) * px)), Math.min(4, room / Math.max(1e-6, Math.hypot(m[2], m[3]) * px)));
-    u.uPlane.value.set(V, D);
+    u.uPlane.value.set(V, D); u.uScreen.value.set(screen ? 1 : 0, ctx.W / ctx.H);
     u.uBend.value.set(s.bend * RAD, tall ? 1 : 0, tall ? Math.max(rest.pv, 1 - rest.pv) * rest.h : Math.max(rest.pu, 1 - rest.pu) * rest.w);
     if (wave) {
       u.uWave.value.set(wave.amp ?? 0, wave.len ?? 1, wave.phase ?? 0, wave.pin ?? 0);
       u.uWaveAxis.value.set(waveY ? 1 : 0, waveY ? Math.max(rest.pv, 1 - rest.pv) * rest.h : Math.max(rest.pu, 1 - rest.pu) * rest.w);
     } else u.uWave.value.set(0, 1, 0, 0);
     u.uOpacity.value = alpha; u.uBlur.value = blur; u.uScroll.value = s.scroll; u.uExtend.value = p.def.extend ? 1 : 0;
-    u.uClip.value = p.def.box || p.def.extend ? cam.sheets : 0; u.uAspect.value = p.aspect ?? ctx.W / ctx.H;
+    u.uClip.value = !screen && (p.def.box || p.def.extend) ? cam.sheets : 0; u.uAspect.value = p.aspect ?? ctx.W / ctx.H;
     if (s.tint) u.uTint.value.set(...rgb(s.tint[0]), s.tint[1] ?? 1); else u.uTint.value.set(0, 0, 0, 0);
     if (shade) { u.uShift.value.set(p.cast.x * s.lift, p.cast.y * s.lift); u.uShadow.value.set(...rgb(p.cast.color), p.cast.opacity * s.shadow); }
     mesh.renderOrder = order - (shade ? 0.005 : 0);
@@ -383,7 +398,8 @@ function place(p, set, cam, view, ctx) {
 
 // ------------------------------------------------------------------ main
 async function main() {
-  const film = (await import(FILM_URL.href)).default;
+  const made = (await import(FILM_URL.href)).default;
+  const film = typeof made === 'function' ? await made(KIT) : made;
   if (!film || typeof film !== 'object') throw new Error(`${FILM_URL.pathname} has no default export: export default { sets, shots, ... }`);
   const problems = checkFilm(film);
   if (!(film.shots || []).length) problems.push('the film has no shots');

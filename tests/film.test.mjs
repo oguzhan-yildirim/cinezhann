@@ -159,6 +159,13 @@ test('shotAt() finds the shot of a film time and the time inside it', () => {
   assert.deepEqual(F.shotAt(shots, 99), { i: 2, t: 1, mix: null }, 'after the end the last frame holds');
 });
 
+test('a cut lands on its own frame when its time is not a round binary number', () => {
+  const bar = 2.1, shots = [{ id: 'a', from: 0, to: 7 * bar }, { id: 'b', from: 7 * bar, to: 10 * bar }];
+  const at = F.shotAt(shots, 441 / 30);          // frame 441 at 30 fps is 14.7 s, and 7 * 2.1 is 14.700000000000001
+  assert.equal(at.i, 1, 'the new shot owns the frame of its cut');
+  assert.equal(at.t, 0);
+});
+
 test('a shot with a transition window mixes with the one before it', () => {
   const shots = [{ id: 'a', from: 0, to: 2 }, { id: 'b', from: 2, to: 5, in: { type: 'whip', dur: 0.4 } }];
   const m = F.shotAt(shots, 2.1);
@@ -263,4 +270,33 @@ test('the frames of a pose set share one scale and each keeps its own pivot', ()
   assert.deepEqual([r.big.pu, r.big.pv], [0.5, 0.5]);
   const plain = F.frameRests({ at: [0, 0], h: 0.2, frames: { a: 'a.png', b: { src: 'b.png', scale: 2 } } }, { a: [64, 64], b: [64, 64] });
   near(plain.a.h, 0.2, 1e-12); near(plain.b.h, 0.4, 1e-12); near(plain.b.w, 0.4, 1e-12);
+});
+
+// ------------------------------------------------------------------ art: from a pieces.json to piece definitions
+const ART = { canvas: [2720, 1530], pieces: {
+  glass: { src: 'glass.webp', box: [870, 643, 244, 357] },
+  stand: { src: 'stand.webp', box: [85, 364, 825, 893], mid: [0.57, 0.48], foot: [0.58, 0.99] },
+  up: { src: 'up.webp', box: [142, 91, 719, 588], mid: [0.48, 0.56], foot: [0.39, 0.99] } } };
+
+test('layers() gives every cut-out of a pieces.json its place in the picture', () => {
+  const L = F.layers(ART, 'art/deck/');
+  assert.deepEqual(L.glass, { src: 'art/deck/glass.webp', box: [870, 643, 244, 357], canvas: [2720, 1530] });
+  assert.deepEqual(Object.keys(L), ['glass', 'stand', 'up']);
+});
+
+test('poses() builds the frames of a character, each pose on the pivot asked for', () => {
+  const P = F.poses(ART, 'art/gull/', { stand: 'foot', up: { pivot: 'mid', scale: 1.3 }, glass: [0.5, 1] });
+  assert.deepEqual(P.stand, { src: 'art/gull/stand.webp', box: [85, 364, 825, 893], pivot: [0.58, 0.99] });
+  assert.deepEqual(P.up, { src: 'art/gull/up.webp', box: [142, 91, 719, 588], pivot: [0.48, 0.56], scale: 1.3 });
+  assert.deepEqual(P.glass.pivot, [0.5, 1]);
+  assert.deepEqual(Object.keys(P), ['stand', 'up', 'glass'], 'in the order asked for: the first pose sets the size');
+  assert.throws(() => F.poses(ART, '', { nope: 'foot' }), /no piece "nope"/);
+  assert.throws(() => F.poses(ART, '', { glass: 'foot' }), /piece "glass" has no "foot"/);
+});
+
+test('a piece can be defined hidden, so that only the shots that need it bring it in', () => {
+  const r = F.restOf({ at: [0, 0], h: 0.1 }, 10, 10);
+  assert.equal(F.restState(r).visible, true);
+  assert.equal(F.restState(r, { visible: false }).visible, false);
+  assert.equal(F.restState(r, { opacity: 0.5 }).opacity, 0.5);
 });
