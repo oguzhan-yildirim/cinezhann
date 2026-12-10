@@ -71,7 +71,8 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
 6. **Stills before motion.** `make.py stills PROJECT [--times ...]` makes one contact sheet. Look at it yourself
    (a piece edge in frame, feet floating above a surface, type cut off, a beat that reads wrong), fix, then show.
 7. **Sound** in `sound(S)` from the first draft: beds per place, effects locked to the cues, music on the cut grid,
-   silence before the peak (`references/sound.md`).
+   silence before the peak (`references/sound.md`). Real instruments for the score from the CC0 library:
+   `sounds.py list --style STYLE`, `sounds.py get NAMES --project PROJECT`, then `S.instrument(samples.NAME)`.
    **Narration**, when the film has a narrator: the lines with their start seconds in `audio/lines.json`, an
    audition of three or four voices on the first line (`voice.py audition`), the user picks by ear, then
    `voice.py say`, `voice.py treat` (a medium and a space that fit the story), `S.voice` in `sound()` with the
@@ -80,7 +81,8 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    named, and ask the user to listen on headphones and on a phone speaker. Notes become numbers in film.js; at most
    two rounds unless the user wants more.
 9. **Final.** `make.py final PROJECT` and, when asked, `--format 9:16` (a vertical film is staged for its frame:
-   check its stills, a 16:9 film does not crop itself well). `qc.py` runs at the end; a FAIL is fixed first.
+   check its stills: each shot holds its actor with `keep()`, type takes `orient()` and `pin()`, and the 16:9 film
+   does not change; `references/film-format.md`, "One film, every frame"). `qc.py` runs at the end; a FAIL is fixed first.
    Draft and final both check the film against its shots: a still opening fails, and a shot where nothing moves, a
    one-frame flash or a shot far off the others' loudness is named. The `check:` lines from the page (sizes, moves,
    transitions, words) are fixed before the draft is shown, or kept with a reason in STATE.md.

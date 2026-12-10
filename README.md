@@ -56,6 +56,14 @@ brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânla
   Gemini uygulamasında her cevabı `art.py take` yerine koyar, keser, plandaki adlarla adlandırır; gerçek saydamlığı
   olmayan ya da poz sayısı tutmayan sayfayı kesmeden geri yollar. API anahtarı varsa `art.py make` hepsini kendisi
   ister, her görseli uyması gereken görsellerle birlikte gönderir.
+- **Tek film, her kadraj.** 16:9 kurulan film 9:16 da çıkar: her plana bir `keep()` satırı, kamera dikeyde oyuncuyu
+  kadrajda tutsun diye gerektiği kadar kayar, sığmazsa geri çekilir, setin kenarını asla göstermez; yatay film
+  bayt bayt aynı kalır. Yazılar `orient()` ve `pin()` ile kadraja göre yer alır. Simit'in dikey hâli böyle yapıldı.
+- **Gerçek çalgılar, açık lisansla.** `sounds.py` CC0 Versilian kütüphanesinden 44 çalgı getirir, Türkçe adlarıyla da
+  bulunur (`kanun`, `def`, `bendir`, `zil`, `saz`, `dümbelek`, `ney`); `list --style karagoz` stilin istediği
+  çalgıları önce sayar. Yalnız gereken kayıtlar iner (perdeli çalgıda menzile yayılmış bir düzine nota, davulda üç
+  şiddetin her birinden iki üç vuruş), lisans satırı ve commit'iyle; `S.instrument()` notayı en yakın kayıttan
+  çalar, vuruşları sırayla döndürür ki bir trampete aynı kayıt üst üste çalmasın.
 - **Film kendini denetler.** Sayfa kendi kurallarını söyler (kesmede plan boyu ve hareket tekrarı, aynı geçiş iki kez,
   ekrandaki yazıda tire ve yapay kalıplar); taslak ve final videonun kendisinde denetlenir: ilk iki saniye
   kıpırdamıyorsa FAIL, hiçbir şeyin oynamadığı plan, tek karelik parlama, diğerlerinden çok farklı sesli plan adıyla
@@ -111,6 +119,7 @@ scripts/pieces.py    katmanlardan (trim) ve poz ya da nesne sayfalarından (spli
 scripts/voice.py     seslendirme: Gemini TTS ya da ElevenLabs, ses seçme, ses işleme, altyazı, SRT
 scripts/art.py       filmin bütün görselleri tek plandan: istemler sırayla, indirileni yerleştirip kesme, API ile otomatik
 scripts/styles.py    stil kütüphanesi: list, show, board, prompts, apply, check (styles/*.json)
+scripts/sounds.py    CC0 kayıtlı çalgılar (VCSL): list, get; Türkçe adlarla arama, stilin istediği çalgılar
 scripts/fonts.py     Google Fonts koleksiyonundan lisansıyla tam yazı tipi (Türkçe harf denetimi)
 scripts/nb3.py       API ile Nano Banana 3: generate, decompose, svg, isolate, plate, depth (önbellekli)
 scripts/capture.mjs  headless Chrome ile deterministik kare ve ses yakalama, sonra ffmpeg

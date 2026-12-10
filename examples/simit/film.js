@@ -6,7 +6,7 @@ import wideArt from './art/wide/pieces.json' with { type: 'json' };
 import gullArt from './art/gull/pieces.json' with { type: 'json' };
 import propArt from './art/props/pieces.json' with { type: 'json' };
 
-export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG }) => {
+export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG, keep, orient, pin }) => {
   // ---------------------------------------------------------------- time
   const BAR = 2.1;                                  // one bar of the 9/8 the film is cut to (63 frames; a quaver is 7)
   const CUT = { hook: 0, wide: BAR, creep: 3 * BAR, snatch: 5 * BAR, after: 6 * BAR, reveal: 7 * BAR, end: 10 * BAR };
@@ -109,6 +109,12 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     simit.put(...RIM, bx, by);
   }
 
+  // ---------------------------------------------------------------- 9:16 from the same film
+  // Simit is composed for 16:9. In a narrower frame every shot keeps its actor in the picture (keep() does nothing
+  // in the frame the film was composed for) and the type takes the room it has (orient()).
+  const box = (p) => [p.point(0, 0), p.point(1, 1)];
+  const toward = (a, b, k) => a.map((p, i) => [lerp(p[0], b[i][0], k), lerp(p[1], b[i][1], k)]);
+
   // ---------------------------------------------------------------- shot 1, the hook: it lands
   const HOOK = { touch: F(21), feet: [-0.6, RAIL], spot: F(35), look: F(49) };
   function hook($, cam, t, T) {
@@ -139,6 +145,8 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     cam.x = lerp(-0.57, -0.47, settle) + 0.235 * EASE.inOutCubic(M.at(t, HOOK.spot + 0.07, 0.5));   // the pan finds what it has seen
     cam.y = lerp(0.085, 0.02, EASE.outCubic(M.at(t, 0, 0.8))) - 0.014 * M.pulse(t, touch, 0.04, 0.3);
     cam.shake = 0.4 + 3 * M.pulse(t, touch, 0.03, 0.35);
+    const saw = EASE.inOutCubic(M.at(t, HOOK.spot + 0.07, 0.4)), back = EASE.inOutCubic(M.at(t, HOOK.look, 0.3));
+    keep(cam, toward(toward(box(g), box($.simit), saw), box(g), back));     // the gull, what it saw, the gull looking at us
     deckLife($, T);
   }
 
@@ -176,6 +184,7 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     cam.x = lerp(-0.2, 0.01, EASE.inOutSine(M.at(t, 0.2, 2.8)));
     cam.y = -0.01;
     cam.shake = 0.4 + 2 * M.pulse(t, CREEP.bump, 0.03, 0.3);
+    keep(cam, [...box(g), $.simit.point(0.5, 0.5)]);
     deckLife($, T);
   }
 
@@ -242,6 +251,7 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     cam.k = lerp(2.0, 2.25, tight) - 1.0 * out + 0.08 * M.pulse(t, go, 0.06, 0.2);   // creeps in on the stand-off, then lets the bird go
     cam.x = lerp(0.19, 0.17, tight) + 0.05 * out; cam.y = lerp(-0.07, -0.075, tight) + 0.275 * out;
     cam.shake = 0.5 + 3 * M.pulse(t, take, 0.03, 0.3) + 4 * M.pulse(t, slap, 0.03, 0.4);
+    keep(cam, [...box(g), $.simit.point(0.5, 0.5)]);
     deckLife($, T);
   }
 
@@ -272,6 +282,7 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     cam.x = lerp(-0.03, 0.01, EASE.inOutSine(M.at(t, 0, 2.1)));
     cam.y = lerp(-0.07, -0.04, EASE.inOutSine(M.at(t, 0.5, 1.6)));
     cam.shake = 0.35;
+    keep(cam, box($.glass));
     deckLife($, T);
   }
 
@@ -353,6 +364,8 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     cam.x = lerp(-0.34, -0.06, open) + 0.012 * t - 0.12 * go;
     cam.y = lerp(-0.1, 0, open) - 0.05 * go;
     cam.shake = 0.25 + 1.5 * jolt;
+    keep(cam, [$.ferry.point(0.15, 0.5), $.ferry.point(0.85, 0.5)], { margin: 0.04 });
+    for (const s of [$.time, $.place]) s.x = orient(cam, { wide: s.x, tall: pin(cam, [0.25, 0], s.depth)[0] });   // the type stays on the right
   }
 
   // ---------------------------------------------------------------- shot 6: away with it, and how the picture is made
@@ -401,6 +414,7 @@ export default ({ MOTION: M, EASE, TAU, lerp, layers, poses, planeHeight, RIG })
     cam.shake = 0.25 * (1 - back);
     $.title.visible = t >= TITLE; $.title.reveal = M.at(t, TITLE, 0.9);
     $.tag.visible = t >= TAG; $.tag.reveal = M.at(t, TAG, 0.7);
+    for (const p of [$.title, $.tag]) { p.x = orient(cam, { wide: p.x, tall: p.x * 0.31 }); p.scale *= orient(cam, { wide: 1, tall: 0.55 }); }
   }
 
   // ---------------------------------------------------------------- sound

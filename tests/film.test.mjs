@@ -369,3 +369,60 @@ test('on twos a shot holds each pose for two frames, counted from its own first 
   assert.deepEqual(at(0.1, 2.2), { t: 0, T: 2.1 });
   assert.deepEqual(F.heldTime(0.37, 1.37, 30, 1), { t: 0.37, T: 1.37 }, 'on ones nothing changes');
 });
+
+const cam16 = (more = {}) => ({ ...F.restCamera(), aspect: 16 / 9, composed: 16 / 9, ...more });
+const cam9 = (more = {}) => ({ ...F.restCamera(), aspect: 9 / 16, composed: 16 / 9, ...more });
+
+test('keep changes nothing in the frame the film was composed for', () => {
+  const c = cam16({ x: 0.1, k: 1.3 });
+  F.keep(c, [[0.5, 0.1], [-0.3, -0.2]]);
+  assert.equal(c.x, 0.1); assert.equal(c.k, 1.3); assert.equal(c.y, 0);
+});
+
+test('keep pans a tall frame just far enough to hold the actor', () => {
+  const c = cam9();
+  F.keep(c, [[0.6, 0]], { margin: 0.05 });
+  assert.ok(Math.abs(c.x - (0.65 - 0.28125)) < 1e-9, `x ${c.x}`);
+  assert.equal(c.k, 1);
+});
+
+test('keep steps back to hold two actors, but not past the edge of the sheets', () => {
+  const c = cam9({ k: 1.6 });
+  F.keep(c, [[-0.2, 0], [0.2, 0]], { margin: 0.05 });
+  assert.ok(Math.abs(c.k - 0.5625 / 0.5) < 1e-9, `k ${c.k}`);
+  const far = cam9({ k: 1.6 });
+  F.keep(far, [[-0.6, 0], [0.6, 0]], { margin: 0.05 });
+  assert.equal(far.k, 1, 'never wider than the sheets');
+  assert.ok(Math.abs(far.x) < 1e-9, 'and centred between them');
+});
+
+test('keep never shows past the side of a set', () => {
+  const c = cam9();
+  F.keep(c, [[0.88, 0]], { margin: 0.05 });
+  assert.ok(Math.abs(c.x - (16 / 9 / 2 - 0.28125)) < 1e-9, `x ${c.x}`);
+});
+
+test('orient picks a value by the shape of the frame', () => {
+  const v = { wide: 1, tall: 0.6, square: 0.8 };
+  assert.equal(F.orient(cam16(), v), 1);
+  assert.equal(F.orient(cam9(), v), 0.6);
+  assert.equal(F.orient({ aspect: 1 }, v), 0.8);
+  assert.equal(F.orient({ aspect: 1 }, { wide: 1, tall: 0.6 }), 0.6, 'a square frame without its own value is tall');
+});
+
+test('in the frame it was composed for, keep leaves an actor free to leave the frame', () => {
+  const c = cam16({ k: 2 });
+  F.keep(c, [[0.7, 0]]);
+  assert.equal(c.x, 0, 'the film\'s own camera is the truth in its own frame');
+  F.keep(c, [[0.7, 0]], { always: true });
+  assert.ok(Math.abs(c.x - (0.75 - 16 / 9 / 4)) < 1e-9, 'unless asked to follow');
+});
+
+test('pin finds the place on a sheet that shows at a given point of the frame', () => {
+  const c = { ...F.restCamera(), x: 0.2, y: 0.1, k: 1.5, focus: 0.48, zoom: 1.1 };
+  const [x, y] = F.pin(c, [0.25, -0.1], 0.92);
+  const [X, Y, Z] = F.framePoint(x, y, 0.92), pose = F.cameraPose(c);
+  const t = 2 * Math.tan((pose.fov * Math.PI) / 360), d = pose.z - Z;
+  assert.ok(Math.abs((X - pose.x) / (d * t) - 0.25) < 1e-9);
+  assert.ok(Math.abs((Y - pose.y) / (d * t) + 0.1) < 1e-9);
+});

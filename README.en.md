@@ -55,6 +55,15 @@ brief ─► beat sheet ─► Nano Banana 3: each place split into layers, pose
   layers, pose sheets, props). From the Gemini app, `art.py take` files each answer, cuts it and names the pieces
   from the plan, and sends back a sheet without real transparency or with the wrong number of figures. With a key,
   `art.py make` asks for all of it, each picture sent with the pictures it must match.
+- **One film, every frame.** A film composed for 16:9 also comes out 9:16: one `keep()` line per shot and the
+  camera pans just far enough to hold the actor in the tall frame, steps back when it must, never shows past the
+  side of a set; the 16:9 film stays byte for byte the same. Type finds its place with `orient()` and `pin()`. The
+  vertical Simit is made this way.
+- **Real instruments, open licence.** `sounds.py` brings 44 instruments from the CC0 Versilian library, also found
+  by their Turkish names (`kanun`, `def`, `bendir`, `zil`, `saz`, `dümbelek`, `ney`); `list --style karagoz` names
+  the ones the style's sound asks for first. Only the takes a score needs come down (a dozen notes across a pitched
+  instrument's range, two or three hits at each of three loudnesses for a drum), each with its licence row and
+  commit; `S.instrument()` plays a note from its nearest take and turns among the hits so a roll never repeats one.
 - **The film checks itself.** The page states its own rules (shot size and camera move repeated at a cut, the same
   transition twice, dashes and generated phrases on screen); drafts and finals are checked on the video itself:
   FAIL when the first two seconds do not move, and a shot where nothing moves, a one-frame flash or a shot far
@@ -110,6 +119,7 @@ scripts/pieces.py    cut-outs from layers (trim) and from pose or prop sheets (s
 scripts/voice.py     narration: Gemini TTS or ElevenLabs, auditions, voice treatments, captions, SRT
 scripts/art.py       a film's whole art from one plan: prompts in order, file and cut each answer, or all of it through the API
 scripts/styles.py    the style library: list, show, board, prompts, apply, check (styles/*.json)
+scripts/sounds.py    CC0 recorded instruments (VCSL): list, get; Turkish names, the instruments a style asks for
 scripts/fonts.py     whole open-licence fonts from the Google Fonts collection, with their licence
 scripts/nb3.py       Nano Banana 3 through the API: generate, decompose, svg, isolate, plate, depth (cached)
 scripts/capture.mjs  deterministic frame and sound capture in headless Chrome, then ffmpeg

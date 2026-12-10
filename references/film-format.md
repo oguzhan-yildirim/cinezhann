@@ -129,6 +129,16 @@ carries over from the last frame. That is what lets any frame render alone, in a
 | `M.stagger(i, n, spread, order, salt)` | start delays for a crowd; `'random'` is seeded, never `Math.random()` |
 | `noise1(x, seed)` | smooth repeatable noise for drift, breath, bob |
 | `unitProgress(i, n, k, overlap)` | progress of unit i of n when n things share one entrance |
+| `keep(cam, points, { margin, minK, always })` | one film, every frame: in a frame narrower than `size` (9:16 from 16:9) the camera pans just far enough to hold these points (`$.gull.point(0, 0)`, `$.gull.point(1, 1)`), steps back when they do not fit (never wider than k = minK), never past the side of a set. In the frame the film was composed for it does nothing, so the 16:9 film stays byte for byte what it was |
+| `orient(cam, { wide, tall, square })` | a value by the shape of the frame: the size and place of type, a pose that reads better tall |
+| `pin(cam, [sx, sy], depth)` | the place on a sheet that shows at a point of the frame: type that stays at the right edge of whatever frame it is in |
+
+### One film, every frame
+
+Compose for one frame (`size`), then give each shot one `keep()` line with its actor: the gull, then what it saw,
+then the gull again; two actors at once; the glass and the hand. Type takes `orient()` and `pin()`. Check with
+`make.py stills PROJECT --format 9:16 --times ...` next to the 16:9 stills, then `make.py final PROJECT --format
+9:16`. examples/simit does this in eight lines; its 16:9 frames did not change.
 
 ## Checks
 

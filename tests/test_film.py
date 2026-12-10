@@ -450,6 +450,28 @@ class FilmLook(unittest.TestCase):
         self.assertGreater(abs(gap[4] - gap[3]), 10, "frame 4 is the next pose")
         self.assertGreater(abs(centre(f[3], GREEN)[0] - centre(f[2], GREEN)[0]), 3, "the camera still moves every frame")
 
+    def test_a_tall_frame_keeps_the_actor_and_the_wide_one_is_untouched(self):
+        film = """export default ({ keep }) => ({ size: [640, 360], fps: 10, look: { backdrop: '#808080', grain: 0, vignette: 0 },
+  sets: { s: { pieces: { red: { src: 'red.png', at: [0.6, 0], h: 0.1, depth: 0.5, shadow: false },
+                         green: { src: 'green.png', at: [-0.6, 0.3], h: 0.1, depth: 0.5, shadow: false } } } },
+  shots: [{ id: 'kept', set: 's', from: 0, to: 1, act($, cam) { keep(cam, [$.red.point(0.5, 0.5)]); } },
+          { id: 'plain', set: 's', from: 1, to: 2 }] });"""
+        proj = project(Path(self.tmp.name) / "p", film)
+
+        def frames(params, want):
+            out = proj / ("out" + params.replace("&", "_").replace("=", ""))
+            r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html",
+                                "--params", "film=../film.js" + params, "--frames", ",".join(map(str, want)), "--out", str(out)],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            return {i: Image.open(out / f"f{i:05d}.png").convert("RGB") for i in want}
+
+        tall = frames("&w=180&h=320", [5, 15])
+        self.assertGreater(count(tall[5], RED), 100, "the tall frame pans to the red actor")
+        self.assertEqual(count(tall[15], RED), 0, "a shot without keep is a plain centre crop")
+        wide = frames("", [5, 15])
+        self.assertEqual(wide[5].tobytes(), wide[15].tobytes(), "in the frame it was composed for, keep changes nothing")
+
 class FilmChecks(unittest.TestCase):
     def test_a_broken_film_is_refused_with_its_reason(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -655,6 +677,57 @@ class FilmSound(unittest.TestCase):
         self.assertGreater(rms(window(left, rate, 0.55, 0.65)), 0.1, "sounding")
         self.assertLess(rms(window(left, rate, 0.75, 1)), 1e-4, "and silent after")
         self.assertAlmostEqual(crossings(window(left, rate, 0.55, 0.65)) / 2 / 0.1, 440, delta=15)
+
+    def sine(self, name, f, secs=1.0, amp=0.5):
+        """A mono 48 kHz 16-bit WAV of a sine, written where the next film will be made."""
+        import struct
+        n = int(48000 * secs)
+        data = b"".join(struct.pack("<h", int(32767 * amp * math.sin(2 * math.pi * f * i / 48000))) for i in range(n))
+        self.files = getattr(self, "files", {})
+        self.files[name] = b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, 48000, 96000, 2, 16) + \
+            b"data" + struct.pack("<I", len(data)) + data
+
+    def test_an_instrument_plays_a_note_from_its_nearest_take(self):
+        self.sine("a4.wav", 440)
+        self.sine("c4.wav", 261.63)
+        orig = project
+
+        def with_takes(proj, film):
+            orig(proj, film)
+            for name, b in self.files.items():
+                (proj / name).write_bytes(b)
+            return proj
+        globals()["project"] = with_takes
+        try:
+            rate, _, left, _, _ = self.sound("const sax = S.instrument({ pitched: true, takes: [{ src: 'a4.wav', note: 69 }, { src: 'c4.wav', note: 60 }] });"
+                                             "sax(0.1, { note: 'E5', dur: 0.3 }); sax(0.6, { note: 62, dur: 0.3 });")
+        finally:
+            globals()["project"] = orig
+        self.assertAlmostEqual(crossings(window(left, rate, 0.15, 0.35)) / 2 / 0.2, 659.3, delta=12, msg="E5 from the A4 take")
+        self.assertAlmostEqual(crossings(window(left, rate, 0.65, 0.85)) / 2 / 0.2, 293.7, delta=8, msg="D4 from the C4 take")
+        self.assertLess(rms(window(left, rate, 0.42, 0.58)), 1e-3, "each note as long as asked")
+
+    def test_a_drum_hit_takes_its_loudness_and_turns_among_its_takes(self):
+        for name, f in (("soft.wav", 300), ("hardA.wav", 600), ("hardB.wav", 900)):
+            self.sine(name, f)
+        orig = project
+
+        def with_takes(proj, film):
+            orig(proj, film)
+            for name, b in self.files.items():
+                (proj / name).write_bytes(b)
+            return proj
+        globals()["project"] = with_takes
+        try:
+            rate, _, left, _, _ = self.sound("const drum = S.instrument({ pitched: false, takes: [{ src: 'soft.wav', vel: 0.5 },"
+                                             " { src: 'hardA.wav', vel: 1 }, { src: 'hardB.wav', vel: 1 }] });"
+                                             "drum(0.05, { vel: 0.7, dur: 0.2 }); drum(0.35, { dur: 0.2 }); drum(0.65, { dur: 0.2 });")
+        finally:
+            globals()["project"] = orig
+        hz = lambda a: crossings(window(left, rate, a, a + 0.15)) / 2 / 0.15
+        self.assertAlmostEqual(hz(0.07), 300, delta=15, msg="vel 0.7: the soft take")
+        self.assertAlmostEqual(hz(0.37), 600, delta=15, msg="full: a hard take")
+        self.assertAlmostEqual(hz(0.67), 900, delta=15, msg="and the next one after it")
 
     def test_a_pitch_can_glide(self):
         rate, _, left, _, _ = self.sound("S.tone({ at: 0, dur: 1, f: [[0, 200], [1, 800]] });")

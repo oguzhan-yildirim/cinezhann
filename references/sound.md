@@ -26,6 +26,7 @@ python3 KIT/scripts/audio.py master audio/try.wav audio/try.master.wav
 | `S.noise({ at, dur, color, seed, gain, env, pan, space, filter })` | white, pink or brown noise, seeded: wind, water, engine, breath, paper, a whoosh |
 | `S.pluck({ at, f, dur, ring, bright, gain, pan, space, seed })` | a plucked string (Karplus-Strong): saz, pizzicato, a ticking glass |
 | `S.sample({ src, at, from, dur, gain, env, pan, space, filter })` | a recording (wav, mp3, ogg) relative to film.js: `from` seconds into the file, `dur` seconds of it; resampled to 48 kHz; a missing file stops the render with its name |
+| `S.instrument(def)` | a player for recorded takes (`sounds.py get` writes `def` in `audio/samples/index.json`): `play(at, { note, vel, dur, gain, pan, space, ... })`; a note comes from the nearest take re-pitched, a hit from the loudest take at or under `vel` (0..1), turning among that loudness's takes |
 | `S.voice({ src, at, gain, pan, space, filter })` | a line of narration (a take from `voice.py`); every sound marked `duck: true` steps back under it |
 | `S.duck({ depth, attack, release })` | how far (dB, default -9) and how fast (s, 0.12 and 0.4) the ducked sounds step back |
 | `S.room({ decay, tone, gain, pre, seed })` | the one shared space; every `space` send goes there |
@@ -113,3 +114,32 @@ ones in `audio/`, log each with its licence in `STATE.md`, and play them from `s
 same cue constants as everything else. Synthesis (`tone`, `noise`, `pluck`) is for what no recording covers and
 the route that always works offline: Simit's sound is all synthesised because no sound library was reachable
 where it was made.
+
+## Recorded instruments (CC0)
+
+`scripts/sounds.py` brings real instruments from the Versilian Community Sample Library (CC0, pinned to one
+commit): 44 of them, each also found by its Turkish name (`kanun` finds `psaltery`, `def` and `bendir` find
+`frame-drum`, `zil` finds `finger-cymbals`, `saz` finds `strumstick`, `dümbelek` finds `darbuka`).
+
+```bash
+python3 scripts/sounds.py list --style karagoz      # what the style's sound asks for, best first
+python3 scripts/sounds.py list --q kanun
+python3 scripts/sounds.py get darbuka frame-drum strumstick --project PROJECT
+```
+
+Only a spread of takes comes down: about a dozen notes across a pitched instrument's range (no note re-pitched
+by more than two semitones), or two or three takes at each of three loudnesses for a drum, so a roll never plays
+one recording twice in a row. Each take is cut to the seconds a score uses, made mono 48 kHz FLAC, cached once in
+`~/.cinezhann/cache/vcsl/` for every later film, and listed with its licence and commit in
+`audio/samples/LICENSES.csv`. In film.js:
+
+```js
+import samples from './audio/samples/index.json' with { type: 'json' };
+// in sound(S):
+const def = S.instrument(samples['frame-drum']), saz = S.instrument(samples.strumstick);
+for (const [i, at] of BEATS.entries()) def(at, { vel: ACCENT.includes(i) ? 1 : 0.5, pan: -0.2 });
+saz(beat(9), { note: 'D4', gain: -4, space: 0.3 });
+```
+
+Without the network (or where GitHub is closed) `get` says so and changes nothing; the synthesised voices
+still play. Put the chosen instruments in `STATE.md` with the rest of the film's sound.

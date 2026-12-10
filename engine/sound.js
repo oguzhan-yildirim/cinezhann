@@ -179,15 +179,47 @@ export function makeSound(duration, rate = 48000, base = location.href) {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`S.sample(): cannot load ${o.src} (HTTP ${res.status})`);
       const buf = await ctx.decodeAudioData(await res.arrayBuffer());
-      const from = o.from ?? 0, dur = o.dur ?? Math.max(0, buf.duration - from);
+      const from = o.from ?? 0, rate = o.rate ?? 1, dur = o.dur ?? Math.max(0, buf.duration - from) / rate;
       const src = ctx.createBufferSource();
       src.buffer = buf;
+      src.playbackRate.value = rate;                  // a take played faster sounds higher: a note from its nearest take
       const at = chain(src, o, dur);
-      src.start(at, from, dur + 0.01);
+      src.start(at, from, dur * rate + 0.01);
       if (voice) spoken.push([at, at + dur]);
     })());
   }
   const voice = (o) => sample(o, true);
+
+  // instrument(def): a player for recorded takes, as sounds.py writes them in audio/samples/index.json
+  // ({ pitched, takes: [{ src, note (MIDI), vel }] }). play(at, { note: 'E5' | 76, vel, dur, gain, pan, space, ... }):
+  // a pitched note comes from the nearest take, re-pitched; a hit takes the loudest take at or under `vel` (0..1),
+  // turn by turn among the takes of that loudness, so a roll does not repeat one recording.
+  const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const midi = (n) => {
+    if (typeof n === 'number') return n;
+    const m = /^([A-G])([#b]?)(-?\d)$/.exec(n);
+    if (!m) throw new Error(`a note is a MIDI number or a name like 'E5' or 'F#3', not ${JSON.stringify(n)}`);
+    return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  };
+  function instrument(def) {
+    const takes = def.takes || [];
+    if (!takes.length) throw new Error('S.instrument(): no takes (sounds.py get NAME writes them)');
+    const turns = new Map();                         // one turn counter for each loudness
+    return (at, o = {}) => {
+      if (def.pitched) {
+        const want = midi(o.note ?? takes[0].note);
+        const take = takes.reduce((a, b) => (Math.abs(b.note - want) < Math.abs(a.note - want) ? b : a));
+        sample({ ...o, src: take.src, at, rate: 2 ** ((want - take.note) / 12) });
+      } else {
+        const vel = o.vel ?? 1, levels = [...new Set(takes.map((k) => k.vel ?? 1))].sort((a, b) => a - b);
+        const level = [...levels].reverse().find((l) => l <= vel + 1e-9) ?? levels[0];
+        const same = takes.filter((k) => (k.vel ?? 1) === level);
+        const n = turns.get(level) ?? 0;
+        turns.set(level, n + 1);
+        sample({ ...o, src: same[n % same.length].src, at });
+      }
+    };
+  }
   function duck(o = {}) { Object.assign(ducking, o); }
 
   // the ducked bus steps down `depth` dB `attack` s before each line and back up `release` s after it; lines closer
@@ -209,7 +241,7 @@ export function makeSound(duration, rate = 48000, base = location.href) {
   }
 
   return {
-    duration, rate, hz, db, tone, noise, pluck, sample, voice, duck, room, limit,
+    duration, rate, hz, db, tone, noise, pluck, sample, voice, instrument, duck, room, limit,
     render: async () => { await Promise.all(loading); duckAll(); return ctx.startRendering(); },
   };
 }

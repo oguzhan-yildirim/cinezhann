@@ -193,6 +193,45 @@ export function poses(art, dir, want) {
 // not errors: fix each, or keep it and say why in STATE.md. Shots may declare `size` ('wide', 'medium', 'close' ...)
 // and `move` ('push', 'pan', 'orbit', 'still' ...) for these checks; the runtime does not use them.
 const STILL = new Set(['still', 'none', 'locked']);
+// ------------------------------------------------------------------ one film, every frame
+// keep(cam, points): the camera holds these points ([x, y] in frame units, as $.piece.point() gives them) inside
+// the frame, with a margin. In the frame the film was composed for it does nothing (the film's own camera is the
+// truth there; `always: true` follows anyway); in a narrower frame (9:16 from a 16:9 film) the camera pans just
+// far enough to hold them, steps back when they do not
+// fit (never wider than k = minK, the edge of the sheets), and never shows past the side of the set. Exact for points
+// on the focus sheet, close for the others.
+export function keep(cam, points, { margin = 0.05, minK = 1, always = false } = {}) {
+  const pts = points.filter(Boolean);
+  const aspect = cam.aspect ?? cam.composed ?? 16 / 9, composed = cam.composed ?? aspect;
+  if (!pts.length || (!always && aspect >= composed - 1e-6)) return cam;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs) - margin, x1 = Math.max(...xs) + margin, y0 = Math.min(...ys) - margin, y1 = Math.max(...ys) + margin;
+  const fit = Math.min(aspect / (x1 - x0), 1 / (y1 - y0));
+  if (fit < cam.k) cam.k = Math.max(minK, fit);
+  const hw = aspect / (2 * cam.k), hh = 1 / (2 * cam.k);
+  const hold = (c, a, b, half) => (b - a > 2 * half ? (a + b) / 2 : a < c - half ? a + half : b > c + half ? b - half : c);
+  cam.x = hold(cam.x, x0, x1, hw);
+  cam.y = hold(cam.y, y0, y1, hh);
+  const lx = composed / 2 - hw, ly = 0.5 - hh;
+  if (lx >= 0) cam.x = clamp(cam.x, -lx, lx);
+  if (ly >= 0) cam.y = clamp(cam.y, -ly, ly);
+  return cam;
+}
+
+// pin(cam, [sx, sy], depth): the place on the sheet at `depth` that shows at point [sx, sy] of the frame (frame units,
+// the centre 0, y up), for a camera without orbit or rise: type that must sit on the right of whatever frame it is in.
+export function pin(cam, [sx, sy], depth, rig = RIG) {
+  const pose = cameraPose(cam, rig), v = planeHeight(depth, rig);
+  const span = (pose.z + planeDistance(depth, rig)) * 2 * Math.tan((pose.fov * RAD) / 2);
+  return [(pose.x + sx * span) / v, (pose.y + sy * span) / v];
+}
+
+// orient(cam, { wide, tall, square }): a value by the shape of the frame (a square frame without one is tall)
+export function orient(cam, v) {
+  const a = cam.aspect ?? 16 / 9;
+  return a > 1.05 ? v.wide : a < 0.95 ? v.tall : (v.square ?? v.tall);
+}
+
 // On twos (steps 2) or threes: the pose a shot shows at shot time t, film time T. Each pose is held `steps` frames,
 // counted from the shot's own first frame, so every cut lands on a fresh pose. The camera is not held.
 export function heldTime(t, T, fps, steps = 1) {
