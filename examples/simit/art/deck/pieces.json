@@ -1,0 +1,134 @@
+{
+ "canvas": [
+  2720,
+  1530
+ ],
+ "pieces": {
+  "sky": {
+   "src": "sky.webp",
+   "box": [
+    0,
+    0,
+    2720,
+    1530
+   ]
+  },
+  "hills": {
+   "src": "hills.webp",
+   "box": [
+    0,
+    662,
+    2720,
+    199
+   ]
+  },
+  "shore": {
+   "src": "shore.webp",
+   "box": [
+    1525,
+    566,
+    1195,
+    208
+   ]
+  },
+  "sea1": {
+   "src": "sea1.webp",
+   "box": [
+    0,
+    750,
+    2720,
+    780
+   ]
+  },
+  "sea2": {
+   "src": "sea2.webp",
+   "box": [
+    0,
+    691,
+    2720,
+    839
+   ]
+  },
+  "sea3": {
+   "src": "sea3.webp",
+   "box": [
+    0,
+    845,
+    2720,
+    685
+   ]
+  },
+  "sea4": {
+   "src": "sea4.webp",
+   "box": [
+    0,
+    803,
+    2720,
+    727
+   ]
+  },
+  "sea5": {
+   "src": "sea5.webp",
+   "box": [
+    0,
+    1137,
+    2720,
+    393
+   ]
+  },
+  "side": {
+   "src": "side.webp",
+   "box": [
+    0,
+    1102,
+    2720,
+    428
+   ]
+  },
+  "handrail": {
+   "src": "handrail.webp",
+   "box": [
+    0,
+    971,
+    2720,
+    143
+   ]
+  },
+  "paper": {
+   "src": "paper.webp",
+   "box": [
+    1359,
+    873,
+    628,
+    272
+   ]
+  },
+  "simit": {
+   "src": "simit.webp",
+   "box": [
+    1468,
+    843,
+    418,
+    227
+   ]
+  },
+  "saucer": {
+   "src": "saucer.webp",
+   "box": [
+    783,
+    884,
+    459,
+    164
+   ]
+  },
+  "glass": {
+   "src": "glass.webp",
+   "box": [
+    870,
+    643,
+    244,
+    357
+   ]
+  }
+ }
+}

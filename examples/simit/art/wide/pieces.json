@@ -1,0 +1,89 @@
+{
+ "canvas": [
+  2720,
+  1530
+ ],
+ "pieces": {
+  "sky": {
+   "src": "sky.webp",
+   "box": [
+    0,
+    0,
+    2720,
+    1530
+   ]
+  },
+  "clouds": {
+   "src": "clouds.webp",
+   "box": [
+    0,
+    451,
+    2720,
+    254
+   ]
+  },
+  "skyline": {
+   "src": "skyline.webp",
+   "box": [
+    0,
+    507,
+    2720,
+    513
+   ]
+  },
+  "seaA": {
+   "src": "seaA.webp",
+   "box": [
+    0,
+    926,
+    2720,
+    604
+   ]
+  },
+  "seaB": {
+   "src": "seaB.webp",
+   "box": [
+    0,
+    1057,
+    2720,
+    473
+   ]
+  },
+  "ferry": {
+   "src": "ferry.webp",
+   "box": [
+    397,
+    809,
+    1046,
+    392
+   ]
+  },
+  "seaC": {
+   "src": "seaC.webp",
+   "box": [
+    0,
+    1010,
+    2720,
+    520
+   ]
+  },
+  "seaD": {
+   "src": "seaD.webp",
+   "box": [
+    0,
+    1114,
+    2720,
+    416
+   ]
+  },
+  "seaE": {
+   "src": "seaE.webp",
+   "box": [
+    0,
+    1048,
+    2720,
+    482
+   ]
+  }
+ }
+}

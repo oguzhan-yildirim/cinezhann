@@ -260,6 +260,97 @@ class Layers(unittest.TestCase):
             self.assertGreater(man[1]["depth"], 0.0)
 
 
+class Pieces(unittest.TestCase):
+    """Full-canvas layers and pose sheets become cut-out pieces that remember where they sat."""
+
+    def setUp(self):
+        import pieces
+        self.pieces = pieces
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_trim_cuts_every_layer_to_its_box_and_remembers_where_it_was(self):
+        src = self.dir / "layers"; src.mkdir()
+        box = Image.new("RGBA", (200, 100), (0, 0, 0, 0)); ImageDraw.Draw(box).rectangle([40, 20, 79, 59], fill=(200, 30, 30, 255)); box.save(src / "02_box.png")
+        sea = Image.new("RGBA", (200, 100), (0, 0, 0, 0)); ImageDraw.Draw(sea).rectangle([0, 70, 199, 99], fill=(30, 80, 120, 255)); sea.save(src / "03_sea.png")
+        Image.new("RGB", (200, 100), (240, 230, 210)).save(src / "01_sky.png")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.pieces.trim(src, self.dir / "art", pad=2, fmt="png")
+        m = json.loads((self.dir / "art" / "pieces.json").read_text())
+        self.assertEqual(m["canvas"], [200, 100])
+        self.assertEqual(m["pieces"]["box"], {"src": "box.png", "box": [38, 18, 44, 44]})
+        self.assertEqual(m["pieces"]["sea"]["box"], [0, 68, 200, 32], "the padding stops at the edge of the canvas")
+        self.assertEqual(m["pieces"]["sky"]["box"], [0, 0, 200, 100], "a picture without transparency is kept whole")
+        self.assertEqual(list(m["pieces"]), ["sky", "box", "sea"], "pieces keep the order of the layers, far to near")
+        cut = picture(self.dir / "art" / "box.png")
+        self.assertEqual(cut.size, (44, 44))
+        self.assertEqual(cut.getpixel((2, 2)), (200, 30, 30, 255))
+        self.assertEqual(cut.getpixel((1, 1))[3], 0, "a transparent rim stays around the piece")
+
+    def sheet(self):
+        im = Image.new("RGBA", (300, 120), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        d.ellipse([10, 20, 89, 99], fill=(200, 30, 30, 255))            # figure one ...
+        d.rectangle([91, 45, 96, 50], fill=(200, 30, 30, 255))          # ... with a loose bit three pixels away
+        d.polygon([(80, 110), (150, 12), (150, 110)], fill=(30, 160, 60, 255))   # figure two leans into the box of figure one
+        d.rectangle([200, 40, 279, 89], fill=(30, 60, 200, 255))        # figure three
+        return im
+
+    def test_split_cuts_a_pose_sheet_into_its_figures_left_to_right(self):
+        self.sheet().save(self.dir / "sheet.png")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.pieces.split(self.dir / "sheet.png", self.dir / "gull", ["stand", "look", "grab"], pad=2, fmt="png", join=8)
+        m = json.loads((self.dir / "gull" / "pieces.json").read_text())
+        self.assertEqual(m["canvas"], [300, 120])
+        self.assertEqual(list(m["pieces"]), ["stand", "look", "grab"])
+        self.assertEqual(m["pieces"]["stand"]["box"], [8, 18, 91, 84], "the loose bit belongs to the figure next to it")
+        self.assertEqual(m["pieces"]["grab"]["box"], [198, 38, 84, 54])
+        stand = picture(self.dir / "gull" / "stand.png")
+        colours = {c[:3] for _, c in stand.getcolors(stand.width * stand.height) if c[3] > 0}
+        self.assertEqual(colours, {(200, 30, 30)}, "nothing of the neighbouring figure is in the cut")
+
+    def test_split_notes_where_each_figure_stands_and_where_its_middle_is(self):
+        self.sheet().save(self.dir / "sheet.png")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.pieces.split(self.dir / "sheet.png", self.dir / "gull", ["stand", "look", "grab"], pad=2, fmt="png", join=8)
+        m = json.loads((self.dir / "gull" / "pieces.json").read_text())["pieces"]
+        self.assertEqual(m["grab"]["mid"], [0.5, 0.5])
+        self.assertEqual(m["grab"]["foot"], [0.5, round(52 / 54, 4)], "the foot: the middle of the lowest part, on its lower edge")
+        self.assertAlmostEqual(m["stand"]["foot"][0], (50 - 8) / 91, delta=0.02, msg="the foot is under the body, not in the middle of a box that a loose bit widened")
+
+    def test_split_adds_its_figures_to_the_pieces_already_in_the_folder(self):
+        self.sheet().save(self.dir / "sheet.png")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.pieces.split(self.dir / "sheet.png", self.dir / "gull", ["stand", "look", "grab"], fmt="png", join=8)
+            self.pieces.split(self.dir / "sheet.png", self.dir / "gull", ["up", "mid", "down"], fmt="png", join=8)
+        m = json.loads((self.dir / "gull" / "pieces.json").read_text())
+        self.assertEqual(list(m["pieces"]), ["stand", "look", "grab", "up", "mid", "down"])
+        Image.new("RGBA", (64, 64), (0, 0, 0, 0)).save(self.dir / "other.png")
+        other = Image.new("RGBA", (64, 64), (0, 0, 0, 0)); ImageDraw.Draw(other).rectangle([10, 10, 40, 40], fill=(9, 9, 9, 255)); other.save(self.dir / "other.png")
+        with self.assertRaises(SystemExit) as e:
+            self.pieces.split(self.dir / "other.png", self.dir / "gull", ["x"], fmt="png")
+        self.assertIn("300x120", str(e.exception))
+
+    def test_split_says_how_many_figures_it_found_when_the_names_do_not_fit(self):
+        self.sheet().save(self.dir / "sheet.png")
+        with self.assertRaises(SystemExit) as e:
+            self.pieces.split(self.dir / "sheet.png", self.dir / "gull", ["a", "b"], join=8)
+        self.assertIn("3 figures", str(e.exception))
+        self.assertIn("2 names", str(e.exception))
+
+    def test_split_reads_rows_from_top_to_bottom(self):
+        im = Image.new("RGBA", (200, 200), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        d.rectangle([120, 10, 170, 60], fill=(1, 1, 1, 255)); d.rectangle([20, 20, 70, 80], fill=(2, 2, 2, 255))      # top row: right one sits a little higher
+        d.rectangle([60, 120, 140, 180], fill=(3, 3, 3, 255))                                                         # bottom row
+        im.save(self.dir / "sheet.png")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.pieces.split(self.dir / "sheet.png", self.dir / "out", ["a", "b", "c"], pad=0, fmt="png", join=4)
+        m = json.loads((self.dir / "out" / "pieces.json").read_text())["pieces"]
+        self.assertEqual([m[n]["box"][0] for n in "abc"], [20, 120, 60])
+
+
 class Make(unittest.TestCase):
     def test_final_of_a_new_project_has_motion_blur(self):
         with tempfile.TemporaryDirectory() as d:

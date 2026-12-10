@@ -233,3 +233,68 @@ export function sampleGrid(g, u, v) {
   const fx = x - x0, fy = y - y0, d = g.data;
   return lerp(lerp(d[y0 * g.w + x0], d[y0 * g.w + x1], fx), lerp(d[y1 * g.w + x0], d[y1 * g.w + x1], fx), fy);
 }
+
+// ------------------------------------------------------------------ MOTION: how things in the frame move
+// The helper set a film's act() functions are written with. The vocabulary (at, back, anticipate, spring, stagger,
+// arc) follows cinecode's motion guide (github.com/sarpstar/cinecode, MIT), so a film reads the same in both kits;
+// the code is this kit's own. Every helper is a pure function of its arguments.
+const seeded = (n, salt = 0) => hash(n * 1.37 + salt * 91.7 + 0.5);
+export const MOTION = {
+  // progress 0..1 of the window that starts at `start` and lasts `dur` (a follower uses at(t - lag, ...))
+  at: (t, start, dur) => clamp((t - start) / Math.max(1e-9, dur)),
+  // ease out past the target and back: s 1 is about 4 % overshoot, 1.7 about 10 %, 2.2 about 15 %
+  back: (k, s = 1.7) => 1 + (s + 1) * (k - 1) ** 3 + s * (k - 1) ** 2,
+  // wind back by `amount` during the first `share` of the move, then release and ease out to 1
+  anticipate: (k, amount = 0.15, share = 0.25) => (k <= 0 ? 0 : k < share
+    ? (-amount * (1 - Math.cos((Math.PI * k) / share))) / 2
+    : -amount + (1 + amount) * (1 - (1 - (k - share) / (1 - share)) ** 3)),
+  // a damped spring `tau` seconds after its release, going from 0 to 1: zeta 1 firm (no overshoot), 0.7 about 5 %,
+  // 0.5 about 16 %, 0.4 about 25 %; f = swings per second
+  spring: (tau, zeta = 0.7, f = 2) => {
+    if (tau <= 0) return 0;
+    const w = TAU * f;
+    if (zeta >= 1) return 1 - Math.exp(-w * tau) * (1 + w * tau);
+    const wd = w * Math.sqrt(1 - zeta * zeta);
+    return 1 - Math.exp(-zeta * w * tau) * (Math.cos(wd * tau) + ((zeta * w) / wd) * Math.sin(wd * tau));
+  },
+  // start delay of item i of n when their starts are spread over `spread` seconds
+  stagger: (i, n, spread, order = 'seq', salt = 0) => {
+    if (n <= 1) return 0;
+    const u = i / (n - 1);
+    if (order === 'reverse') return spread * (1 - u);
+    if (order === 'center') return spread * Math.abs(u - 0.5) * 2;
+    if (order === 'random') return spread * seeded(i, salt);
+    return spread * u;
+  },
+  // a point on a bowed path from a to b: at the middle it sits bend x length to the left of the direction of travel
+  arc: (k, ax, ay, bx, by, bend = 0.15) => {
+    const dx = bx - ax, dy = by - ay, cx = (ax + bx) / 2 - dy * bend * 2, cy = (ay + by) / 2 + dx * bend * 2, m = 1 - k;
+    return [m * m * ax + 2 * m * k * cx + k * k * bx, m * m * ay + 2 * m * k * cy + k * k * by];
+  },
+  // time that only moves `fps` times a second: a drawing held "on twos" is hold(t, 12) in a 24 fps film
+  hold: (t, fps = 12) => Math.floor(t * fps + 1e-9) / fps,
+  // the frame of a loop of `period` seconds that shows at time t (frames: a list of names or anything else)
+  cycle: (t, period, frames) => {
+    const u = (((t / period) % 1) + 1) % 1;
+    return frames[Math.min(frames.length - 1, Math.floor(u * frames.length + 1e-9))];
+  },
+  // 0 -> 1 during `attack` seconds from the cue `at`, then back to 0 over `release` seconds: a reaction, a flash
+  pulse: (t, at, attack = 0.08, release = 0.4) => {
+    const d = t - at;
+    if (d <= 0 || d >= attack + release) return 0;
+    return d < attack ? EASE.outCubic(d / attack) : 1 - EASE.inOutSine((d - attack) / release);
+  },
+  // a smooth path through every point of `pts` ([[x, y], ...]) at progress k 0..1: { x, y, angle } with the
+  // heading in degrees (0 = to the right, 90 = up)
+  along: (pts, k) => {
+    const n = pts.length - 1;
+    if (n < 1) return { x: pts[0][0], y: pts[0][1], angle: 0 };
+    const u = clamp(k) * n, i = Math.min(n - 1, Math.floor(u)), f = u - i;
+    const P = (j) => pts[Math.min(n, Math.max(0, j))];
+    const [p0, p1, p2, p3] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
+    const cr = (a, b, c, d) => 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3);
+    const dcr = (a, b, c, d) => 0.5 * ((c - a) + 2 * (2 * a - 5 * b + 4 * c - d) * f + 3 * (3 * b - a - 3 * c + d) * f * f);
+    const dx = dcr(p0[0], p1[0], p2[0], p3[0]), dy = dcr(p0[1], p1[1], p2[1], p3[1]);
+    return { x: cr(p0[0], p1[0], p2[0], p3[0]), y: cr(p0[1], p1[1], p2[1], p3[1]), angle: (Math.atan2(dy, dx) * 180) / Math.PI };
+  },
+};

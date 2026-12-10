@@ -1,0 +1,137 @@
+// cinezhann film core: the maths of a film that needs no browser (camera rig, timeline, checks).
+// engine/film.js draws with it; tests/film.test.mjs holds it to three.js's own camera.
+import { clamp, lerp } from './motion.js';
+
+const RAD = Math.PI / 180;
+
+// ------------------------------------------------------------------ the rig
+// A set is a stack of flat sheets. depth 0 is the farthest sheet, 1 the nearest; the camera rests at the origin
+// and looks down -z. Positions on a sheet are in frame units: (0, 0) is the middle of the frame, 1 is the frame's
+// height, y points up. At rest every sheet fills the frame the same way, whatever its depth, so a picture that
+// was split into layers looks exactly like the picture until the camera moves.
+export const RIG = { fov: 40, near: 4, far: 20 };
+export const planeDistance = (depth, rig = RIG) => lerp(rig.far, rig.near, depth);
+export const planeHeight = (depth, rig = RIG) => 2 * planeDistance(depth, rig) * Math.tan((rig.fov * RAD) / 2);
+
+// world position of a frame point on the sheet at `depth`
+export function framePoint(x, y, depth, rig = RIG) {
+  const v = planeHeight(depth, rig);
+  return [x * v, y * v, -planeDistance(depth, rig)];
+}
+
+// ------------------------------------------------------------------ the camera
+// A shot's cam(c, t, T) writes these fields; every frame starts from restCamera().
+//   x, y    the point of the focus sheet the camera centres on (frame units)
+//   k       how many times nearer the camera stands to that sheet (a dolly: sheets slide past each other)
+//   zoom    lens zoom (no parallax)
+//   orbit, rise   degrees the camera swings around the centred point (orbit > 0: to the right, rise > 0: above)
+//   pan, tilt, roll   degrees the camera turns on its own axis (pan > 0: right, tilt > 0: up)
+//   focus   depth of the sheet that x, y, k, orbit and rise refer to, and that stays sharp
+//   aperture   how fast sheets away from the focus go soft (0: everything sharp)
+//   shake   handheld amount (0: none)
+export const restCamera = () => ({ x: 0, y: 0, k: 1, zoom: 1, orbit: 0, rise: 0, pan: 0, tilt: 0, roll: 0, focus: 0.5, aperture: 0, shake: 0 });
+
+// the three.js pose of a camera state: { x, y, z, yaw, pitch, roll, fov } for motion.js's poseCamera()
+export function cameraPose(c, rig = RIG) {
+  const df = planeDistance(c.focus, rig), vf = planeHeight(c.focus, rig);
+  const o = c.orbit * RAD, r = c.rise * RAD, d = df / Math.max(1e-6, c.k);
+  return {
+    x: c.x * vf + Math.sin(o) * Math.cos(r) * d,
+    y: c.y * vf + Math.sin(r) * d,
+    z: -df + Math.cos(o) * Math.cos(r) * d,
+    yaw: o - c.pan * RAD,
+    pitch: -r + c.tilt * RAD,
+    roll: c.roll * RAD,
+    fov: (2 * Math.atan(Math.tan((rig.fov * RAD) / 2) / Math.max(1e-6, c.zoom))) / RAD,
+  };
+}
+
+// ------------------------------------------------------------------ the timeline
+// shots: [{ from, to, in }] in film seconds, back to back. `in` is how a shot arrives: nothing or 'cut', or
+// { type: 'whip' | 'dissolve', dur } for a window centred on the cut in which both shots run.
+// Returns the shot that owns film time T, the time inside it, and the mix when T falls inside a window:
+// { i, t, mix: null | { type, from, to, k, tFrom, tTo } } with k running 0..1 through the window.
+export function shotAt(shots, T) {
+  let i = 0;
+  while (i < shots.length - 1 && T >= shots[i + 1].from) i++;
+  const s = shots[i];
+  const t = clamp(T - s.from, 0, s.to - s.from);
+  for (const j of [i, i + 1]) {                       // the window into this shot, or into the next one
+    const win = transitionOf(shots[j]);
+    if (j === 0 || !win) continue;
+    const cut = shots[j].from, k = (T - (cut - win.dur / 2)) / win.dur;
+    if (k > 0 && k < 1) return { i, t, mix: { type: win.type, from: j - 1, to: j, k, tFrom: T - shots[j - 1].from, tTo: T - cut } };
+  }
+  return { i, t, mix: null };
+}
+const transitionOf = (shot) => (shot && shot.in && typeof shot.in === 'object' && shot.in.dur > 0 ? shot.in : null);
+
+// ------------------------------------------------------------------ checks
+// Everything that can be said about a film before a frame is drawn. Returns a list of messages (empty: fine).
+export function checkFilm(film) {
+  const out = [];
+  const sets = film.sets || {}, shots = film.shots || [];
+  shots.forEach((s, n) => {
+    const name = s.id ?? n;
+    if (!(s.set in sets)) out.push(`shot "${name}" uses set "${s.set}", which the film does not define`);
+    const prev = shots[n - 1];
+    if (prev && Math.abs(s.from - prev.to) > 1e-6) out.push(`shot "${name}" starts at ${s.from} but "${prev.id ?? n - 1}" ends at ${prev.to}: shots run back to back`);
+  });
+  for (const [setName, set] of Object.entries(sets)) {
+    const pieces = set.pieces || {};
+    for (const [name, p] of Object.entries(pieces)) {
+      if (!p.src && !p.frames && p.text === undefined) out.push(`piece "${name}" of set "${setName}" needs one of src, frames or text`);
+      if (p.parent !== undefined && !(p.parent in pieces)) out.push(`piece "${name}" of set "${setName}" names parent "${p.parent}", which is not a piece of that set`);
+    }
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ pieces
+// Where a piece rests, in frame units: { x, y } is its pivot, { w, h } its size, { pu, pv } the pivot inside the
+// picture (0..1, v down). A piece cut out of a picture (`box` in the pixels of that `canvas`) rests where it was
+// in the picture; a prop rests where `at` says, `h` (or `w`) high; anything else fills the frame height.
+export function restOf(def, imgW, imgH) {
+  const [pu, pv] = def.pivot || [0.5, 0.5];
+  if (def.box) {
+    const [bx, by, bw, bh] = def.box, [W, H] = def.canvas;
+    return { x: (bx + pu * bw - W / 2) / H, y: (H / 2 - (by + pv * bh)) / H, w: bw / H, h: bh / H, pu, pv };
+  }
+  const ar = imgW / imgH, h = def.h ?? (def.w !== undefined ? def.w / ar : 1), w = h * ar;
+  if (def.at) return { x: def.at[0], y: def.at[1], w, h, pu, pv };
+  return { x: (pu - 0.5) * w, y: (0.5 - pv) * h, w, h, pu, pv };
+}
+
+// What a shot may change on a piece. Every frame starts from this, so a shot's code is a pure function of time.
+export const restState = (rest, def = {}) => ({
+  x: rest.x, y: rest.y, rot: 0, scale: 1, sx: 1, sy: 1, flip: false,      // rot in degrees, counter-clockwise
+  opacity: 1, visible: true, depth: def.depth ?? 0.5, z: def.z ?? 0,
+  frame: def.frames ? Object.keys(def.frames)[0] : null,
+  blur: 0, tint: null, bend: 0, wave: null, scroll: 0, shadow: 1, sheet: null,
+  text: def.text, reveal: 1,
+});
+
+// The 2D matrix [a, b, c, d, e, f] that takes a picture point (u, v) of the piece to the frame:
+// x = a u + c v + e, y = b u + d v + f.
+export function pieceMatrix(s, r) {
+  const a = s.rot * RAD, cos = Math.cos(a), sin = Math.sin(a);
+  const kx = s.scale * s.sx * (s.flip ? -1 : 1) * r.w, ky = s.scale * s.sy * r.h;
+  return [cos * kx, sin * kx, sin * ky, -cos * ky, s.x - cos * kx * r.pu - sin * ky * r.pv, s.y - sin * kx * r.pu + cos * ky * r.pv];
+}
+export const matMul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+export function matInv(m) {
+  const det = m[0] * m[3] - m[1] * m[2], a = m[3] / det, b = -m[1] / det, c = -m[2] / det, d = m[0] / det;
+  return [a, b, c, d, -(a * m[4] + c * m[5]), -(b * m[4] + d * m[5])];
+}
+export const matPoint = (m, u, v) => [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]];
+// A child is posed as if its parent stood at rest; whatever the parent does since then carries the child along.
+export const carry = (parentNow, parentRest, child) => matMul(matMul(parentNow, matInv(pieceMatrix(restState(parentRest), parentRest))), child);
+
+// ------------------------------------------------------------------ type
+// Progress of unit i of n (letters, words or lines) when the whole reveal stands at k: units start one after
+// another and overlap by `overlap` of their own duration.
+export function unitProgress(i, n, k, overlap = 0.6) {
+  const d = 1 / (1 + (n - 1) * (1 - overlap));
+  return clamp((k - i * d * (1 - overlap)) / d);
+}
