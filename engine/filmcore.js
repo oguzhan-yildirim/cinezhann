@@ -29,7 +29,9 @@ export function framePoint(x, y, depth, rig = RIG) {
 //   focus   depth of the sheet that x, y, k, orbit and rise refer to, and that stays sharp
 //   aperture   how fast sheets away from the focus go soft (0: everything sharp)
 //   shake   handheld amount (0: none)
-export const restCamera = () => ({ x: 0, y: 0, k: 1, zoom: 1, orbit: 0, rise: 0, pan: 0, tilt: 0, roll: 0, focus: 0.5, aperture: 0, shake: 0 });
+//   sheets  0..1: show every layer as the sheet it is (an outline around its canvas; whatever reaches past it is
+//           trimmed), for the shot that steps back and shows how the picture is built
+export const restCamera = () => ({ x: 0, y: 0, k: 1, zoom: 1, orbit: 0, rise: 0, pan: 0, tilt: 0, roll: 0, focus: 0.5, aperture: 0, shake: 0, sheets: 0 });
 
 // the three.js pose of a camera state: { x, y, z, yaw, pitch, roll, fov } for motion.js's poseCamera()
 export function cameraPose(c, rig = RIG) {
@@ -124,9 +126,16 @@ export const restState = (rest, def = {}) => ({
   x: rest.x, y: rest.y, rot: 0, scale: 1, sx: 1, sy: 1, flip: false,      // rot in degrees, counter-clockwise
   opacity: 1, visible: true, depth: def.depth ?? 0.5, z: def.z ?? 0,
   frame: def.frames ? Object.keys(def.frames)[0] : null,
-  blur: 0, tint: null, bend: 0, wave: null, scroll: 0, shadow: 1, sheet: null,
+  blur: 0, tint: null, bend: 0, wave: null, scroll: 0, shadow: 1, lift: 1,
   text: def.text, reveal: 1,
 });
+//   blur     pixels of a 1080-high frame          tint    ['#colour', amount 0..1]
+//   bend     degrees the far end curls around the pivot (counter-clockwise), along the piece's longer side
+//   wave     { amp, len, phase, pin, axis }: a sine of height amp and length len (frame units) running along the
+//            longer side ('x' or 'y' to choose); phase in turns; pin 1 holds the pivot still
+//   scroll   slides the picture inside an extended piece, in picture widths
+//   shadow   0..1 strength of the piece's shadow     lift   how far it is thrown (1: as the look says)
+//   reveal   0..1 of a text piece's entrance
 
 // The 2D matrix [a, b, c, d, e, f] that takes a picture point (u, v) of the piece to the frame:
 // x = a u + c v + e, y = b u + d v + f.

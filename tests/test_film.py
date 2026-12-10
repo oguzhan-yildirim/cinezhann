@@ -1,5 +1,7 @@
 """Rendered-frame tests of the film runtime. python3 -m unittest discover -s tests   (needs Chrome; no network)"""
+import math
 import shutil
+import statistics
 import subprocess
 import tempfile
 import unittest
@@ -17,6 +19,8 @@ MAGENTA = lambda r, g, b: r > 180 and g < 90 and b > 180
 CYAN = lambda r, g, b: r < 90 and g > 180 and b > 180
 DARK = lambda r, g, b: max(r, g, b) < 100
 BACKDROP = lambda r, g, b: abs(r - 128) < 6 and abs(g - 128) < 6 and abs(b - 128) < 6
+GREYISH = lambda r, g, b: abs(r - g) < 12 and abs(g - b) < 12
+MID = lambda r, g, b: GREYISH(r, g, b) and 140 < r < 243              # between the grey backdrop and white: a soft edge
 
 FILM = """
 const sq = (src, at, h, depth, more = {}) => ({ src, at, h, depth, shadow: false, ...more });
@@ -80,26 +84,43 @@ def render(proj, frames, film="film.js"):
     return r, out
 
 
+COLOURS = {"red": (255, 0, 0), "green": (0, 200, 0), "blue": (0, 0, 255), "yellow": (255, 255, 0), "cyan": (0, 255, 255), "white": (255, 255, 255),
+           "magenta": (255, 0, 255)}
+
+
+def project(proj, film):
+    """A project folder: the engine, a film and the flat-colour pictures the fixtures use."""
+    shutil.copytree(KIT / "engine", proj / "engine")
+    for name, colour in COLOURS.items():
+        Image.new("RGBA", (64, 64), (*colour, 255)).save(proj / f"{name}.png")
+    strip = Image.new("RGBA", (640, 180), (0, 0, 0, 0))            # clear above row 40, then red | blue
+    d = ImageDraw.Draw(strip); d.rectangle([0, 40, 319, 179], fill=(255, 0, 0, 255)); d.rectangle([320, 40, 639, 179], fill=(0, 0, 255, 255))
+    strip.save(proj / "strip.png")
+    half = Image.new("RGBA", (64, 64), (255, 0, 0, 255))           # red | blue
+    ImageDraw.Draw(half).rectangle([32, 0, 63, 63], fill=(0, 0, 255, 255))
+    half.save(proj / "half.png")
+    Image.new("RGBA", (16, 160), (0, 200, 0, 255)).save(proj / "bar.png")
+    Image.new("RGBA", (160, 16), (0, 0, 255, 255)).save(proj / "beam.png")
+    (proj / "film.js").write_text(film)
+    return proj
+
+
+def frames_of(proj, want):
+    r, out = render(proj, want)
+    assert r.returncode == 0, r.stderr[-3000:]
+    got = {}
+    for i in want:
+        with Image.open(out / f"f{i:05d}.png") as im:
+            got[i] = im.convert("RGB")
+    return got, r.stderr
+
+
 class FilmFrames(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        proj = cls.proj = Path(cls.tmp.name) / "p"
-        shutil.copytree(KIT / "engine", proj / "engine")
-        for name, colour in {"red": (255, 0, 0), "green": (0, 200, 0), "blue": (0, 0, 255), "yellow": (255, 255, 0), "cyan": (0, 255, 255), "white": (255, 255, 255)}.items():
-            Image.new("RGBA", (64, 64), (*colour, 255)).save(proj / f"{name}.png")
-        strip = Image.new("RGBA", (640, 180), (0, 0, 0, 0))
-        d = ImageDraw.Draw(strip); d.rectangle([0, 40, 319, 179], fill=(255, 0, 0, 255)); d.rectangle([320, 40, 639, 179], fill=(0, 0, 255, 255))
-        strip.save(proj / "strip.png")
-        (proj / "film.js").write_text(FILM)
-        cls.want = [0, 9, 10, 22, 27, 30, 37, 40, 45]
-        r, out = render(proj, cls.want)
-        assert r.returncode == 0, r.stderr[-3000:]
-        cls.log = r.stderr
-        cls.f = {}
-        for i in cls.want:
-            with Image.open(out / f"f{i:05d}.png") as im:
-                cls.f[i] = im.convert("RGB")
+        proj = cls.proj = project(Path(cls.tmp.name) / "p", FILM)
+        cls.f, cls.log = frames_of(proj, [0, 9, 10, 22, 27, 30, 37, 40, 45])
 
     @classmethod
     def tearDownClass(cls):
@@ -108,6 +129,8 @@ class FilmFrames(unittest.TestCase):
     def test_frames_have_the_size_and_count_the_film_asks_for(self):
         self.assertEqual(self.f[0].size, (W, H))
         self.assertIn("50 frames @ 10 fps", self.log)
+        self.assertIn("shot move: 0.00-1.00 s", self.log)
+        self.assertNotIn("undefined", self.log)
 
     def test_a_piece_goes_where_its_shot_puts_it(self):
         self.assertAlmostEqual(centre(self.f[0], RED)[0], W / 2 - 0.4 * H, delta=1.5)
@@ -177,15 +200,284 @@ class FilmFrames(unittest.TestCase):
             self.assertEqual(again.convert("RGB").tobytes(), self.f[27].tobytes())
 
 
+
+FILM2 = """
+const sq = (src, at, h, depth = 0.5, more = {}) => ({ src, at, h, depth, shadow: false, ...more });
+const wall = (src) => ({ pieces: { wall: { src, at: [0, 0], w: 1.8, depth: 0.5, shadow: false } } });
+const mono = (text, fill, at, more = {}) => ({ text, font: '700 100px monospace', fill, at, h: 0.2, shadow: false, ...more });
+export default {
+  title: 'extras', size: [640, 360], fps: 10,
+  look: { grain: 0, vignette: 0, paper: 0, backdrop: '#808080', shadow: { x: 0.05, y: 0, blur: 0, opacity: 1 }, sheet: { line: 6 } },
+  sets: {
+    pool: { pieces: {
+      dots: sq('red.png', [0, 0.3], 0.1, 0.5, { copies: 3 }),
+      under: sq('blue.png', [0.5, 0.3], 0.2, 0.5, { z: 1 }),
+      over: sq('green.png', [0.5, 0.3], 0.1),
+      ghost: sq('yellow.png', [-0.5, -0.3], 0.1),
+      hidden: sq('magenta.png', [-0.2, -0.3], 0.1),
+      half: sq('half.png', [0.1, -0.3], 0.2),
+      spin: sq('white.png', [0.5, -0.3], 0.2),
+      tinted: sq('white.png', [0, 0], 0.1),
+      mark: sq('cyan.png', [0, 0.1], 0.05),
+    } },
+    deform: { pieces: {
+      reed: { src: 'bar.png', at: [0.3, -0.4], h: 0.6, pivot: [0.5, 1], grid: [1, 24], depth: 0.5, shadow: false },
+      ribbon: { src: 'beam.png', at: [0, 0.33], w: 0.8, grid: [32, 1], depth: 0.5, shadow: false },
+      flag: { src: 'beam.png', at: [-0.8, -0.3], w: 0.8, pivot: [0, 0.5], grid: [32, 1], depth: 0.5, shadow: false },
+    } },
+    soft: { pieces: {
+      soft: sq('white.png', [0, 0.3], 0.2),
+      farCard: sq('white.png', [-0.5, -0.2], 0.2, 0),
+      midCard: sq('white.png', [0.5, -0.2], 0.2, 0.5),
+    } },
+    shade: { pieces: {
+      wall: sq('white.png', [0, 0], 0.9, 0.4),
+      caster: { src: 'red.png', at: [-0.3, 0.3], h: 0.1, depth: 0.6 },
+      flyer: { src: 'red.png', at: [-0.3, 0], h: 0.1, depth: 0.6 },
+      softy: { src: 'red.png', at: [-0.3, -0.3], h: 0.1, depth: 0.6, shadow: { x: 0.08, blur: 12 } },
+      nocast: sq('red.png', [0.3, 0.3], 0.1, 0.6),
+    } },
+    type: { pieces: {
+      word: mono('HHHH', '#ff00ff', [0, 0.3]),
+      pair: mono('HH HH', '#00ffff', [0, 0], { by: 'word' }),
+      clock: mono('1', '#ffff00', [0, -0.3]),
+    } },
+    wallR: wall('red.png'), wallB: wall('blue.png'),
+    sheets: { pieces: { strip: { src: 'strip.png', box: [0, 180, 640, 180], canvas: [640, 360], depth: 0.5, extend: 'mirror', shadow: false } } },
+    still: { pieces: { red: sq('red.png', [0, 0], 0.2) } },
+  },
+  shots: [
+    { id: 'pool', set: 'pool', from: 0, to: 1, act($, cam) {
+        $.dots.forEach((d, i) => { d.x = -0.5 + 0.2 * i; });
+        $.ghost.opacity = 0.5; $.hidden.visible = false; $.half.flip = true; $.spin.rot = 30;
+        $.tinted.tint = ['#ff0000', 1];
+        $.mark.x = cam.aspect > 1.7 ? 0.2 : -0.2;
+      } },
+    { id: 'deform', set: 'deform', from: 1, to: 2, act($) {
+        $.reed.bend = 90;
+        $.ribbon.wave = { amp: 0.08, len: 0.4, phase: 0 };
+        $.flag.wave = { amp: 0.08, len: 0.4, phase: 0.25, pin: 1 };
+      } },
+    { id: 'soft', set: 'soft', from: 2, to: 3, act($, cam) { $.soft.blur = 12; cam.aperture = 1; } },
+    { id: 'shade', set: 'shade', from: 3, to: 4, act($) { $.flyer.lift = 3; } },
+    { id: 'type', set: 'type', from: 4, to: 5, act($, cam, t) {
+        $.word.reveal = t < 0.5 ? 0.5 : 1;
+        $.pair.reveal = t < 0.5 ? 0.15 : 1;
+        $.clock.text = t < 0.5 ? '1' : '1111';
+      } },
+    { id: 'redwall', set: 'wallR', from: 5, to: 6 },
+    { id: 'bluewall', set: 'wallB', from: 6, to: 7, in: { type: 'whip', dur: 0.4 } },
+    { id: 'sheets', set: 'sheets', from: 7, to: 8, act($, cam, t) { cam.k = 0.5; cam.sheets = t < 0.5 ? 0 : 1; } },
+    { id: 'shake', set: 'still', from: 8, to: 9, act($, cam) { cam.shake = 4; } },
+  ],
+};
+"""
+
+
+def around(im, cx, cy, half):
+    return im.crop((cx - half, cy - half, cx + half, cy + half))
+
+
+def cells(im, pick, n):
+    """The span of the pixels pick() accepts, cut into n equal columns: [(x0, x1), ...]."""
+    xs = [i % im.width for i, p in enumerate(data(im)) if pick(*p)]
+    x0, x1 = min(xs), max(xs) + 1
+    return [(x0 + (x1 - x0) * k // n, x0 + (x1 - x0) * (k + 1) // n) for k in range(n)]
+
+
+def column(im, cell):
+    return im.crop((cell[0], 0, cell[1], im.height))
+
+
+class FilmExtras(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.proj = project(Path(cls.tmp.name) / "p", FILM2)
+        cls.f, cls.log = frames_of(cls.proj, [5, 15, 25, 35, 42, 47, 57, 60, 63, 72, 77, 81, 84, 87])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_copies_make_a_pool_of_the_same_piece(self):
+        im = self.f[5]
+        for x in (140, 212, 284):
+            self.assertTrue(RED(*im.getpixel((x, 72))), x)
+        self.assertAlmostEqual(count(im.crop((0, 0, 320, 130)), RED), 3 * 36 * 36, delta=300)
+
+    def test_z_puts_a_piece_above_later_ones_on_the_same_sheet(self):
+        self.assertTrue(BLUE(*self.f[5].getpixel((500, 72))))
+        self.assertEqual(count(self.f[5], GREEN), 0)
+
+    def test_opacity_visible_and_flip(self):
+        im = self.f[5]
+        for got, want in zip(im.getpixel((140, 288)), (191, 191, 64)):
+            self.assertAlmostEqual(got, want, delta=6)
+        self.assertEqual(count(im, MAGENTA), 0)
+        self.assertTrue(BLUE(*im.getpixel((338, 288))) and RED(*im.getpixel((374, 288))), "flipped: the blue half is on the left now")
+
+    def test_a_turned_piece_has_smooth_edges(self):
+        self.assertGreater(count(around(self.f[5], 500, 288, 60), MID), 100)
+
+    def test_tint_and_the_frame_aspect(self):
+        self.assertTrue(RED(*self.f[5].getpixel((320, 180))), "a white card tinted red")
+        self.assertTrue(CYAN(*self.f[5].getpixel((392, 144))), "act() can read cam.aspect")
+
+    def test_bend_curls_a_piece_around_its_pivot(self):
+        im = self.f[15]
+        self.assertTrue(GREEN(*im.getpixel((301, 187))), "a quarter turn of bend lays the tip to the left, a quarter circle away")
+        self.assertTrue(BACKDROP(*im.getpixel((428, 126))), "where the top of the straight piece would be")
+        self.assertTrue(GREEN(*im.getpixel((428, 318))), "the foot stays on the pivot")
+
+    def test_a_wave_runs_along_a_piece_and_can_be_pinned_at_the_pivot(self):
+        im = self.f[15]
+        self.assertTrue(BLUE(*im.getpixel((356, 32))) and BLUE(*im.getpixel((284, 90))), "crest and trough, a quarter wave from the middle")
+        self.assertTrue(BACKDROP(*im.getpixel((356, 61))))
+        self.assertTrue(BLUE(*im.getpixel((36, 288))), "the pinned end does not move")
+        self.assertTrue(BLUE(*im.getpixel((314, 317))) and BACKDROP(*im.getpixel((314, 282))), "the free end swings the full amount")
+
+    def test_blur_spreads_a_piece_and_keeps_its_middle(self):
+        im = self.f[25]
+        self.assertGreater(count(around(im, 320, 72, 50), MID), 800)
+        self.assertGreater(min(im.getpixel((320, 72))), 240)
+
+    def test_the_aperture_softens_sheets_away_from_the_focus(self):
+        im = self.f[25]
+        self.assertGreater(count(around(im, 140, 252, 55), MID), 800, "the far card is out of focus")
+        self.assertLess(count(around(im, 500, 252, 55), MID), 450, "the card on the focus sheet stays sharp")
+
+    def test_the_look_gives_every_piece_a_shadow_unless_it_opts_out(self):
+        im = self.f[35]
+        self.assertTrue(DARK(*im.getpixel((239, 72))), "the caster's shadow, thrown 0.05 to the right on the wall")
+        self.assertGreater(min(im.getpixel((455, 72))), 240, "shadow: false casts none")
+
+    def test_lift_throws_the_shadow_farther(self):
+        im = self.f[35]
+        self.assertTrue(DARK(*im.getpixel((266, 180))))
+        self.assertGreater(min(im.getpixel((239, 180))), 240, "the wall shows between the lifted piece and its shadow")
+
+    def test_a_shadow_can_be_soft(self):
+        im = self.f[35]
+        self.assertLess(max(im.getpixel((246, 288))), 110, "the middle of the shadow")
+        self.assertGreater(count(im.crop((232, 258, 280, 318)), lambda r, g, b: GREYISH(r, g, b) and 60 < r < 235), 250)
+
+    def test_letters_arrive_one_after_another(self):
+        full, part = self.f[47], self.f[42]
+        c = cells(full, MAGENTA, 4)
+        self.assertGreater(count(column(full, c[3]), MAGENTA), 300)
+        self.assertEqual(count(column(part, c[3]), lambda r, g, b: r > 140 and g < 120), 0, "half way through, the last letter has not started")
+        self.assertGreater(count(column(part, c[0]), MAGENTA), 0.9 * count(column(full, c[0]), MAGENTA), "and the first one is in")
+
+    def test_words_can_arrive_whole(self):
+        full, part = self.f[47], self.f[42]
+        c = cells(full, CYAN, 5)                                 # H H _ H H
+        self.assertEqual(count(column(part, c[3]), CYAN) + count(column(part, c[4]), CYAN), 0, "the second word has not started")
+        y0, y1 = centre(column(part, c[0]), CYAN)[1], centre(column(part, c[1]), CYAN)[1]
+        self.assertAlmostEqual(y0, y1, delta=0.75, msg="the letters of a word move together")
+        self.assertGreater(y0, centre(column(full, c[0]), CYAN)[1] + 4, "and are still on their way up")
+
+    def test_the_text_of_a_piece_can_change_while_the_film_runs(self):
+        self.assertGreater(count(self.f[42], YELLOW), 100)
+        self.assertGreater(count(self.f[47], YELLOW), 3 * count(self.f[42], YELLOW))
+
+    def test_a_whip_carries_one_shot_out_and_the_next_one_in(self):
+        self.assertTrue(RED(*self.f[57].getpixel((580, 180))), "before the window the old shot is alone")
+        mid = self.f[60]
+        self.assertTrue(RED(*mid.getpixel((60, 180))) and BLUE(*mid.getpixel((580, 180))), "on the cut the seam crosses the middle of the frame")
+        self.assertTrue(BLUE(*self.f[63].getpixel((60, 180))))
+
+    def test_sheets_show_a_layer_as_a_sheet_and_trim_what_reaches_past_it(self):
+        off, on = self.f[72], self.f[77]
+        self.assertFalse(BACKDROP(*off.getpixel((40, 250))), "pulled back, the extended strip still fills the width")
+        self.assertTrue(BACKDROP(*off.getpixel((320, 91))))
+        self.assertTrue(BACKDROP(*on.getpixel((40, 250))), "as a sheet it ends where the canvas of its picture ends")
+        self.assertTrue(RED(*on.getpixel((300, 250))))
+        self.assertGreater(min(on.getpixel((320, 91))), 180, "the outline of the sheet")
+
+    def test_shake_moves_the_frame_a_little_and_differently_over_time(self):
+        at = [centre(self.f[i], RED) for i in (81, 84, 87)]
+        far = [math.hypot(x - W / 2, y - H / 2) for x, y in at]
+        self.assertGreater(max(far), 0.5)
+        self.assertLess(max(far), 14)
+        self.assertGreater(max(math.dist(a, b) for a in at for b in at), 0.2)
+
+
+LOOK = """export default { size: [640, 360], fps: 10, look: { backdrop: '#808080', LOOK },
+  sets: { s: { pieces: { red: { src: 'red.png', at: [0, 0], h: 0.2, depth: 0.5, shadow: false } } } },
+  shots: [{ id: 'a', set: 's', from: 0, to: 1 }] };"""
+
+
+def levels(im, cx, cy, half=10):
+    return [p[1] for p in data(around(im, cx, cy, half))]
+
+
+class FilmLook(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def film(self, look, frames):
+        self.proj = project(Path(self.tmp.name) / "p", LOOK.replace("LOOK", look))
+        return frames_of(self.proj, frames)[0]
+
+    def test_vignette_grade_and_paper(self):
+        f = self.film("grain: 0, vignette: 0.5, paper: 0.5, grade: { saturation: 0 }", [0, 5])
+        flat, corner = levels(f[0], 250, 100), levels(f[0], 10, 10)
+        self.assertLess(statistics.mean(corner), statistics.mean(flat) - 30, "the corners are darker")
+        self.assertTrue(GREYISH(*f[0].getpixel((320, 180))), "saturation 0 leaves no colour in the red square")
+        self.assertGreater(statistics.pstdev(flat), 1.5, "paper has a tooth")
+        self.assertEqual(f[0].tobytes(), f[5].tobytes(), "and it stays put from frame to frame")
+
+    def test_grain_changes_every_frame_and_is_still_repeatable(self):
+        f = self.film("grain: 0.1, vignette: 0, paper: 0", [0, 5])
+        self.assertGreater(statistics.pstdev(levels(f[0], 250, 100)), 2)
+        self.assertNotEqual(f[0].tobytes(), f[5].tobytes())
+        again = frames_of(self.proj, [5])[0]
+        self.assertEqual(again[5].tobytes(), f[5].tobytes())
+
+
 class FilmChecks(unittest.TestCase):
     def test_a_broken_film_is_refused_with_its_reason(self):
         with tempfile.TemporaryDirectory() as tmp:
-            proj = Path(tmp) / "p"
-            shutil.copytree(KIT / "engine", proj / "engine")
-            (proj / "film.js").write_text("export default { size: [64, 36], fps: 10, sets: {}, shots: [{ id: 'a', set: 'nope', from: 0, to: 1 }] };")
+            proj = project(Path(tmp) / "p", "export default { size: [64, 36], fps: 10, sets: {}, shots: [{ id: 'a', set: 'nope', from: 0, to: 1 }] };")
             r, _ = render(proj, [0])
             self.assertNotEqual(r.returncode, 0)
             self.assertIn('shot "a" uses set "nope"', r.stderr)
+
+    def refused(self, film, files=()):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = project(Path(tmp) / "p", film)
+            for src, name in files:
+                shutil.copy(src, proj / name)
+            r, out = render(proj, [0])
+            return r, (Image.open(out / "f00000.png").convert("RGB") if r.returncode == 0 else None)
+
+    def test_a_pose_the_piece_does_not_have_stops_the_render(self):
+        r, _ = self.refused("""export default { size: [64, 36], fps: 10,
+          sets: { s: { pieces: { bird: { frames: { a: 'red.png', b: 'blue.png' }, at: [0, 0], h: 0.2 } } } },
+          shots: [{ id: 'a', set: 's', from: 0, to: 1, act($) { $.bird.frame = 'nope'; } }] };""")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('piece "bird" has no pose "nope" (it has: a, b)', r.stderr)
+
+    TYPE = """export default { size: [640, 360], fps: 10, look: { backdrop: '#808080' }, FONTS
+      sets: { s: { pieces: {
+        ours: { text: 'HHHH', font: 'Film Face', weight: 800, fill: '#ff00ff', at: [0, 0.25], h: 0.2, shadow: false },
+        other: { text: 'HHHH', font: 'No Such Face', weight: 800, fill: '#00ffff', at: [0, -0.25], h: 0.2, shadow: false } } } },
+      shots: [{ id: 'a', set: 's', from: 0, to: 1 }] };"""
+
+    def test_a_film_brings_its_own_fonts(self):
+        font = KIT / "examples" / "valley" / "fonts" / "Inter-ExtraBold.woff2"
+        r, im = self.refused(self.TYPE.replace("FONTS", "fonts: [{ family: 'Film Face', src: 'face.woff2', weight: 800 }],"), [(font, "face.woff2")])
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        ours, other = count(im, MAGENTA), count(im, CYAN)
+        self.assertGreater(ours, 1500)
+        self.assertGreater(abs(ours - other), 0.03 * ours, "the film's face is not the fallback face")
+
+    def test_a_font_that_cannot_be_loaded_stops_the_render(self):
+        r, _ = self.refused(self.TYPE.replace("FONTS", "fonts: [{ family: 'Film Face', src: 'fonts/none.woff2' }],"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('cannot load the font "Film Face" from fonts/none.woff2', r.stderr)
 
 
 if __name__ == "__main__":
