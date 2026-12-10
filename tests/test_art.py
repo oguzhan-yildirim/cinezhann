@@ -107,6 +107,64 @@ class Plan(unittest.TestCase):
         self.assertIn("next: set:square", r.stdout)
 
 
+class StandIns(unittest.TestCase):
+    """Labelled stand-in cut-outs from the plan, where take would put the real ones: a film can be timed before any art."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.proj = project(self.tmp / "film")
+
+    def art(self, *args):
+        return subprocess.run([sys.executable, str(ART), *map(str, args)], capture_output=True, text=True)
+
+    def test_every_piece_the_plan_names_gets_a_stand_in_where_take_would_put_it(self):
+        r = self.art("stand-ins", self.proj)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        sq = json.loads((self.proj / "art" / "square" / "pieces.json").read_text())
+        self.assertTrue(sq["stand_in"])
+        self.assertEqual(list(sq["pieces"]), ["plate", "fountain", "tree"])
+        W, H = sq["canvas"]
+        for name, p in sq["pieces"].items():
+            x, y, w, h = p["box"]
+            self.assertTrue(0 <= x and 0 <= y and x + w <= W and y + h <= H, name)
+            with Image.open(self.proj / "art" / "square" / p["src"]) as im:
+                self.assertEqual(im.size, (w, h))
+                self.assertEqual(im.mode, "RGBA")
+        poses = json.loads((self.proj / "art" / "barber-stand" / "pieces.json").read_text())["pieces"]
+        self.assertEqual(list(poses), ["stand", "point", "laugh"])
+        self.assertIn("foot", poses["stand"])
+        self.assertIn("mid", poses["stand"])
+        props = json.loads((self.proj / "art" / "props" / "pieces.json").read_text())["pieces"]
+        self.assertEqual(list(props), ["razor", "towel"])
+
+    def test_a_stand_in_faces_the_way_its_pose_says(self):
+        self.art("stand-ins", self.proj)
+        poses = json.loads((self.proj / "art" / "barber-stand" / "pieces.json").read_text())["pieces"]
+        with Image.open(self.proj / "art" / "barber-stand" / poses["stand"]["src"]) as im:   # "facing right"
+            a = im.getchannel("A")
+            w, h = a.size
+            left = sum(a.crop((0, 0, w // 2, h // 3)).tobytes())
+            right = sum(a.crop((w // 2, 0, w, h // 3)).tobytes())
+        self.assertGreater(right, left * 1.1, "the nose is on the side it faces")
+
+    def test_stand_ins_are_not_done_and_real_art_replaces_them(self):
+        self.art("stand-ins", self.proj)
+        r = self.art("status", self.proj)
+        self.assertRegex(r.stdout, r"stand-in\s+sheet:barber/stand")
+        self.assertIn("next: test", r.stdout)
+        r = self.art("take", self.proj, "sheet:barber/stand", sheet(self.tmp / "s.png", 3))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("stand_in", json.loads((self.proj / "art" / "barber-stand" / "pieces.json").read_text()))
+        self.assertRegex(self.art("status", self.proj).stdout, r"done\s+sheet:barber/stand")
+
+    def test_real_art_is_never_replaced_by_a_stand_in(self):
+        self.art("take", self.proj, "sheet:barber/stand", sheet(self.tmp / "s.png", 3))
+        before = (self.proj / "art" / "barber-stand" / "pieces.json").read_text()
+        self.art("stand-ins", self.proj)
+        self.assertEqual((self.proj / "art" / "barber-stand" / "pieces.json").read_text(), before)
+
+
 class Take(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

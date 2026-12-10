@@ -55,7 +55,9 @@ brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânla
   yazar; `art.py` bunları tutarlılığı koruyan sırayla ister (stil denemesi, set, katmanlar, poz sayfaları, nesneler).
   Gemini uygulamasında her cevabı `art.py take` yerine koyar, keser, plandaki adlarla adlandırır; gerçek saydamlığı
   olmayan ya da poz sayısı tutmayan sayfayı kesmeden geri yollar. API anahtarı varsa `art.py make` hepsini kendisi
-  ister, her görseli uyması gereken görsellerle birlikte gönderir.
+  ister, her görseli uyması gereken görsellerle birlikte gönderir. Görseller gelmeden `art.py stand-ins` plandaki
+  her katman, poz ve nesne için etiketli yer tutucu kesikler koyar: film, sesi ve animatiği ilk gün yazılır, gerçek
+  görseller geldikçe yerlerine oturur.
 - **Tek film, her kadraj.** 16:9 kurulan film 9:16 da çıkar: her plana bir `keep()` satırı, kamera dikeyde oyuncuyu
   kadrajda tutsun diye gerektiği kadar kayar, sığmazsa geri çekilir, setin kenarını asla göstermez; yatay film
   bayt bayt aynı kalır. Yazılar `orient()` ve `pin()` ile kadraja göre yer alır. Simit'in dikey hâli böyle yapıldı.

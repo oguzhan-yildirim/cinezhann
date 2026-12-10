@@ -61,7 +61,9 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    a sheet without real transparency or with the wrong number of figures); `art.py status` says what is next. With
    a key: `art.py make PROJECT` asks for every step in order, each with the pictures it must match. Otherwise the Gemini app
    and the user's downloads (`references/nano-banana-3.md`, "Art for a film"). Show every picture before cutting it.
-   Never ask the model twice for the same thing.
+   Never ask the model twice for the same thing. Do not wait for the art to write the film: `art.py stand-ins
+   PROJECT` puts a labelled cut-out wherever a layer, pose or prop of the plan will go (the same files `take` writes),
+   so film.js, the sound and `make.py animatic` run on day one; each `take` replaces its stand-ins with the real art.
 4. **Pieces.** `art.py take` and `make` cut them for you; by hand, `pieces.py trim LAYERS art/deck/` for the layers
    of a place (each piece remembers where it sat), `pieces.py split SHEET art/gull/ --names stand,look,grab` for a
    sheet. Check the cut-outs on a contact sheet.

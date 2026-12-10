@@ -54,7 +54,9 @@ brief ─► beat sheet ─► Nano Banana 3: each place split into layers, pose
   description) and the props; `art.py` asks for them in the order that keeps a film consistent (style test, set,
   layers, pose sheets, props). From the Gemini app, `art.py take` files each answer, cuts it and names the pieces
   from the plan, and sends back a sheet without real transparency or with the wrong number of figures. With a key,
-  `art.py make` asks for all of it, each picture sent with the pictures it must match.
+  `art.py make` asks for all of it, each picture sent with the pictures it must match. Before any picture,
+  `art.py stand-ins` puts a labelled cut-out wherever the plan's layers, poses and props will go: the film, its
+  sound and its animatic are written on day one, and the real art drops into place as it comes.
 - **One film, every frame.** A film composed for 16:9 also comes out 9:16: one `keep()` line per shot and the
   camera pans just far enough to hold the actor in the tall frame, steps back when it must, never shows past the
   side of a set; the 16:9 film stays byte for byte the same. Type finds its place with `orient()` and `pin()`. The

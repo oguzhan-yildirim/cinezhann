@@ -96,6 +96,10 @@ a style test, each set and its layers, each character's sheets, one prop sheet.
 - `art.py make PROJECT` does the same through the API. Each picture goes with the pictures it must match: sets and
   first sheets with the style test, later sheets with the character's first sheet ("exactly the same"), props with
   both. A step that is done is never asked again; `--dry-run` prints the requests.
+- `art.py stand-ins PROJECT` draws labelled stand-ins for every layer, pose and prop not in yet, in the files `take`
+  writes (`pieces.json` marked `stand_in`): the film can be written, scored and timed before the first picture.
+  Poses face the way their description says ("facing left"). `status` shows them as `stand-in`; real art is never
+  replaced by one.
 
 ## Without an API key: the Gemini app
 

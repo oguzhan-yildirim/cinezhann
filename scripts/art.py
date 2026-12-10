@@ -5,6 +5,8 @@
   art.py take PROJECT STEP FILE|FOLDER ...      file one answer saved from the Gemini app and cut it (test, set:NAME,
                                                 layers:NAME, sheet:CHARACTER/SHEET, props)
   art.py status PROJECT                         what is done, what comes next
+  art.py stand-ins PROJECT                      labelled stand-in cut-outs for every piece not yet drawn, where take puts
+                                                the real ones: time the film (make.py animatic) before any art exists
   art.py make PROJECT [--only STEP,...] [--dry-run] [--force]     the same steps through the API (nb3.py, a key)
 
 art/plan.json says what the film needs, in the style of PROJECT/style.json (styles.py):
@@ -115,10 +117,16 @@ def pieces_dir(project, step):
     return project / "art" / {"layers": step.name, "sheet": step.name.replace("/", "-"), "props": "props"}.get(step.kind, "")
 
 
+def standing_in(project, step):
+    """True when the step's pieces are stand-ins, waiting for the real art."""
+    f = pieces_dir(project, step) / "pieces.json"
+    return step.kind in ("layers", "sheet", "props") and f.is_file() and bool(json.loads(f.read_text()).get("stand_in"))
+
+
 def done(project, step):
     if step.kind in ("test", "set"):
         return source_of(project, step) is not None
-    return (pieces_dir(project, step) / "pieces.json").is_file()
+    return (pieces_dir(project, step) / "pieces.json").is_file() and not standing_in(project, step)
 
 
 def refs(project, plan, step):
@@ -255,8 +263,114 @@ def status(project):
     for step in steps(plan):
         ok = done(project, step)
         nxt = nxt or (None if ok else step.id)
-        print(f"  {'done' if ok else 'todo':5s} {step.id}")
+        print(f"  {'done' if ok else 'stand-in' if standing_in(project, step) else 'todo':8s} {step.id}")
     print(f"[art] next: {nxt}" if nxt else "[art] every picture is in and cut")
+
+
+# ------------------------------------------------------------------ stand-ins
+CANVAS = (2720, 1530)                    # what Nano Banana 3 answers with
+
+
+def _colours(style):
+    roles = {c.get("role"): c["hex"] for c in style.get("palette", [])}
+    rgb = lambda h: tuple(int(h.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))  # noqa: E731
+    return rgb(roles.get("ground", "#d8d2c4")), rgb(roles.get("ink", "#2b2b2b")), rgb(roles.get("accent", "#c0392b"))
+
+
+def _font(size):
+    from PIL import ImageFont
+    try:
+        return ImageFont.truetype("DejaVuSans-Bold.ttf", size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def _label(d, box, text, fill):
+    x0, y0, x1, y1 = box
+    size = max(12, min(int((x1 - x0) / max(4, len(text)) * 1.5), int((y1 - y0) / 5), 90))
+    f = _font(size)
+    w = d.textlength(text, font=f)
+    d.text(((x0 + x1 - w) / 2, (y0 + y1) / 2 - size / 2), text, fill=fill, font=f)
+
+
+def _stand_in(kind, name, w, h, colours, facing=1):
+    """A flat labelled cut-out: a block for a layer, a figure with a head and a nose for a pose, a disc for a prop."""
+    from PIL import Image, ImageDraw
+    ground, ink, accent = colours
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    line = max(3, w // 60)
+    if kind == "pose":
+        r = min(w, h) * 0.22                                  # head
+        cx = w / 2 + facing * w * 0.04
+        d.rounded_rectangle([w * 0.18, r * 1.8, w * 0.82, h - 1], radius=int(w * 0.15), fill=(*ink, 235), outline=(*accent, 255), width=line)
+        d.ellipse([cx - r, 2, cx + r, 2 + 2 * r], fill=(*ink, 235), outline=(*accent, 255), width=line)
+        nose = cx + facing * r * 0.9
+        d.polygon([(nose, r * 0.8), (nose + facing * r * 0.75, r * 1.15), (nose, r * 1.4)], fill=(*accent, 255))
+        _label(d, (w * 0.18, h * 0.45, w * 0.82, h * 0.75), name, ground)
+    elif kind == "prop":
+        d.ellipse([line, line, w - line, h - line], fill=(*ink, 225), outline=(*accent, 255), width=line)
+        _label(d, (0, 0, w, h), name, ground)
+    else:
+        d.rounded_rectangle([0, 0, w - 1, h - 1], radius=int(min(w, h) * 0.08), fill=(*ink, 215), outline=(*accent, 255), width=line)
+        _label(d, (0, 0, w, h), name, ground)
+    return im
+
+
+def _plate(colours):
+    """The bare backdrop: the style's ground colour, a little brighter in the middle."""
+    from PIL import Image, ImageDraw, ImageFilter
+    ground = colours[0]
+    W, H = CANVAS
+    im = Image.new("RGB", CANVAS, tuple(int(c * 0.82) for c in ground))
+    ImageDraw.Draw(im).ellipse([W * 0.12, H * 0.05, W * 0.88, H * 0.95], fill=ground)
+    return im.filter(ImageFilter.GaussianBlur(W // 12)).convert("RGBA")
+
+
+def _write(out, pieces, images):
+    tmp = out.with_name(out.name + ".part")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    for name, im in images.items():
+        im.save(tmp / f"{name}.png")
+    (tmp / "pieces.json").write_text(json.dumps({"canvas": list(CANVAS), "stand_in": True, "pieces": pieces}, indent=1) + "\n")
+    shutil.rmtree(out, ignore_errors=True)
+    tmp.rename(out)
+
+
+def stand_ins(project):
+    """Stand-ins for every step whose real pieces are not in yet; real art is never touched."""
+    project, plan, style = load(project)
+    colours = _colours(style)
+    W, H = CANVAS
+    made = []
+    for step in steps(plan):
+        if step.kind not in ("layers", "sheet", "props") or done(project, step):
+            continue
+        pieces, images = {}, {}
+        if step.kind == "layers":
+            images["plate"], pieces["plate"] = _plate(colours), {"src": "plate.png", "box": [0, 0, W, H]}
+            n = len(step.names)
+            for i, name in enumerate(step.names):                 # far to near: nearer ones lower and wider
+                w, h = int(W / (n + 1) * (1.1 + 0.3 * i / max(1, n))), int(H * (0.42 - 0.08 * i / max(1, n)))
+                x = int((i + 0.5) / n * W - w / 2)
+                y = int(H * (0.55 + 0.25 * i / max(1, n)) - h / 2)
+                x, y = max(0, min(W - w, x)), max(0, min(H - h, y))
+                images[name], pieces[name] = _stand_in("layer", name, w, h, colours), {"src": f"{name}.png", "box": [x, y, w, h]}
+        else:
+            n = len(step.names)
+            kind = "pose" if step.kind == "sheet" else "prop"
+            for i, (name, what) in enumerate(zip(step.names, step.what)):
+                facing = -1 if "facing left" in what.lower() else 1
+                w, h = (int(min(W / n * 0.8, H * 0.34)), int(H * 0.75)) if kind == "pose" else (int(min(W / n * 0.7, H * 0.3)),) * 2
+                x, y = int((i + 0.5) * W / n - w / 2), int(H * 0.9 - h)
+                images[name] = _stand_in(kind, name, w, h, colours, facing)
+                pieces[name] = {"src": f"{name}.png", "box": [x, y, w, h], "mid": [0.5, 0.5], "foot": [0.5, 1.0]}
+        _write(pieces_dir(project, step), pieces, images)
+        made.append(step.id)
+    print(f"[art] stand-ins: {', '.join(made) or 'none needed, every piece is real'}")
+    if made:
+        print("[art] the film plays with them now (make.py animatic); art.py take replaces each with the real art")
 
 
 def make(project, only=None, dry=False, force=False):
@@ -296,7 +410,7 @@ def make(project, only=None, dry=False, force=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("prompts", "status"):
+    for name in ("prompts", "status", "stand-ins"):
         sub.add_parser(name).add_argument("project")
     t = sub.add_parser("take")
     t.add_argument("project")
@@ -312,6 +426,8 @@ def main():
         write_prompts(a.project)
     elif a.cmd == "status":
         status(a.project)
+    elif a.cmd == "stand-ins":
+        stand_ins(a.project)
     elif a.cmd == "take":
         take(a.project, a.step, a.files)
     else:
