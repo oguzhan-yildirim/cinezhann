@@ -26,13 +26,15 @@ python3 KIT/scripts/audio.py master audio/try.wav audio/try.master.wav
 | `S.noise({ at, dur, color, seed, gain, env, pan, space, filter })` | white, pink or brown noise, seeded: wind, water, engine, breath, paper, a whoosh |
 | `S.pluck({ at, f, dur, ring, bright, gain, pan, space, seed })` | a plucked string (Karplus-Strong): saz, pizzicato, a ticking glass |
 | `S.sample({ src, at, from, dur, gain, env, pan, space, filter })` | a recording (wav, mp3, ogg) relative to film.js: `from` seconds into the file, `dur` seconds of it; resampled to 48 kHz; a missing file stops the render with its name |
+| `S.voice({ src, at, gain, pan, space, filter })` | a line of narration (a take from `voice.py`); every sound marked `duck: true` steps back under it |
+| `S.duck({ depth, attack, release })` | how far (dB, default -9) and how fast (s, 0.12 and 0.4) the ducked sounds step back |
 | `S.room({ decay, tone, gain, pre, seed })` | the one shared space; every `space` send goes there |
 | `S.limit({ ceiling, release })` | a limiter on the master bus, dB |
 | `S.hz('D4')`, `S.db(-6)` | a note's frequency; a level in dB as a factor |
 
 `at` is film seconds, `dur` seconds, `gain` dB. `env` is `[[t, level], ...]` with t from `at` and level 0..1,
 joined by straight ramps (without one a sound gets 5 ms fades). `pan` -1..1. `space` 0..1 is the room send.
-`filter` is `{ type: 'lowpass' | 'highpass' | 'bandpass' | 'peaking' | 'notch', f, q, gain }` or a list of them, and
+`duck: true` on any sound (the music, a bed) puts it on the bus that makes room for the voice. `filter` is `{ type: 'lowpass' | 'highpass' | 'bandpass' | 'peaking' | 'notch', f, q, gain }` or a list of them, and
 its `f` may glide too. Write small instruments as functions (`cry(at)`, `flap(at)`, `thud(at, size)`) and call them
 from the same constants the picture uses, so a retimed cue moves its sound with it.
 
@@ -70,6 +72,37 @@ from the same constants the picture uses, so a retimed cue moves its sound with 
 
 You can measure loudness, peaks and spectra; you cannot hear the mix. Every draft goes to the user with the
 seconds that matter named and a request to listen on headphones and on a phone speaker.
+
+## Narration
+
+The voice is the user's choice, by ear, and never the raw text-to-speech: it gets the film's own treatment.
+
+```bash
+python3 KIT/scripts/voice.py audition --voices Kore,Sulafat,Charon,Achernar --text "the film's first line" --out audio/audition
+# the user listens and picks; then every line, in the picked voice and delivery:
+python3 KIT/scripts/voice.py say --lines audio/lines.json --out audio/vo --voice Sulafat --style "warm, unhurried, a smile in it"
+python3 KIT/scripts/voice.py list                     # media (close, radio, phone, tape, megaphone) and spaces
+python3 KIT/scripts/voice.py treat audio/vo/*.wav --medium close --space room --out audio/vo-t
+python3 KIT/scripts/voice.py captions --lines audio/lines.json --vo audio/vo-t --out audio/captions.json
+python3 KIT/scripts/voice.py srt --lines audio/lines.json --vo audio/vo-t --out film.srt     # for the upload
+```
+
+`audio/lines.json` holds every line with the second it starts (`{"lines": [{"id": "VO1", "at": 2.1, "text": ...}]}`),
+and film.js reads the same file, so the picture, the voice and the captions share one clock:
+
+```js
+import script from './audio/lines.json' with { type: 'json' };
+import captions from './audio/captions.json' with { type: 'json' };
+// in the film: captions: { ...captions, h: 0.055, fill: '#fff6e6', stroke: '#151a21', y: -0.38, by: 'word' }
+sound(S) {
+  for (const line of script.lines) S.voice({ src: `audio/vo-t/${line.id}.wav`, at: line.at });
+  S.tone({ ..., duck: true });                        // the music makes room for every line
+}
+```
+
+- Leave room: a line lands in a pause of the action or on a held shot, never on top of the biggest sound.
+- A treated line sits at -20 LUFS, so lines match; the master brings the whole film to -14.
+- The same line, voice and delivery are never asked for twice (`--force` for a new take of `--only VO3`).
 
 ## Recordings first
 

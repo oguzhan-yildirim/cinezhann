@@ -482,6 +482,24 @@ class FilmProjects(unittest.TestCase):
             for got, want in zip(im.getpixel((80, 45)), (51, 102, 153)):
                 self.assertAlmostEqual(got, want, delta=12, msg="the film's backdrop")
 
+    def test_a_draft_can_leave_the_captions_out(self):
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "cap"
+            subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film"], check=True, capture_output=True)
+            (proj / "film.js").write_text(TINY_FILM.replace("look: {", "captions: { h: 0.2, fill: '#ffffff', y: 0, by: 'cue', "
+                                                            "cues: [{ start: 0, end: 1.5, lines: ['WWWW'] }] }, look: {"))
+            from PIL import Image
+            whites = {}
+            for flag in ([], ["--no-captions"]):
+                r = subprocess.run([sys.executable, str(KIT / "scripts/make.py"), "stills", str(proj), "--times", "0.5", *flag],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, (r.stdout + r.stderr)[-3000:])
+                im = Image.open(sorted((proj / "renders" / "stills").glob("f*.jpg"))[0]).convert("RGB")
+                pixels = im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()
+                whites[bool(flag)] = sum(1 for px in pixels if min(px) > 200)
+            self.assertGreater(whites[False], 200)
+            self.assertEqual(whites[True], 0)
+
     def test_the_film_starter_plays_as_it_is(self):
         with tempfile.TemporaryDirectory() as d:
             proj = Path(d) / "first"

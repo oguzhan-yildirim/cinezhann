@@ -39,6 +39,10 @@ brief ─► beat sheet ─► Nano Banana 3: each place split into layers, pose
 - **Sound written in the film.** `sound(S)` places tones, seeded noise, plucked strings and recordings
   (`S.sample`) on the same cue constants as the picture, in one shared room; `make.py` renders it with the picture
   and masters it to -14 LUFS / -1 dBTP.
+- **Narration and captions.** `voice.py` speaks the script through Gemini TTS (30 voices, delivery in plain
+  words) or ElevenLabs, auditions voices for you to pick by ear, gives the voice the film's own treatment (close,
+  radio, phone, tape, megaphone; dry, room, hall, street), ducks the music under every line, burns word-by-word
+  captions into the film and writes the SRT for the upload.
 - **No API key needed.** The art can come from the Gemini app; `references/nano-banana-3.md` has the prompts that
   worked for sets, pose sheets and prop sheets.
 
@@ -87,6 +91,7 @@ engine/film.js       the film runtime (three.js): sets of sheets, pieces, poses,
 engine/sound.js      the film's sound: tones, noise, plucks, recordings, room, limiter (OfflineAudioContext)
 engine/filmcore.js   the maths of a film without a browser (camera rig, timeline, checks), tested
 scripts/pieces.py    cut-outs from layers (trim) and from pose or prop sheets (split)
+scripts/voice.py     narration: Gemini TTS or ElevenLabs, auditions, voice treatments, captions, SRT
 scripts/nb3.py       Nano Banana 3 through the API: generate, decompose, svg, isolate, plate, depth (cached)
 scripts/capture.mjs  deterministic frame and sound capture in headless Chrome, then ffmpeg
 scripts/make.py      stills / draft / final / serve

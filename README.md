@@ -40,6 +40,10 @@ brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânla
 - **Ses filmin içinde yazılır.** `sound(S)` tonları, tohumlu gürültüyü, telli çalgı seslerini ve ses kayıtlarını
   (`S.sample`) resimle aynı işaret sabitlerine, ortak bir mekân yankısına yerleştirir; `make.py` sesi resimle birlikte
   çıkarır ve -14 LUFS / -1 dBTP'ye ayarlar.
+- **Seslendirme ve altyazı.** `voice.py` metni Gemini TTS (30 ses, okuma tarzı düz cümleyle) ya da ElevenLabs ile
+  seslendirir, kulakla seçmen için sesleri dinletir, sese filmin kendi işlemesini verir (yakın, radyo, telefon,
+  bant, megafon; kuru, oda, salon, sokak), her cümlede müziği kısar, filme kelime kelime altyazı basar ve
+  yükleme için SRT yazar.
 - **API anahtarı şart değil.** Görseller Gemini uygulamasından gelebilir; mekânlar, poz sayfaları ve nesne
   sayfaları için işe yarayan istemler `references/nano-banana-3.md` içinde.
 
@@ -88,6 +92,7 @@ engine/film.js       film motoru (three.js): tabaka setleri, parçalar, pozlar, 
 engine/sound.js      filmin sesi: ton, gürültü, telli ses, kayıt, yankı, sınırlayıcı (OfflineAudioContext)
 engine/filmcore.js   tarayıcı gerektirmeyen film matematiği (kamera düzeni, zaman çizelgesi, kontroller), testli
 scripts/pieces.py    katmanlardan (trim) ve poz ya da nesne sayfalarından (split) parça kesme
+scripts/voice.py     seslendirme: Gemini TTS ya da ElevenLabs, ses seçme, ses işleme, altyazı, SRT
 scripts/nb3.py       API ile Nano Banana 3: generate, decompose, svg, isolate, plate, depth (önbellekli)
 scripts/capture.mjs  headless Chrome ile deterministik kare ve ses yakalama, sonra ffmpeg
 scripts/make.py      stills / draft / final / serve

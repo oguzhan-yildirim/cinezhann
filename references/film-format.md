@@ -35,6 +35,7 @@ export default ({ MOTION: M, EASE, lerp, layers, poses }) => ({        // or exp
 | `sets` | name → `{ pieces, backdrop, fov, near, far }`: the pieces that live together, drawn as one stack of sheets |
 | `shots` | back to back: each `from` is the previous `to` (checked before the first frame) |
 | `sound(S, KIT)` | schedules the film's sound: `references/sound.md` |
+| `captions` | `{ cues: [{ start, end, lines }], font, weight, italic, h, fill, stroke, box, y, by }`: words over the finished frame, after the grade, whatever the camera does; `by: 'word'` (each word as it is spoken) or `'cue'`. `voice.py captions` writes the cues; `make.py ... --no-captions` renders without them |
 
 The default export may be a function: it receives the kit's helpers (`MOTION`, `EASE`, `TAU`, `lerp`, `clamp`,
 `noise1`, `layers`, `poses`, `planeHeight`, `RIG`, `unitProgress`) and returns the film, so a film needs no import

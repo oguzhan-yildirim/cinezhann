@@ -264,6 +264,66 @@ function drawType(p, text, reveal) {
   t.texture.needsUpdate = true;
 }
 
+// ------------------------------------------------------------------ captions
+// film.captions = { cues: [{ start, end, lines: ['words', ...] }], font, weight, h, fill, stroke, box, y, by }
+// (voice.py captions writes the cues from the narration). Words appear as they are spoken (by: 'word', each at its
+// share of the cue's time by its letters) or the whole cue at once (by: 'cue'). ?captions=0 leaves them out.
+function makeCaptions(def, look, W, H) {
+  if (!def || !(def.cues || []).length || Q.get('captions') === '0') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const g = canvas.getContext('2d');
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.NoColorSpace;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false })));
+  const cues = [...def.cues].sort((a, b) => a.start - b.start);
+  const px = Math.round((def.h ?? 0.055) * H), lead = px * (def.lineHeight ?? 1.2);
+  const font = `${def.italic ? 'italic ' : ''}${def.weight ?? 800} ${px}px ${def.font || 'sans-serif'}`;
+  let shown = '';
+  return {
+    scene,
+    draw(T) {
+      const n = cues.findIndex((c) => T >= c.start && T < c.end);
+      if (n < 0) { if (shown) { shown = ''; g.clearRect(0, 0, W, H); texture.needsUpdate = true; } return false; }
+      const c = cues[n], lines = c.lines.map((l) => l.split(/\s+/).filter(Boolean));
+      const letters = lines.flat().reduce((sum, w) => sum + w.length + 1, 0);
+      const k = (T - c.start) / Math.max(1e-6, c.end - c.start);
+      g.clearRect(0, 0, W, H);
+      g.font = font; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round';
+      const y0 = H / 2 - (def.y ?? -0.38) * H - ((lines.length - 1) * lead) / 2, space = g.measureText(' ').width;
+      if (def.box) {
+        const wide = Math.max(...lines.map((ws) => g.measureText(ws.join(' ')).width)), pad = px * 0.35;
+        g.fillStyle = def.box;
+        g.fillRect(W / 2 - wide / 2 - pad, y0 - lead / 2 - pad / 2, wide + 2 * pad, lead * lines.length + pad);
+      }
+      let before = 0;
+      lines.forEach((ws, row) => {
+        let x = W / 2 - g.measureText(ws.join(' ')).width / 2;
+        const y = y0 + row * lead;
+        for (const w of ws) {
+          const at = before / letters;                // when this word is spoken, as a share of the cue
+          before += w.length + 1;
+          const pop = def.by === 'cue' ? 1 : clamp((k - at) / 0.06);
+          if (pop > 0) {
+            g.globalAlpha = clamp(pop * 2);
+            const lift = (1 - MOTION.back(pop, 1.6)) * 0.25 * px;
+            if (def.stroke) { g.strokeStyle = def.stroke; g.lineWidth = px * 0.18; g.strokeText(w, x, y + lift); }
+            g.fillStyle = def.fill || '#ffffff';
+            g.fillText(w, x, y + lift);
+          }
+          x += g.measureText(w).width + space;
+        }
+      });
+      g.globalAlpha = 1;
+      shown = `${n}`;
+      texture.needsUpdate = true;
+      return true;
+    },
+  };
+}
+
 // ------------------------------------------------------------------ sets
 async function buildSet(name, sdef, ctx) {
   const rig = { fov: sdef.fov ?? RIG.fov, near: sdef.near ?? RIG.near, far: sdef.far ?? RIG.far };
@@ -467,6 +527,9 @@ async function main() {
     return target.texture;
   }
 
+  // captions: drawn over the finished frame, after the grade and the grain, like subtitles on a screen
+  const caps = makeCaptions(film.captions, look, W, H);
+
   function renderAt(T, frameNo = Math.round(T * fps)) {
     const at = shotAt(shots, T), u = postMat.uniforms;
     if (at.mix) {
@@ -482,6 +545,7 @@ async function main() {
     u.uFrame.value = frameNo % 997;
     renderer.setRenderTarget(null);
     renderer.render(quadScene, flat);
+    if (caps && caps.draw(T)) renderer.render(caps.scene, flat);
   }
 
   const fmt = (Q.get('format') || 'png') === 'jpeg' ? 'image/jpeg' : 'image/png';

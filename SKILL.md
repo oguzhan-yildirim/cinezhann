@@ -6,7 +6,7 @@ description: >-
   and a film.js poses them shot by shot as pure functions of time on a three.js stack of sheets, with the film's
   sound written against the same cues; headless Chrome renders it and ffmpeg writes an MP4 mastered to -14 LUFS.
   Works with an API key or with pictures saved from the Gemini app. Use when the user says "katmanlı video",
-  "görseli hareketlendir", "nano banana katman", "nano banana animasyon", "kesme kağıt animasyon", "cut-out
+  "görseli hareketlendir", "nano banana katman", "seslendirmeli animasyon", "altyazılı video", "nano banana animasyon", "kesme kağıt animasyon", "cut-out
   animation", "layered video", "animate this picture", "2.5D", "parallax", "cinezhann", or sends pictures and asks
   for a video.
 ---
@@ -59,6 +59,10 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    (a piece edge in frame, feet floating above a surface, type cut off, a beat that reads wrong), fix, then show.
 7. **Sound** in `sound(S)` from the first draft: beds per place, effects locked to the cues, music on the cut grid,
    silence before the peak (`references/sound.md`).
+   **Narration**, when the film has a narrator: the lines with their start seconds in `audio/lines.json`, an
+   audition of three or four voices on the first line (`voice.py audition`), the user picks by ear, then
+   `voice.py say`, `voice.py treat` (a medium and a space that fit the story), `S.voice` in `sound()` with the
+   music marked `duck: true`, and `voice.py captions` / `voice.py srt` for the words on screen and the upload.
 8. **Draft.** `make.py draft PROJECT`: half size, with the mastered sound. Show it with the seconds that matter
    named, and ask the user to listen on headphones and on a phone speaker. Notes become numbers in film.js; at most
    two rounds unless the user wants more.
@@ -78,6 +82,9 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
 - **Sound from version 1,** mastered to -14 LUFS with true peak at most -1 dBTP (`make.py` does it); shots within
   3 LU of each other or the exception named. You measure sound but cannot hear it: every draft asks the user to
   listen.
+- **The voice is picked by ear,** never by the agent: an audition, then the user's choice; never the raw
+  text-to-speech in a film (`voice.py treat`). Keys come from the environment or `~/.cinezhann/keys.env` and are
+  never printed or pasted into a chat.
 - **Show before you ask.** The beat sheet, the pictures, the stills and the draft are seen before they are approved.
 - **Never call the model twice for the same thing.** Nano Banana 3 takes no seed: a second call is a different
   picture. Keep every download and every `nb3.py` result; `--force` only when the user asks for a new version.

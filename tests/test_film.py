@@ -518,6 +518,53 @@ class FilmChecks(unittest.TestCase):
 
 
 
+CAPTIONED = """export default { size: [320, 180], fps: 10, look: { backdrop: '#204060', grain: 0, vignette: 0 },
+  captions: { h: 0.09, fill: '#ffffff', stroke: '#000000', y: -0.36, by: 'word',
+    cues: [{ start: 0.5, end: 1.5, lines: ['one two three four'] }, { start: 2.0, end: 2.6, lines: ['five'] }] },
+  sets: { s: { pieces: {} } },
+  shots: [{ id: 'a', set: 's', from: 0, to: 1.0 }, { id: 'b', set: 's', from: 1.0, to: 3.0, act(_, cam, t) { cam.k = 1 + t; } }] };"""
+WHITE = lambda r, g, b: r > 200 and g > 200 and b > 200
+
+
+class FilmCaptions(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.proj = project(Path(cls.tmp.name) / "c", CAPTIONED)
+        cls.f, _ = frames_of(cls.proj, [3, 6, 9, 13, 18, 22, 27])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_a_caption_shows_only_while_its_cue_lasts(self):
+        bottom = lambda im: count(im.crop((0, 130, 320, 180)), WHITE)
+        self.assertEqual(bottom(self.f[3]), 0, "before the first cue")
+        self.assertGreater(bottom(self.f[13]), 40, "during it, across a cut")
+        self.assertEqual(bottom(self.f[18]), 0, "between cues")
+        self.assertGreater(bottom(self.f[22]), 10, "the next cue")
+        self.assertEqual(bottom(self.f[27]), 0, "after the last")
+
+    def test_words_arrive_as_they_are_spoken(self):
+        early, late = (count(self.f[i].crop((0, 130, 320, 180)), WHITE) for i in (6, 13))
+        self.assertGreater(early, 0)
+        self.assertLess(early, late * 0.6, "a word at a time, not the whole line at once")
+
+    def test_captions_sit_on_top_of_the_film_and_ignore_the_camera(self):
+        a, b = self.f[9].crop((0, 130, 320, 180)), self.f[13].crop((0, 130, 320, 180))
+        ca, cb = centre(a, WHITE), centre(b, WHITE)
+        self.assertAlmostEqual(ca[1], cb[1], delta=2, msg="the same height before and after the cut and the dolly")
+        self.assertLess(count(self.f[13].crop((0, 0, 320, 120)), WHITE), 5, "and only at the bottom")
+
+    def test_captions_can_be_left_out_of_a_render(self):
+        out = self.proj / "nocap"
+        r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(self.proj), "--page", "engine/film.html",
+                            "--params", "film=../film.js&captions=0", "--frames", "13", "--out", str(out)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        with Image.open(out / "f00013.png") as im:
+            self.assertEqual(count(im.convert("RGB").crop((0, 130, 320, 180)), WHITE), 0)
+
+
 def wav(path):
     """(rate, channels, [samples of channel 0], [samples of channel 1]) of a 32-bit float or 16-bit WAV."""
     import struct
@@ -647,6 +694,34 @@ class FilmSound(unittest.TestCase):
         self.assertAlmostEqual(crossings(window(right, rate, 0.45, 0.65)) / 2 / 0.2, 330, delta=10, msg="at its own pitch")
         self.assertLess(rms(window(right, rate, 0.72, 1)), 1e-4, "stopped after dur")
         self.assertLess(rms(window(left, rate, 0.45, 0.65)), 1e-3, "panned right")
+
+    def with_take(self, name, body, expr="0.5*sin(2*PI*1000*t)", dur=0.25):
+        """Render a 1 s film whose sound(S) is `body`, with a take audio/<name>.wav (expr, dur s) next to film.js."""
+        self.n += 1
+        proj = project(Path(self.tmp.name) / f"t{self.n}", SOUND.replace("SOUND", f"sound(S) {{ {body} }}"))
+        (proj / "audio").mkdir()
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"aevalsrc={expr}:d={dur}:s=48000",
+                        str(proj / "audio" / f"{name}.wav")], check=True)
+        out = proj / "out.wav"
+        r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html", "--params", "film=../film.js",
+                            "--audio", str(out)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        return wav(out)
+
+    def test_music_ducks_under_the_voice_and_comes_back(self):
+        # the voice on the left, the music on the right, so the right channel is the music alone
+        rate, _, left, right = self.with_take("vo1", "S.tone({ at: 0, dur: 1, f: 220, gain: -6, pan: 1, duck: true });"
+                                                     "S.voice({ src: 'audio/vo1.wav', at: 0.25, pan: -1 });")
+        before, under, after = (rms(window(right, rate, a, b)) for a, b in ((0.05, 0.2), (0.33, 0.47), (0.88, 1.0)))
+        self.assertGreater(rms(window(left, rate, 0.3, 0.45)), 0.2, "the voice plays")
+        self.assertLess(20 * math.log10(under / before), -6, "the music steps back while the voice speaks")
+        self.assertGreater(20 * math.log10(after / before), -1, "and comes back after it")
+
+    def test_a_voice_without_ducked_sounds_leaves_the_rest_alone(self):
+        rate, _, left, right = self.with_take("vo1", "S.tone({ at: 0, dur: 1, f: 220, gain: -6, pan: 1 });"
+                                                     "S.voice({ src: 'audio/vo1.wav', at: 0.25, pan: -1 });")
+        before, under = rms(window(right, rate, 0.05, 0.2)), rms(window(right, rate, 0.33, 0.47))
+        self.assertAlmostEqual(20 * math.log10(under / before), 0, delta=0.5, msg="a sound not marked duck keeps its level")
 
     def test_a_missing_recording_stops_the_sound_with_its_name(self):
         proj = project(Path(self.tmp.name) / "gone", SOUND.replace("SOUND", "sound(S) { S.sample({ src: 'audio/horn.wav', at: 0 }); }"))

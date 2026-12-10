@@ -98,10 +98,12 @@ def sound_args(project):
 
 
 def size_params(a):
+    """The frame size asked for, and the captions left out when asked (a film burns its captions in otherwise)."""
+    out = "&captions=0" if getattr(a, "no_captions", False) else ""
     if getattr(a, "format", None):
         w, h = SIZES[a.format]
-        return f"&w={w}&h={h}"
-    return ""
+        return f"&w={w}&h={h}" + out
+    return out
 
 
 def cmd_stills(a):
@@ -176,7 +178,7 @@ def cmd_final(a):
     else:
         w, h = SIZES[a.format] if a.format else (S.get("width", 1920), S.get("height", 1080))
         params = f"w={w}&h={h}&shutter={shutter}"
-    name = slug(S.get("title", project.name)) + (f"-{a.format.replace(':', 'x')}" if a.format else "")
+    name = slug(S.get("title", project.name)) + (f"-{a.format.replace(':', 'x')}" if a.format else "") + ("-clean" if a.no_captions else "")
     out = project / f"{name}.mp4"
     silent = project / "renders" / f"{name}.silent.mp4"
     capture(project, ["--video", str(silent), "--crf", "17", "--maxrate", "12M", "--workers", str(a.workers),
@@ -201,10 +203,11 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("stills"); s.add_argument("project"); s.add_argument("--times"); s.add_argument("--every", type=float)
     s.add_argument("--shots"); s.add_argument("--format", choices=SIZES); s.set_defaults(func=cmd_stills)
+    s.add_argument("--no-captions", action="store_true")
     d = sub.add_parser("draft"); d.add_argument("project"); d.add_argument("--shots"); d.add_argument("--workers", type=int, default=3)
-    d.add_argument("--format", choices=SIZES); d.set_defaults(func=cmd_draft)
+    d.add_argument("--format", choices=SIZES); d.set_defaults(func=cmd_draft); d.add_argument("--no-captions", action="store_true")
     f = sub.add_parser("final"); f.add_argument("project"); f.add_argument("--format", choices=SIZES); f.add_argument("--shutter", type=int)
-    f.add_argument("--workers", type=int, default=3); f.set_defaults(func=cmd_final)
+    f.add_argument("--workers", type=int, default=3); f.set_defaults(func=cmd_final); f.add_argument("--no-captions", action="store_true")
     v = sub.add_parser("serve"); v.add_argument("project"); v.add_argument("--port", type=int, default=8123); v.set_defaults(func=cmd_serve)
     a = p.parse_args()
     a.func(a)
