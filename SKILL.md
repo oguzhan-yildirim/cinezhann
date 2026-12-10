@@ -54,12 +54,17 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    the film (`references/film-craft.md` §1 and §2).
 3. **Art.** For each place one picture without the actors, split into layers far to near; for each character a
    pose sheet (and a second one for another kind of motion, "exactly the same character as in the previous
-   sheet"); one sheet of props, in the order and words of `art/PROMPTS.md` when the film has a style. With a key:
-   `nb3.py generate` and `nb3.py decompose`; without one, the Gemini app
+   sheet"); one sheet of props. Write them all in `art/plan.json` (sets with their places and layer names,
+   characters with their sheets and the name and description of every pose, props), then `art.py prompts PROJECT`
+   writes every prompt in the order to send it. Without a key: send them in the Gemini app and file each answer with
+   `art.py take PROJECT STEP DOWNLOAD` (it files the picture, cuts it, names the pieces from the plan, and sends back
+   a sheet without real transparency or with the wrong number of figures); `art.py status` says what is next. With
+   a key: `art.py make PROJECT` asks for every step in order, each with the pictures it must match. Otherwise the Gemini app
    and the user's downloads (`references/nano-banana-3.md`, "Art for a film"). Show every picture before cutting it.
    Never ask the model twice for the same thing.
-4. **Pieces.** `pieces.py trim LAYERS art/deck/` for the layers of a place (each piece remembers where it sat),
-   `pieces.py split SHEET art/gull/ --names stand,look,grab` for a sheet. Check the cut-outs on a contact sheet.
+4. **Pieces.** `art.py take` and `make` cut them for you; by hand, `pieces.py trim LAYERS art/deck/` for the layers
+   of a place (each piece remembers where it sat), `pieces.py split SHEET art/gull/ --names stand,look,grab` for a
+   sheet. Check the cut-outs on a contact sheet.
 5. **film.js.** Sets from `layers()`, characters from `poses()`, shots whose `act($, cam, t, T)` poses every piece
    as a function of time; cue constants in frames, shared with the sound (`references/film-format.md`,
    `references/film-craft.md` §3 to §5).

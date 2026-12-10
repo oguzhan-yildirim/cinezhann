@@ -71,6 +71,14 @@ def main():
             sys.path.insert(0, str(KIT / "scripts"))
             import styles
             styles.apply(a.style, root, a.place, a.character)
+            if a.place and a.character:                   # a first plan; art.py prompts turns it into the steps to send
+                plan = {"sets": {"main": {"place": a.place}},
+                        "characters": {"hero": {"who": a.character, "sheets": {"stand": {
+                            "stand": "standing, facing right", "walk": "walking, mid-step", "react": "reacting with surprise"}}}},
+                        "props": {"hand": "a hand reaching in", "dust": "a small puff of dust"}}
+                (root / "art" / "plan.json").write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
+                import art
+                art.write_prompts(root)
             plain = {"__STYLE_IMPORT__": "import style from './style.json' with { type: 'json' };   // styles.py show " + a.style + "\n",
                      "__FONTS__": "style.fonts", "__LOOK__": "style.look", "__INK__": "style.type.color",
                      "__FONT__": "font: style.type.font, weight: style.type.weight, ", "__ROOM__": "style.sound.room"}

@@ -74,6 +74,29 @@ What came back and what to do about it:
   them: keep the downloads next to the project (`sources/`), log what was generated in `STATE.md`, and label the
   video as AI-generated where a platform asks.
 
+## One plan for all of it: `art.py`
+
+`art/plan.json` lists what the film needs; `art.py` turns it into steps in the order that keeps one film consistent:
+a style test, each set and its layers, each character's sheets, one prop sheet.
+
+```json
+{"sets": {"deck": {"place": "the open deck of a morning ferry", "layers": ["rail", "bench", "glass"]}},
+ "characters": {"gull": {"who": "a scruffy herring gull", "sheets": {
+    "stand": {"stand": "standing in profile facing right", "look": "turning its head to look back", "grab": "leaning forward, beak open"},
+    "fly": {"up": "wings up", "level": "wings level", "down": "wings down"}}}},
+ "props": {"hand": "a hand reaching in from the left", "steam": "a wisp of steam"}}
+```
+
+- `art.py prompts PROJECT` writes `art/PROMPTS.md`: every prompt in the film's style, each followed by the command
+  that files its answer.
+- `art.py take PROJECT sheet:gull/stand ~/Downloads/image.png` files one answer and cuts it: `art/gull-stand/` with
+  `stand.webp`, `look.webp`, `grab.webp` and their pivots. A sheet without real transparency is sent back before it
+  is cut, and so is one with more or fewer figures than poses. `layers:deck FOLDER` imports the decomposition and
+  names the pieces `plate`, `rail`, `bench`, `glass`.
+- `art.py make PROJECT` does the same through the API. Each picture goes with the pictures it must match: sets and
+  first sheets with the style test, later sheets with the character's first sheet ("exactly the same"), props with
+  both. A step that is done is never asked again; `--dry-run` prints the requests.
+
 ## Without an API key: the Gemini app
 
 The same model answers in the Gemini app (gemini.google.com), and its pictures can be saved and brought in with

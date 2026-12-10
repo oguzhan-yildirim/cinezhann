@@ -51,6 +51,11 @@ brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânla
   kilim, Yeşilçam afişi, eski kartpostal, kahvehane resmi, tezhip. `init_project.py --style` projeyi o stille
   kurar ve sırasıyla gönderilecek istemleri (stil denemesi, set, katmanlar, poz sayfaları, nesne sayfası)
   `art/PROMPTS.md`'ye yazar.
+- **Bütün görseller tek plandan.** `art/plan.json` setleri, karakterleri (her pozun adı ve tarifiyle) ve nesneleri
+  yazar; `art.py` bunları tutarlılığı koruyan sırayla ister (stil denemesi, set, katmanlar, poz sayfaları, nesneler).
+  Gemini uygulamasında her cevabı `art.py take` yerine koyar, keser, plandaki adlarla adlandırır; gerçek saydamlığı
+  olmayan ya da poz sayısı tutmayan sayfayı kesmeden geri yollar. API anahtarı varsa `art.py make` hepsini kendisi
+  ister, her görseli uyması gereken görsellerle birlikte gönderir.
 - **Film kendini denetler.** Sayfa kendi kurallarını söyler (kesmede plan boyu ve hareket tekrarı, aynı geçiş iki kez,
   ekrandaki yazıda tire ve yapay kalıplar); taslak ve final videonun kendisinde denetlenir: ilk iki saniye
   kıpırdamıyorsa FAIL, hiçbir şeyin oynamadığı plan, tek karelik parlama, diğerlerinden çok farklı sesli plan adıyla
@@ -104,6 +109,7 @@ engine/sound.js      filmin sesi: ton, gürültü, telli ses, kayıt, yankı, s�
 engine/filmcore.js   tarayıcı gerektirmeyen film matematiği (kamera düzeni, zaman çizelgesi, kontroller), testli
 scripts/pieces.py    katmanlardan (trim) ve poz ya da nesne sayfalarından (split) parça kesme
 scripts/voice.py     seslendirme: Gemini TTS ya da ElevenLabs, ses seçme, ses işleme, altyazı, SRT
+scripts/art.py       filmin bütün görselleri tek plandan: istemler sırayla, indirileni yerleştirip kesme, API ile otomatik
 scripts/styles.py    stil kütüphanesi: list, show, board, prompts, apply, check (styles/*.json)
 scripts/fonts.py     Google Fonts koleksiyonundan lisansıyla tam yazı tipi (Türkçe harf denetimi)
 scripts/nb3.py       API ile Nano Banana 3: generate, decompose, svg, isolate, plate, depth (önbellekli)

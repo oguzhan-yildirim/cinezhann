@@ -159,49 +159,69 @@ def cmd_show(a):
 
 
 # ------------------------------------------------------------------ prompts
+LAYERS_PROMPT = ("Decompose the layers in this image. Return the clean background plate first (with the area behind every "
+                 "object filled in), then one transparent RGBA layer per foreground object, ordered from farthest to nearest. "
+                 "Keep every layer at the full canvas size of the input, aligned to it, and keep the style of every layer "
+                 "exactly as it is in the picture.")
+ALPHA = "On a fully transparent background (a real alpha channel), no ground, no shadow, no text."
+NO_TEXT = "No text, letters, signs with writing, logos, borders or watermarks."
+
+
+def extra(s, k):
+    return (" " + s[k]) if s.get(k) else ""
+
+
+def numbered(poses):
+    return ", ".join(f"{i}) {p}" for i, p in enumerate(poses, 1))
+
+
+def test_prompt(s, place, character):
+    return (f"{s['medium']} A 16:9 key frame: {character} in {place}, in the middle of an action. Colours: {colours(s)}. "
+            "No text, letters, logos, borders or watermarks.")
+
+
+def set_prompt(s, place):
+    return (f"{s['medium']} A wide 16:9 picture of {place}. It is an empty stage: no people and no animals, they will be "
+            "added later as separate cut-outs. Build it in clear planes from far to near (the far background, the middle "
+            "ground where the action happens, a near foreground edge), with open space in the middle ground for the "
+            f"characters. Colours: {colours(s)}.{extra(s, 'set_extra')} {NO_TEXT}")
+
+
+def sheet_prompt(s, character, poses):
+    return (f"A character sheet of {character}, in exactly the same style: {s['medium']} {len(poses)} separate poses side "
+            f"by side in one row, the same size and the same light, not touching each other: {numbered(poses)}. Full body, "
+            f"nothing cropped, every pose a clean cut-out shape.{extra(s, 'pose_extra')} Colours: {colours(s)}. {ALPHA}")
+
+
+def more_prompt(s, character, poses):
+    return (f"Now exactly the same {character} as in the previous sheet, the same size, style and colours: {len(poses)} more "
+            f"separate poses in one row, not touching: {numbered(poses)}. {ALPHA}")
+
+
+def props_prompt(s, props):
+    return (f"A prop sheet in exactly the same style: {', '.join(props)}, each one separate and not touching, at a size "
+            f"that matches the character sheet.{extra(s, 'prop_extra')} Colours: {colours(s)}. {ALPHA}")
+
+
 def prompts(s, place, character, poses=None, props=None):
     """The prompts for one film in this style, in the order they are sent, each with what to do with its answer."""
-    pal = colours(s)
     poses = [p.strip() for p in (poses or "standing,walking,reacting with surprise").split(",") if p.strip()]
-    plist = ", ".join(f"{i}) {p}" for i, p in enumerate(poses, 1))
-    props = ", ".join(p.strip() for p in props.split(",")) if props else None
-    extra = lambda k: (" " + s[k]) if s.get(k) else ""
-    out = [
-        ("Style test (a key frame, to judge the style before any set is made)",
-         f"{s['medium']} A 16:9 key frame: {character} in {place}, in the middle of an action. Colours: {pal}. "
-         "No text, letters, logos, borders or watermarks.",
+    props = [p.strip() for p in props.split(",")] if props else ["a hand reaching in", "a puff of smoke", "a puff of dust",
+                                                                 "a few small crumbs"]
+    return [
+        ("Style test (a key frame, to judge the style before any set is made)", test_prompt(s, place, character),
          "Look at it with the user. If the style is wrong, change the medium words, not the subject."),
-        ("Set (one for each place in the film)",
-         f"{s['medium']} A wide 16:9 picture of {place}. It is an empty stage: no people and no animals, they will be added "
-         "later as separate cut-outs. Build it in clear planes from far to near (the far background, the middle ground where "
-         "the action happens, a near foreground edge), with open space in the middle ground for the characters. "
-         f"Colours: {pal}.{extra('set_extra')} No text, letters, signs with writing, logos, borders or watermarks.",
-         "Save it into sources/."),
-        ("Layers (in the same chat, right after the set)",
-         "Decompose the layers in this image. Return the clean background plate first (with the area behind every object "
-         "filled in), then one transparent RGBA layer per foreground object, ordered from farthest to nearest. Keep every "
-         "layer at the full canvas size of the input, aligned to it, and keep the style of every layer exactly as it is "
-         "in the picture.",
+        ("Set (one for each place in the film)", set_prompt(s, place), "Save it into sources/."),
+        ("Layers (in the same chat, right after the set)", LAYERS_PROMPT,
          "Save every picture of the answer in order into one empty folder, then: layers.py import layers/SET FOLDER; "
          "pieces.py trim layers/SET art/SET"),
-        ("Pose sheet (one for each character)",
-         f"A character sheet of {character}, in exactly the same style: {s['medium']} {len(poses)} separate poses side by "
-         f"side in one row, the same size and the same light, not touching each other: {plist}. Full body, nothing "
-         f"cropped, every pose a clean cut-out shape.{extra('pose_extra')} Colours: {pal}. On a fully transparent "
-         "background (a real alpha channel), no ground, no shadow, no text.",
+        ("Pose sheet (one for each character)", sheet_prompt(s, character, poses),
          f"pieces.py split sheet.png art/CHARACTER --names {','.join(p.split()[0].lower() for p in poses)}"),
         ("More poses (in the same chat, as many sheets as the film needs)",
-         f"Now exactly the same {character} as in the previous sheet, the same size, style and colours: more separate "
-         "poses in one row, not touching: turning to look at the camera, a step to the left, a step to the right, "
-         "a fall or a jump. On a fully transparent background (a real alpha channel), no ground, no shadow, no text.",
+         more_prompt(s, character, ["turning to look at the camera", "a step to the left", "a step to the right", "a fall or a jump"]),
          "Change the poses to the ones the beat sheet needs. Sizes can drift between sheets: poses() takes a scale per pose."),
-        ("Prop sheet (small things that move on their own)",
-         f"A prop sheet in exactly the same style: {props or 'a hand reaching in, a puff of smoke, a puff of dust, a few small crumbs'}, "
-         f"each one separate and not touching, at a size that matches the character sheet.{extra('prop_extra')} "
-         f"Colours: {pal}. On a fully transparent background (a real alpha channel), no ground, no shadow, no text.",
-         "pieces.py split props.png art/props --names ..."),
+        ("Prop sheet (small things that move on their own)", props_prompt(s, props), "pieces.py split props.png art/props --names ..."),
     ]
-    return out
 
 
 def prompts_md(s, place, character, poses=None, props=None):

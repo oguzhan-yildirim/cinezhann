@@ -50,6 +50,11 @@ brief ─► beat sheet ─► Nano Banana 3: each place split into layers, pose
   Turkish traditions: Karagöz, Ottoman miniature, ebru, İznik tile, kilim, Yeşilçam poster, old postcard,
   coffeehouse folk painting, tezhip. `init_project.py --style` sets a project up in the style and writes the
   prompts to send, in order (style test, set, layers, pose sheets, prop sheet), to `art/PROMPTS.md`.
+- **All the art from one plan.** `art/plan.json` lists the sets, the characters (every pose with its name and
+  description) and the props; `art.py` asks for them in the order that keeps a film consistent (style test, set,
+  layers, pose sheets, props). From the Gemini app, `art.py take` files each answer, cuts it and names the pieces
+  from the plan, and sends back a sheet without real transparency or with the wrong number of figures. With a key,
+  `art.py make` asks for all of it, each picture sent with the pictures it must match.
 - **The film checks itself.** The page states its own rules (shot size and camera move repeated at a cut, the same
   transition twice, dashes and generated phrases on screen); drafts and finals are checked on the video itself:
   FAIL when the first two seconds do not move, and a shot where nothing moves, a one-frame flash or a shot far
@@ -103,6 +108,7 @@ engine/sound.js      the film's sound: tones, noise, plucks, recordings, room, l
 engine/filmcore.js   the maths of a film without a browser (camera rig, timeline, checks), tested
 scripts/pieces.py    cut-outs from layers (trim) and from pose or prop sheets (split)
 scripts/voice.py     narration: Gemini TTS or ElevenLabs, auditions, voice treatments, captions, SRT
+scripts/art.py       a film's whole art from one plan: prompts in order, file and cut each answer, or all of it through the API
 scripts/styles.py    the style library: list, show, board, prompts, apply, check (styles/*.json)
 scripts/fonts.py     whole open-licence fonts from the Google Fonts collection, with their licence
 scripts/nb3.py       Nano Banana 3 through the API: generate, decompose, svg, isolate, plate, depth (cached)
