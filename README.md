@@ -50,9 +50,8 @@ Altısı da `examples/` içinde, görselleri ve sesiyle, render'a hazır: `init_
   </tr>
 </table>
 
-Filmleri sesiyle izle: [Sürümler](https://github.com/oguzhan-yildirim/cinezhann/releases) sayfasında her birinin
-1080p MP4'ü var. Her örneğin README'si planlarını saniye saniye ve her görselin, yazı tipinin, sesin nereden geldiğini
-yazar.
+Sesiyle izlemek için örneği kendi bilgisayarında çıkar: `make.py final` birkaç dakikada 1080p MP4 verir. Her örneğin
+README'si planlarını saniye saniye ve her görselin, yazı tipinin, sesin nereden geldiğini yazar.
 
 ## Nasıl çalışır
 

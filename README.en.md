@@ -51,8 +51,8 @@ All six are in `examples/` with their pictures and sound, ready to render: `init
   </tr>
 </table>
 
-Watch them with sound: the [Releases](https://github.com/oguzhan-yildirim/cinezhann/releases) page has a 1080p MP4
-of each. Every example's README lists its shots second by second and where every picture, font and sound comes from.
+To watch one with sound, render it on your computer: `make.py final` gives a 1080p MP4 in a few minutes. Every
+example's README lists its shots second by second and where every picture, font and sound comes from.
 
 ## How it works
 
