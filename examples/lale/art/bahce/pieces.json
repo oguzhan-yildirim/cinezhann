@@ -1,0 +1,62 @@
+{
+ "canvas": [
+  2720,
+  1530
+ ],
+ "pieces": {
+  "plate": {
+   "src": "plate.webp",
+   "box": [
+    0,
+    0,
+    2720,
+    1530
+   ]
+  },
+  "trees": {
+   "src": "trees.webp",
+   "box": [
+    68,
+    87,
+    2565,
+    530
+   ]
+  },
+  "kiosk": {
+   "src": "kiosk.webp",
+   "box": [
+    126,
+    81,
+    776,
+    769
+   ]
+  },
+  "beds": {
+   "src": "beds.webp",
+   "box": [
+    48,
+    516,
+    2623,
+    365
+   ]
+  },
+  "fountain": {
+   "src": "fountain.webp",
+   "box": [
+    1010,
+    928,
+    700,
+    327
+   ]
+  },
+  "wall": {
+   "src": "wall.webp",
+   "box": [
+    46,
+    1324,
+    2628,
+    172
+   ]
+  }
+ }
+}

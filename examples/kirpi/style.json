@@ -1,0 +1,99 @@
+{
+  "id": "storybook",
+  "name": "Watercolour storybook",
+  "look": {
+    "backdrop": "#fbf8f1",
+    "grain": 0.02,
+    "vignette": 0.1,
+    "paper": 0.3,
+    "steps": 1,
+    "shadow": {
+      "x": 0.002,
+      "y": -0.003,
+      "blur": 5,
+      "opacity": 0.1
+    }
+  },
+  "fonts": [
+    {
+      "family": "Lora",
+      "src": "fonts/Lora[wght].ttf",
+      "weight": "400 700",
+      "style": "normal"
+    },
+    {
+      "family": "Lora",
+      "src": "fonts/Lora-Italic[wght].ttf",
+      "weight": "400 700",
+      "style": "italic"
+    }
+  ],
+  "type": {
+    "family": "Lora",
+    "weight": 600,
+    "color": "#3a3a40",
+    "use": "storybook titles, italic for narration",
+    "font": "'Lora'"
+  },
+  "colors": {
+    "ground": "#fbf8f1",
+    "ink": "#3a3a40",
+    "accent": "#e07a5f",
+    "green": "#81b29a",
+    "light": "#f2cc8f",
+    "blue": "#3d5a80"
+  },
+  "palette": [
+    {
+      "hex": "#fbf8f1",
+      "name": "watercolour paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#3a3a40",
+      "name": "pen line",
+      "role": "ink"
+    },
+    {
+      "hex": "#e07a5f",
+      "name": "warm red wash",
+      "role": "accent"
+    },
+    {
+      "hex": "#81b29a",
+      "name": "green wash",
+      "role": "green"
+    },
+    {
+      "hex": "#f2cc8f",
+      "name": "sand wash",
+      "role": "light"
+    },
+    {
+      "hex": "#3d5a80",
+      "name": "blue wash",
+      "role": "blue"
+    }
+  ],
+  "sound": {
+    "bpm": 78,
+    "meter": "3/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "acoustic guitar picking, glockenspiel, soft strings, page turns",
+    "room": 1.2,
+    "signature": "a page turn between scenes"
+  },
+  "camera": "Like turning pages: gentle pushes, lateral drifts, dissolves between spreads.",
+  "motion": "Soft and lively: characters bounce gently, leaves drift, washes bloom in (reveal). Sine eases, small overshoot.",
+  "avoid": [
+    "hard digital edges",
+    "full-coverage colour",
+    "dark tones"
+  ]
+}

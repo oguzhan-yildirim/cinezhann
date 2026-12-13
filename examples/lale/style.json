@@ -1,0 +1,104 @@
+{
+  "id": "minyatur",
+  "name": "Ottoman miniature",
+  "look": {
+    "backdrop": "#efe2c2",
+    "grain": 0.02,
+    "vignette": 0.15,
+    "paper": 0.18,
+    "steps": 1,
+    "grade": {
+      "saturation": 1.05
+    },
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "fonts": [
+    {
+      "family": "Cormorant SC",
+      "src": "fonts/CormorantSC-Medium.ttf",
+      "weight": 500,
+      "style": "normal"
+    },
+    {
+      "family": "Cormorant SC",
+      "src": "fonts/CormorantSC-Bold.ttf",
+      "weight": 700,
+      "style": "normal"
+    }
+  ],
+  "type": {
+    "family": "Cormorant SC",
+    "weight": 700,
+    "color": "#1c1a17",
+    "use": "captions in a ruled panel, as in a manuscript",
+    "font": "'Cormorant SC'"
+  },
+  "colors": {
+    "ground": "#efe2c2",
+    "ink": "#1c1a17",
+    "accent": "#b8202a",
+    "sky": "#2a4f9e",
+    "light": "#c9a13b",
+    "grass": "#4d8b52"
+  },
+  "palette": [
+    {
+      "hex": "#efe2c2",
+      "name": "burnished paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#1c1a17",
+      "name": "contour black",
+      "role": "ink"
+    },
+    {
+      "hex": "#b8202a",
+      "name": "vermilion",
+      "role": "accent"
+    },
+    {
+      "hex": "#2a4f9e",
+      "name": "lapis blue",
+      "role": "sky"
+    },
+    {
+      "hex": "#c9a13b",
+      "name": "shell gold",
+      "role": "light"
+    },
+    {
+      "hex": "#4d8b52",
+      "name": "malachite green",
+      "role": "grass"
+    }
+  ],
+  "sound": {
+    "bpm": 72,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      10
+    ],
+    "instruments": "a ney-like breathy flute in rast, a kanun-like plucked zither, a soft kudüm drum pair, a low drone",
+    "room": 1.6,
+    "signature": "a single kudüm stroke on every page turn"
+  },
+  "camera": "The page is the frame: move like an eye reading the page, sliding up from the ground to the sky or across a procession. Close views are crops of the page, never a new angle. Sheets view: the page lifting into its layers suits the style.",
+  "motion": "Measured and ceremonial: figures glide without bobbing, banners and sleeves sway, water lines shimmer by sliding. Animals trot with a gentle hop. Nothing overshoots.",
+  "avoid": [
+    "shadows and highlights on figures",
+    "a vanishing point or a horizon line",
+    "glossy gold that looks like metal in 3D: it is flat shell gold"
+  ]
+}

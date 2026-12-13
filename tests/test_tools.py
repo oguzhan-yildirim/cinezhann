@@ -583,6 +583,22 @@ class FilmProjects(unittest.TestCase):
             st = subprocess.run([sys.executable, str(KIT / "scripts/art.py"), "status", str(proj)], capture_output=True, text=True)
             self.assertIn("every picture is in and cut", st.stdout + st.stderr)   # real art, no stand-ins left
 
+    def test_the_four_short_films_come_ready_to_render(self):
+        # Kirpi (storybook), Turna (origami), Dondurma (risograph), Lale (minyatür): each a finished film with its art
+        for name, frames in (("kirpi", 485), ("turna", 514), ("dondurma", 488), ("lale", 500)):
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                proj = Path(d) / name
+                r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--example", name],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                cap = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html",
+                                      "--params", "film=../film.js&scale=0.25", "--probe"], capture_output=True, text=True)
+                self.assertEqual(cap.returncode, 0, cap.stderr[-2000:])   # every picture and font the film names loaded
+                self.assertIn(f"{frames} frames @ 30 fps", cap.stderr)
+                st = subprocess.run([sys.executable, str(KIT / "scripts/art.py"), "status", str(proj)], capture_output=True, text=True)
+                self.assertIn("every picture is in and cut", st.stdout + st.stderr)
+                self.assertTrue((KIT / "examples" / name / "README.md").is_file(), "each example says where its pictures come from")
+
 
 def clip(path, video, audio=None, secs=4):
     """A small test video from lavfi sources: `video` is a filter graph ending in [v]; `audio` an optional one ending in [a]."""

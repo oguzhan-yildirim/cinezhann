@@ -1,0 +1,36 @@
+{
+  "film": "Kirpi: a red apple drops from an oak; a hedgehog pushes it home along the path, the wind rolls it away into a puddle, and the hedgehog curls into a ball, rolls through the puddle and comes out with the apple stuck on its spines.",
+  "sets": {
+    "orman": {
+      "place": "the edge of an autumn wood: a big old oak tree on the left with orange leaves, a winding earth path across the middle, a round puddle on the right of the path, soft hills and a few birches far away, fallen leaves along the bottom",
+      "layers": [
+        "birches",
+        "path",
+        "puddle",
+        "oak",
+        "grass"
+      ]
+    }
+  },
+  "characters": {
+    "hedgehog": {
+      "who": "a small round brown hedgehog with soft spines, a pointy pink nose, tiny black eyes and little feet",
+      "sheets": {
+        "poses": {
+          "walk": "facing right, walking, one foot forward",
+          "push": "facing right, leaning forward, pushing with its nose, straining",
+          "surprised": "facing right, sitting up on its back legs, eyes wide, spines standing up",
+          "ball": "curled up into a tight round spiky ball",
+          "proud": "facing left, walking with its nose in the air, eyes closed, smiling"
+        }
+      }
+    }
+  },
+  "props": {
+    "apple": "a shiny round red apple with a small stem and one leaf",
+    "leaf-a": "a single orange oak leaf",
+    "leaf-b": "a single yellow birch leaf",
+    "wind": "a curly gust of wind drawn as two loose swirling lines",
+    "splash": "a splash of muddy puddle water with drops flying up"
+  }
+}

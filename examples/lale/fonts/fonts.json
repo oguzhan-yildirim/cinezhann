@@ -1,0 +1,18 @@
+{
+  "family": "Cormorant SC",
+  "licence": "OFL",
+  "fonts": [
+    {
+      "family": "Cormorant SC",
+      "src": "fonts/CormorantSC-Medium.ttf",
+      "weight": 500,
+      "style": "normal"
+    },
+    {
+      "family": "Cormorant SC",
+      "src": "fonts/CormorantSC-Bold.ttf",
+      "weight": 700,
+      "style": "normal"
+    }
+  ]
+}

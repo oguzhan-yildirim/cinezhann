@@ -353,12 +353,14 @@ test('words that sound generated are named, in the captions too', () => {
   assert.ok(w.some((x) => /adeta/.test(x)) && w.some((x) => /değil/.test(x)));
 });
 
-test('the example film keeps the rules the kit checks', async () => {
+test('every example film keeps the rules the kit checks', async () => {
   const motion = await import('../engine/motion.js');
   const core = await import('../engine/filmcore.js');
-  const made = (await import('../examples/simit/film.js')).default;
-  const film = typeof made === 'function' ? await made({ ...motion, ...core }) : made;
-  assert.deepEqual(filmWarnings(film), []);
+  for (const name of ['simit', 'sinek', 'kirpi', 'turna', 'dondurma', 'lale']) {
+    const made = (await import(`../examples/${name}/film.js`)).default;
+    const film = typeof made === 'function' ? await made({ ...motion, ...core }) : made;
+    assert.deepEqual(filmWarnings(film), [], name);
+  }
 });
 
 test('on twos a shot holds each pose for two frames, counted from its own first frame', () => {

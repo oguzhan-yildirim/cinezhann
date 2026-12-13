@@ -1,0 +1,18 @@
+{
+  "family": "Lora",
+  "licence": "OFL",
+  "fonts": [
+    {
+      "family": "Lora",
+      "src": "fonts/Lora[wght].ttf",
+      "weight": "400 700",
+      "style": "normal"
+    },
+    {
+      "family": "Lora",
+      "src": "fonts/Lora-Italic[wght].ttf",
+      "weight": "400 700",
+      "style": "italic"
+    }
+  ]
+}

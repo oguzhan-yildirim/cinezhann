@@ -1,0 +1,12 @@
+{
+  "family": "Quicksand",
+  "licence": "OFL",
+  "fonts": [
+    {
+      "family": "Quicksand",
+      "src": "fonts/Quicksand[wght].ttf",
+      "weight": "300 700",
+      "style": "normal"
+    }
+  ]
+}

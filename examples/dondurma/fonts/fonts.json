@@ -1,0 +1,12 @@
+{
+  "family": "Space Grotesk",
+  "licence": "OFL",
+  "fonts": [
+    {
+      "family": "Space Grotesk",
+      "src": "fonts/SpaceGrotesk[wght].ttf",
+      "weight": "300 700",
+      "style": "normal"
+    }
+  ]
+}

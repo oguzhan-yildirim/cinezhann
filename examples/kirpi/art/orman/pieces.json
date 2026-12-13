@@ -1,0 +1,62 @@
+{
+ "canvas": [
+  2720,
+  1530
+ ],
+ "pieces": {
+  "plate": {
+   "src": "plate.webp",
+   "box": [
+    0,
+    0,
+    2720,
+    1530
+   ]
+  },
+  "birches": {
+   "src": "birches.webp",
+   "box": [
+    709,
+    192,
+    1989,
+    569
+   ]
+  },
+  "path": {
+   "src": "path.webp",
+   "box": [
+    76,
+    758,
+    1640,
+    557
+   ]
+  },
+  "puddle": {
+   "src": "puddle.webp",
+   "box": [
+    1417,
+    924,
+    1177,
+    370
+   ]
+  },
+  "oak": {
+   "src": "oak.webp",
+   "box": [
+    0,
+    0,
+    1554,
+    1009
+   ]
+  },
+  "grass": {
+   "src": "grass.webp",
+   "box": [
+    60,
+    1153,
+    2561,
+    367
+   ]
+  }
+ }
+}

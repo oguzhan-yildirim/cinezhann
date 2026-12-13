@@ -1,0 +1,93 @@
+{
+  "id": "origami",
+  "name": "Origami world",
+  "look": {
+    "backdrop": "#f4f1ea",
+    "grain": 0.02,
+    "vignette": 0.12,
+    "paper": 0.12,
+    "steps": 1,
+    "shadow": {
+      "x": 0.006,
+      "y": -0.008,
+      "blur": 9,
+      "opacity": 0.25
+    }
+  },
+  "fonts": [
+    {
+      "family": "Quicksand",
+      "src": "fonts/Quicksand[wght].ttf",
+      "weight": "300 700",
+      "style": "normal"
+    }
+  ],
+  "type": {
+    "family": "Quicksand",
+    "weight": 700,
+    "color": "#264653",
+    "use": "clean light titles",
+    "font": "'Quicksand'"
+  },
+  "colors": {
+    "ground": "#f4f1ea",
+    "ink": "#2e3440",
+    "accent": "#e76f51",
+    "teal": "#2a9d8f",
+    "light": "#e9c46a",
+    "deep": "#264653"
+  },
+  "palette": [
+    {
+      "hex": "#f4f1ea",
+      "name": "white paper",
+      "role": "ground"
+    },
+    {
+      "hex": "#2e3440",
+      "name": "crease shadow",
+      "role": "ink"
+    },
+    {
+      "hex": "#e76f51",
+      "name": "coral paper",
+      "role": "accent"
+    },
+    {
+      "hex": "#2a9d8f",
+      "name": "teal paper",
+      "role": "teal"
+    },
+    {
+      "hex": "#e9c46a",
+      "name": "saffron paper",
+      "role": "light"
+    },
+    {
+      "hex": "#264653",
+      "name": "deep paper",
+      "role": "deep"
+    }
+  ],
+  "sound": {
+    "bpm": 84,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      4,
+      7,
+      9
+    ],
+    "instruments": "soft marimba, paper crease foley, airy pads",
+    "room": 1.3,
+    "signature": "a crisp paper fold on each transformation"
+  },
+  "camera": "Clean and calm: slow orbits are not possible, so slow dollies and push-ins; generous negative space.",
+  "motion": "Folding is the transition: pieces hinge along a crease to become something else; animals hop with crisp hinge rotations.",
+  "avoid": [
+    "soft organic shapes",
+    "textures other than paper",
+    "busy backgrounds"
+  ]
+}

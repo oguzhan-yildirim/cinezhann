@@ -1,0 +1,41 @@
+{
+  "film": "Turna: a paper crane on a desk watches a paper plane glide out of the window, tries to fly and falls flat, folds itself into a plane, launches out over the paper city, and unfolds back into a crane in the open sky.",
+  "sets": {
+    "masa": {
+      "place": "a desk by a wide open window: outside a city of folded paper buildings and a paper river under a pale morning sky with paper clouds, the white window frame with one casement swung open, a desk lamp on the left, a cup of pencils on the right, and the wooden desk top along the bottom with open space in the middle",
+      "layers": [
+        "cup",
+        "lamp"
+      ]
+    },
+    "sky": {
+      "place": "the open sky above the same folded paper city, seen from just above the rooftops: the tops of the folded paper buildings along the bottom edge, the paper river between them, a pale morning sky with folded white paper clouds at different depths and a low folded saffron paper sun",
+      "layers": [
+        "far",
+        "clouds",
+        "roofs"
+      ]
+    }
+  },
+  "characters": {
+    "crane": {
+      "who": "a small origami crane folded from coral-red paper, with a long pointed neck, a pointed tail and crisp creases",
+      "sheets": {
+        "poses": {
+          "stand": "standing on the ground, facing right, wings folded",
+          "up": "facing right, flapping, wings raised high",
+          "down": "facing right, flapping, wings pushed down",
+          "flat": "fallen flat on its back, crumpled, wings splayed",
+          "plane": "refolded into a paper aeroplane of the same coral-red paper, flying to the right",
+          "glide": "flying to the right, wings spread wide, neck stretched forward"
+        }
+      }
+    }
+  },
+  "props": {
+    "plane": "a paper aeroplane folded from lined white notebook paper, flying to the right",
+    "puff": "a little burst of paper confetti and fold lines",
+    "cloud": "a small cloud folded from white paper",
+    "bird": "a tiny folded paper bird far away"
+  }
+}

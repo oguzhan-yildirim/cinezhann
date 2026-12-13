@@ -1,0 +1,49 @@
+{
+  "film": "Lale: a palace gardener waters a single prized tulip until it blooms; while he fetches more water a goat sneaks in and eats it; he chases the goat round the fountain and over the wall, kneels in despair, and a drop from his can raises a new bud.",
+  "sets": {
+    "bahce": {
+      "place": "a palace garden seen as a miniature page: a gold sky at the top, a small domed kiosk with tiled walls at the upper left, two tall dark cypress trees, an octagonal white marble fountain in the middle of the page, rows of flowerbeds stacked upward behind it, and a low patterned garden wall along the bottom edge",
+      "layers": [
+        "trees",
+        "kiosk",
+        "beds",
+        "fountain",
+        "wall"
+      ]
+    }
+  },
+  "characters": {
+    "gardener": {
+      "who": "a stout old palace gardener with a long white beard, a tall white felt cap, a green robe with an orange sash, carrying a brass watering can",
+      "sheets": {
+        "poses": {
+          "water": "facing right, tipping the watering can forward to pour",
+          "admire": "facing right, hands clasped at his chest, eyes closed, smiling",
+          "notice": "facing right, leaning back in shock, eyes wide, pointing ahead",
+          "run": "running to the right, robe flying, the watering can swinging",
+          "kneel": "kneeling, facing right, both hands open in despair",
+          "joy": "kneeling, facing right, arms raised in joy"
+        }
+      }
+    },
+    "goat": {
+      "who": "a shaggy black-and-white goat with curved horns and a little pointed beard",
+      "sheets": {
+        "poses": {
+          "sneak": "facing left, creeping forward low, head down, on tiptoe",
+          "chew": "facing left, standing, chewing with a red flower sticking out of its mouth, eyes half closed",
+          "leap": "facing right, leaping high through the air, legs tucked",
+          "trot": "facing right, trotting away, tail up"
+        }
+      }
+    }
+  },
+  "props": {
+    "bud": "a single closed red tulip bud on a straight green stem with two leaves",
+    "tulip": "the same tulip in full bloom: pointed red petals open like a star, on its stem with two leaves",
+    "stem": "the same tulip's bare green stem and two leaves, the flower gone",
+    "drops": "a few drops of water falling",
+    "sprout": "a tiny new green sprout with a little red bud",
+    "petal": "one pointed red tulip petal"
+  }
+}

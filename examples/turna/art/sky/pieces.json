@@ -1,0 +1,44 @@
+{
+ "canvas": [
+  2720,
+  1530
+ ],
+ "pieces": {
+  "plate": {
+   "src": "plate.webp",
+   "box": [
+    0,
+    0,
+    2720,
+    1530
+   ]
+  },
+  "far": {
+   "src": "far.webp",
+   "box": [
+    0,
+    125,
+    2720,
+    925
+   ]
+  },
+  "clouds": {
+   "src": "clouds.webp",
+   "box": [
+    160,
+    205,
+    2464,
+    474
+   ]
+  },
+  "roofs": {
+   "src": "roofs.webp",
+   "box": [
+    0,
+    1115,
+    2720,
+    415
+   ]
+  }
+ }
+}

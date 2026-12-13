@@ -1,0 +1,48 @@
+{
+  "film": "Dondurma: a street ice-cream vendor teases a little girl with the cone on his long stick, flipping it away again and again; when he finally hands it over and holds out his palm for payment, she teases him with the coin the same way and skips off.",
+  "sets": {
+    "kose": {
+      "place": "a sunny street corner: in the middle a traditional Turkish ice-cream cart with a striped awning, brass lids and a little brass bell, behind it a shop front with a rolled-up shutter and a potted plant, a street lamp on the right, and the pavement along the bottom with open space in front of the cart",
+      "layers": [
+        "plant",
+        "lamp",
+        "cart"
+      ]
+    }
+  },
+  "characters": {
+    "vendor": {
+      "who": "a tall, lanky ice-cream vendor with a big curled black moustache, a red fez, an embroidered waistcoat over a white shirt with rolled sleeves, holding a very long thin metal stick",
+      "sheets": {
+        "poses": {
+          "offer": "facing right, holding the long stick straight out to the right at chest height, a sly grin",
+          "flip": "facing right, the long stick flicked up high pointing to the upper right, laughing",
+          "low": "facing right, the long stick swung down low to the lower right, leaning forward, eyebrows raised",
+          "laugh": "facing right, head thrown back laughing, the long stick resting on his shoulder",
+          "reach": "facing right, one hand held out flat, palm up, asking for payment, the stick tucked under his other arm",
+          "gasp": "facing right, both hands on his cheeks, mouth open in shock, moustache drooping"
+        }
+      }
+    },
+    "girl": {
+      "who": "a small girl of about six with two bunches tied with yellow ribbons, a striped T-shirt, blue shorts and white sneakers",
+      "sheets": {
+        "poses": {
+          "reach": "facing left, on tiptoe, both arms stretched up to the upper left, reaching",
+          "jump": "facing left, jumping high off the ground, both arms up",
+          "pout": "facing left, arms crossed, frowning, cheeks puffed",
+          "lick": "facing left, holding one closed fist up in front of her mouth as if holding a cone, eyes closed, happy",
+          "tease": "facing left, one arm raised high with two fingers pinched as if holding a small coin, sticking out her tongue, winking",
+          "skip": "facing right, skipping away happily, one knee up, arms swinging"
+        }
+      }
+    }
+  },
+  "props": {
+    "cone": "a crisp waffle ice-cream cone with a tall stretchy swirl of pink and white ice cream",
+    "coin": "a single shiny gold coin",
+    "bell": "a little brass hand bell",
+    "sweat": "three cartoon sweat drops",
+    "sparkle": "a small four-pointed sparkle burst"
+  }
+}
