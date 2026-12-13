@@ -483,6 +483,7 @@ async function main() {
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   document.body.appendChild(canvas);
+  canvas.addEventListener('webglcontextlost', () => console.error('cinezhann DIAG: WebGL context lost at ' + performance.now().toFixed(0) + ' ms'));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1);
   renderer.autoClear = false;                               // every pass clears explicitly

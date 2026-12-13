@@ -119,7 +119,7 @@ async function openPage() {
     if (Date.now() - t0 > 30000) die(`page did not define READY\n${errors.join('\n')}`);
     await sleep(100);
   }
-  return { evaluate, errors, close: () => { try { ws.close(); proc.kill('SIGKILL'); } catch {} } };
+  return { stderr: () => err, evaluate, errors, close: () => { try { ws.close(); proc.kill('SIGKILL'); } catch {} } };
 }
 
 // ---------------------------------------------------------------- run
@@ -203,6 +203,7 @@ try {
 process.stderr.write('\n');
 if (ffmpeg) { ffmpeg.stdin.end(); await new Promise((r) => ffmpeg.on('close', r)); if (ffmpeg.exitCode) die('ffmpeg failed'); }
 for (const p of pages) if (p.errors.length) log(`page errors: ${p.errors.slice(0, 5).join(' | ')}`);
+for (const [n, p] of pages.entries()) for (const l of p.stderr().split('\n').filter((l) => /gpu|watchdog|context|vulkan|swiftshader|lost|crash/i.test(l)).slice(-6)) log(`DIAG chrome ${n}: ${l.slice(0, 200)}`);
 Object.assign(status, { state: 'done', done, seconds: Math.round((Date.now() - t0) / 1000) }); writeStatus();
 log(`done: ${done} frames in ${((Date.now() - t0) / 1000).toFixed(1)} s${args.video ? ` -> ${args.video}` : ''}${outDir ? ` -> ${outDir}` : ''}`);
 server.close();
