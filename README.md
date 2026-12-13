@@ -18,10 +18,12 @@
 
 <p align="center">
   <a href="https://github.com/oguzhan-yildirim/cinezhann/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/oguzhan-yildirim/cinezhann/tests.yml?branch=main&label=tests&style=flat-square" alt="tests"></a>
+  <a href="https://github.com/oguzhan-yildirim/cinezhann/releases"><img src="https://img.shields.io/github/v/release/oguzhan-yildirim/cinezhann?style=flat-square&color=C37232" alt="release"></a>
   <img src="https://img.shields.io/badge/license-MIT-C37232?style=flat-square" alt="license: MIT">
   <img src="https://img.shields.io/badge/g%C3%B6rseller-Nano%20Banana%203-1a1a1a?style=flat-square" alt="görseller: Nano Banana 3">
   <img src="https://img.shields.io/badge/ajanlar-Claude%20Code%20%C2%B7%20Gemini%20CLI%20%C2%B7%20Cursor%20%C2%B7%20Codex-1a1a1a?style=flat-square" alt="ajanlar: Claude Code, Gemini CLI, Cursor, Codex">
   <img src="https://img.shields.io/badge/render-three.js%20%C2%B7%20ffmpeg-1a1a1a?style=flat-square" alt="render: three.js, ffmpeg">
+  <a href="https://github.com/sponsors/oguzhan-yildirim"><img src="https://img.shields.io/badge/sponsor-GitHub%20Sponsors-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
 </p>
 
 <p align="center">
