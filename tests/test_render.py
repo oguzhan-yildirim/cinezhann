@@ -78,6 +78,22 @@ def relief_plate(**extra):
     return {"name": "plate", "src": "layers/plate.png", "depth": 0, "depthMap": "layers/depth.png", "relief": 0.75, **extra}
 
 
+class LostContext(unittest.TestCase):
+    def test_a_picture_render_that_loses_its_webgl_context_fails_instead_of_writing_black(self):
+        with tempfile.TemporaryDirectory() as d:
+            shot = {"id": "s1", "duration": 1, "camera": PAN, "layers": [{"name": "plate", "src": "layers/plate.png", "depth": 0}]}
+            proj = project(d, shot, {"layers/plate.png": plate_with_bars()})
+            page = proj / "engine/index.html"            # this copy only: lose the context once the page is ready
+            page.write_text(page.read_text().replace("</body>", "<script type=\"module\">await window.READY; document.querySelector('canvas')"
+                                                     ".getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();</script>\n</body>"))
+            out = proj / "out"
+            r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/index.html",
+                                "--frames", "0", "--out", str(out)], capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0, r.stderr[-2000:])
+            self.assertIn("WebGL context lost", r.stderr)
+            self.assertFalse((out / "f00000.png").exists(), "the black frame was written")
+
+
 class Relief(unittest.TestCase):
     def test_near_ground_moves_more_than_far_sky(self):
         with tempfile.TemporaryDirectory() as d:

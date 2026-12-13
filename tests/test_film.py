@@ -606,6 +606,40 @@ class FilmCaptions(unittest.TestCase):
             self.assertEqual(count(im.convert("RGB").crop((0, 130, 320, 180)), WHITE), 0)
 
 
+# A film that loses its WebGL context on every frame of shot b, the way a Chrome whose GPU process failed to start does.
+LOSES = """export default { size: [320, 180], fps: 10, look: { backdrop: '#204060', grain: 0, vignette: 0 },
+  sets: { s: { pieces: {} } },
+  shots: [{ id: 'a', set: 's', from: 0, to: 1.0 }, { id: 'b', set: 's', from: 1.0, to: 2.0, act() {
+    document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); } }] };"""
+
+
+class LostContext(unittest.TestCase):
+    """A lost WebGL context draws black frames without an error; a render must never ship them."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.proj = project(Path(cls.tmp.name) / "l", LOSES)
+        cls.r, cls.out = render(cls.proj, [3, 13])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_the_render_fails_instead_of_writing_a_black_frame(self):
+        self.assertNotEqual(self.r.returncode, 0, self.r.stderr[-2000:])
+        self.assertIn("WebGL context lost", self.r.stderr)
+        self.assertFalse((self.out / "f00013.png").exists(), "the black frame was written")
+
+    def test_frames_before_the_loss_are_real(self):
+        with Image.open(self.out / "f00003.png") as im:
+            self.assertEqual(im.convert("RGB").getpixel((5, 5)), (32, 64, 96))
+
+    def test_the_worker_gets_a_new_chrome_before_giving_up(self):
+        self.assertIn("starting a new Chrome (1/3)", self.r.stderr)
+        self.assertIn("starting a new Chrome (3/3)", self.r.stderr)
+
+
 def wav(path):
     """(rate, channels, [samples of channel 0], [samples of channel 1]) of a 32-bit float or 16-bit WAV."""
     import struct

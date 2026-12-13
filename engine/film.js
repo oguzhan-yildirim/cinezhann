@@ -558,7 +558,12 @@ async function main() {
   const fmt = (Q.get('format') || 'png') === 'jpeg' ? 'image/jpeg' : 'image/png';
   const quality = +(Q.get('quality') || 0.92);
   window.renderAt = (T) => renderAt(T);
-  window.captureFrame = (i) => { renderAt(i / fps, i); return canvas.toDataURL(fmt, quality); };
+  window.captureFrame = (i) => {
+    renderAt(i / fps, i);
+    // a lost context (a GPU process that failed to start, a crash, memory) draws black without an error: never return that
+    if (gl.isContextLost()) throw new Error(`WebGL context lost at frame ${i}`);
+    return canvas.toDataURL(fmt, quality);
+  };
   const list = shots.map((s, n) => ({ id: s.id ?? String(n), start: s.from, end: s.to, size: s.size, move: s.move }));
   window.FILM = { shots: list, total };
   window.renderAudio = async () => {

@@ -179,12 +179,26 @@ async function flush() {
   }
   if (wake) { const w = wake; wake = null; w(); }
 }
-async function worker(page) {
+// A worker whose WebGL context is lost (on machines without a GPU, Chrome's first GPU process can fail to start and take
+// the page's context with it) gets a new Chrome and draws the frame again; after RESTARTS it gives up loudly.
+const RESTARTS = 3;
+async function worker(n) {
+  let restarts = 0;
   while (next < list.length) {
     while (ffmpeg && next - writeAt > 24) await new Promise((r) => { const prev = wake; wake = () => { prev?.(); r(); }; });
     const k = next++;
     const f = list[k];
-    const url = await page.evaluate(`window.captureFrame(${f})`);
+    let url;
+    for (;;) {
+      try { url = await pages[n].evaluate(`window.captureFrame(${f})`); break; } catch (e) {
+        if (!/WebGL context lost/.test(e.message) || restarts >= RESTARTS) throw e;
+        restarts++;
+        log(`worker ${n + 1}: WebGL context lost at frame ${f}; starting a new Chrome (${restarts}/${RESTARTS})`);
+        pages[n].close();
+        pages[n] = await openPage();
+        await pages[n].evaluate('window.READY');
+      }
+    }
     const buf = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
     if (outDir) writeFileSync(join(outDir, `f${String(f).padStart(5, '0')}.${format === 'jpeg' ? 'jpg' : 'png'}`), buf);
     ready.set(k, ffmpeg ? buf : true);
@@ -198,7 +212,7 @@ async function worker(page) {
   }
 }
 try {
-  await Promise.all(pages.map(worker));
+  await Promise.all(pages.map((_, n) => worker(n)));
 } catch (e) { status.state = 'failed'; status.error = e.message; writeStatus(); die(e.message); }
 process.stderr.write('\n');
 if (ffmpeg) { ffmpeg.stdin.end(); await new Promise((r) => ffmpeg.on('close', r)); if (ffmpeg.exitCode) die('ffmpeg failed'); }
