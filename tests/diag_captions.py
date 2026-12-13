@@ -7,7 +7,7 @@ import test_film as T
 
 d = tempfile.mkdtemp(); p = T.project(Path(d) / "c", T.CAPTIONED)
 frames = "3,6,9,13,18,22,27"
-for flags in ["", "--disable-gpu-watchdog", ""]:
+for flags in ["", " --disable-gpu-watchdog", ""]:
     bad_runs = 0
     for n in range(10):
         out = p / f"o{n}{len(flags)}"
