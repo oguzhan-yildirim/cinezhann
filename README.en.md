@@ -28,9 +28,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/reel.webp" alt="Moments from six films made with cinezhann: a gull snatching a simit on a ferry, a neighbour swatting a fly on a Karagöz screen, a hedgehog chasing its apple, a paper crane folding itself into a plane, an ice-cream vendor teasing a girl with the cone on his paddle, a gardener chasing a goat that ate his tulip" width="100%">
+  <img src="docs/media/reel.webp" alt="Moments from eight films made with cinezhann plus the 3D sheet-stack view: Simit, Gece (Neon Night), Gölge (Noir Comic), Sinek, Dondurma, Lale, Turna and Kirpi" width="100%">
 </p>
-<p align="center"><sub>Moments from six films made with cinezhann. Every picture is Nano Banana 3, every frame is code in headless Chrome.</sub></p>
+<p align="center"><sub>Moments from eight films made with cinezhann plus the 3D sheet-stack view. Every picture is Nano Banana 3, every frame is code in headless Chrome.</sub></p>
 
 It runs on your own computer: best in **Claude Code** (desktop app, VS Code extension, terminal), also in agents
 such as Gemini CLI, Cursor and Codex, or by hand. No API key is needed: you have Nano Banana 3 draw the pictures in

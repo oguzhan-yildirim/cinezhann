@@ -27,9 +27,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/reel.webp" alt="cinezhann ile yapılmış altı filmden sahneler: vapurda simidi kapan martı, Karagöz perdesinde sinek kovalayan komşu, elmasını kovalayan kirpi, uçağa dönüşen kâğıt turna, külahı çubuğun ucunda oynatan dondurmacı, laleyi yiyen keçiyi kovalayan bahçıvan" width="100%">
+  <img src="docs/media/reel.webp" alt="cinezhann ile yapılmış sekiz filmden sahneler ve 3B katman görünümü: Simit, Gece (Neon Night), Gölge (Noir Comic), Sinek, Dondurma, Lale, Turna ve Kirpi" width="100%">
 </p>
-<p align="center"><sub>cinezhann ile yapılmış altı filmden sahneler. Her görsel Nano Banana 3'ten, her kare başsız Chrome'da koddan.</sub></p>
+<p align="center"><sub>cinezhann ile yapılmış sekiz filmden sahneler ve 3B katman görünümü. Her görsel Nano Banana 3'ten, her kare başsız Chrome'da koddan.</sub></p>
 
 Kendi bilgisayarında çalışır: en iyi **Claude Code**'da (masaüstü uygulaması, VS Code eklentisi, terminal), ayrıca
 Gemini CLI, Cursor ve Codex gibi ajanlarda ya da elle. API anahtarı şart değil: görselleri Gemini uygulamasında
