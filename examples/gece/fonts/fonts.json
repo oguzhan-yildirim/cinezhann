@@ -1,0 +1,12 @@
+{
+  "family": "Righteous",
+  "licence": "OFL",
+  "fonts": [
+    {
+      "family": "Righteous",
+      "src": "fonts/Righteous-Regular.ttf",
+      "weight": 400,
+      "style": "normal"
+    }
+  ]
+}

@@ -583,9 +583,9 @@ class FilmProjects(unittest.TestCase):
             st = subprocess.run([sys.executable, str(KIT / "scripts/art.py"), "status", str(proj)], capture_output=True, text=True)
             self.assertIn("every picture is in and cut", st.stdout + st.stderr)   # real art, no stand-ins left
 
-    def test_the_four_short_films_come_ready_to_render(self):
-        # Kirpi (storybook), Turna (origami), Dondurma (risograph), Lale (minyatür): each a finished film with its art
-        for name, frames in (("kirpi", 485), ("turna", 514), ("dondurma", 488), ("lale", 500)):
+    def test_the_short_films_come_ready_to_render(self):
+        # Kirpi (storybook), Turna (origami), Dondurma (risograph), Lale (minyatür), Gece (neon-night), Gölge (noir-comic)
+        for name, frames in (("kirpi", 485), ("turna", 514), ("dondurma", 488), ("lale", 500), ("gece", 216), ("golge", 210)):
             with self.subTest(name), tempfile.TemporaryDirectory() as d:
                 proj = Path(d) / name
                 r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--example", name],

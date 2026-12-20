@@ -37,18 +37,20 @@ Nano Banana 3'e çizdirirsin, kit istemleri sırasıyla verir, gelen her cevabı
 
 ## Örnek filmler
 
-Altısı da `examples/` içinde, görselleri ve sesiyle, render'a hazır: `init_project.py filmim --example kirpi`.
+Sekizi de `examples/` içinde, görselleri ve sesiyle, render'a hazır: `init_project.py filmim --example gece`.
 
 <table>
   <tr>
-    <td width="33%"><a href="examples/simit"><img src="docs/media/stills/simit.jpg" alt="Simit: vapurda çay bardağının yanında simidi kapan martı"></a><br><sub><b>Simit</b> · kesme kağıt · 21 sn<br>Sabah vapurunda bir martı yolcunun simidini kapar.</sub></td>
-    <td width="33%"><a href="examples/sinek"><img src="docs/media/stills/sinek.jpg" alt="Sinek: Karagöz perdesinde komşu, uyuyan kayıkçının burnundaki sineğe at kılı süpürgesiyle vuruyor"></a><br><sub><b>Sinek</b> · Karagöz · 20 sn<br>Komşu sineği kovalarken kayıkçıya vurur, kafayı yer.</sub></td>
-    <td width="33%"><a href="examples/kirpi"><img src="docs/media/stills/kirpi.jpg" alt="Kirpi: suluboya ormanda göletin kıyısında elmaya bakan kirpi"></a><br><sub><b>Kirpi</b> · suluboya masal kitabı · 16 sn<br>Rüzgâr elmayı gölete atar, kirpi top olup peşinden yuvarlanır.</sub></td>
+    <td width="25%"><a href="examples/simit"><img src="docs/media/stills/simit.jpg" alt="Simit: vapurda çay bardağının yanında simidi kapan martı"></a><br><sub><b>Simit</b> · kesme kağıt · 21 sn<br>Sabah vapurunda bir martı yolcunun simidini kapar.</sub></td>
+    <td width="25%"><a href="examples/sinek"><img src="docs/media/stills/sinek.jpg" alt="Sinek: Karagöz perdesinde komşu, uyuyan kayıkçının burnundaki sineğe at kılı süpürgesiyle vuruyor"></a><br><sub><b>Sinek</b> · Karagöz · 20 sn<br>Komşu sineği kovalarken kayıkçıya vurur, kafayı yer.</sub></td>
+    <td width="25%"><a href="examples/kirpi"><img src="docs/media/stills/kirpi.jpg" alt="Kirpi: suluboya ormanda göletin kıyısında elmaya bakan kirpi"></a><br><sub><b>Kirpi</b> · suluboya masal kitabı · 16 sn<br>Rüzgâr elmayı gölete atar, kirpi top olup peşinden yuvarlanır.</sub></td>
+    <td width="25%"><a href="examples/turna"><img src="docs/media/stills/turna.jpg" alt="Turna: masadaki kâğıt turna açık pencereden şehre bakıyor"></a><br><sub><b>Turna</b> · origami · 17 sn<br>Uçamayan kâğıt turna kendini uçağa katlar, pencereden çıkar.</sub></td>
   </tr>
   <tr>
-    <td width="33%"><a href="examples/turna"><img src="docs/media/stills/turna.jpg" alt="Turna: masadaki kâğıt turna açık pencereden şehre bakıyor"></a><br><sub><b>Turna</b> · origami · 17 sn<br>Uçamayan kâğıt turna kendini uçağa katlar, pencereden çıkar.</sub></td>
-    <td width="33%"><a href="examples/dondurma"><img src="docs/media/stills/dondurma.jpg" alt="Dondurma: risograf baskı bir sokakta dondurmacı külahı uzun çubuğun ucunda kızın önünde oynatıyor"></a><br><sub><b>Dondurma</b> · risograf · 16 sn<br>Maraş dondurmacısı kızla oynar; kız parayı fesine fırlatır.</sub></td>
-    <td width="33%"><a href="examples/lale"><img src="docs/media/stills/lale.jpg" alt="Lale: minyatür bir saray bahçesinde laleyi yiyen keçi ve elleri kavuşmuş bahçıvan"></a><br><sub><b>Lale</b> · minyatür · 17 sn<br>Bahçıvanın tek lalesini keçi yer; bir gözyaşı yeni bir tomurcuk açar.</sub></td>
+    <td width="25%"><a href="examples/dondurma"><img src="docs/media/stills/dondurma.jpg" alt="Dondurma: risograf baskı bir sokakta dondurmacı külahı uzun çubuğun ucunda kızın önünde oynatıyor"></a><br><sub><b>Dondurma</b> · risograf · 16 sn<br>Maraş dondurmacısı kızla oynar; kız parayı fesine fırlatır.</sub></td>
+    <td width="25%"><a href="examples/lale"><img src="docs/media/stills/lale.jpg" alt="Lale: minyatür bir saray bahçesinde laleyi yiyen keçi ve elleri kavuşmuş bahçıvan"></a><br><sub><b>Lale</b> · minyatür · 17 sn<br>Bahçıvanın tek lalesini keçi yer; bir gözyaşı yeni bir tomurcuk açar.</sub></td>
+    <td width="25%"><a href="examples/gece"><img src="docs/media/stills/gece.jpg" alt="Gece: neon ışıklı yağmurlu sokakta turkuaz şemsiyeli kurye yukarı bakıyor"></a><br><sub><b>Gece</b> · neon night · 7 sn<br>Yağmurlu neon sokakta kurye yürür, durup kule tabelasına bakar.</sub></td>
+    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: siyah-beyaz yağmurlu arka sokakta elinde kırmızı zarfla dönen dedektif"></a><br><sub><b>Gölge</b> · noir çizgi roman · 7 sn<br>Dedektif yağmurda yürür; piyano vurgusuyla kırmızı dosyayı çevirir.</sub></td>
   </tr>
 </table>
 

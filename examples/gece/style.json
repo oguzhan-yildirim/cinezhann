@@ -1,0 +1,99 @@
+{
+  "id": "neon-night",
+  "name": "Neon night",
+  "look": {
+    "backdrop": "#0b0a1a",
+    "grain": 0.04,
+    "vignette": 0.4,
+    "paper": 0,
+    "steps": 1,
+    "grade": {
+      "saturation": 1.15,
+      "contrast": 1.1
+    },
+    "shadow": {
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "fonts": [
+    {
+      "family": "Righteous",
+      "src": "fonts/Righteous-Regular.ttf",
+      "weight": 400,
+      "style": "normal"
+    }
+  ],
+  "type": {
+    "family": "Righteous",
+    "weight": 400,
+    "color": "#1de9f6",
+    "use": "glowing sign titles",
+    "font": "'Righteous'"
+  },
+  "colors": {
+    "ground": "#0b0a1a",
+    "ink": "#05050a",
+    "accent": "#ff2fb1",
+    "light": "#1de9f6",
+    "amber": "#ffb000",
+    "haze": "#3a2a7a"
+  },
+  "palette": [
+    {
+      "hex": "#0b0a1a",
+      "name": "night",
+      "role": "ground"
+    },
+    {
+      "hex": "#05050a",
+      "name": "deep black",
+      "role": "ink"
+    },
+    {
+      "hex": "#ff2fb1",
+      "name": "neon magenta",
+      "role": "accent"
+    },
+    {
+      "hex": "#1de9f6",
+      "name": "neon cyan",
+      "role": "light"
+    },
+    {
+      "hex": "#ffb000",
+      "name": "sodium amber",
+      "role": "amber"
+    },
+    {
+      "hex": "#3a2a7a",
+      "name": "haze violet",
+      "role": "haze"
+    }
+  ],
+  "sound": {
+    "bpm": 98,
+    "meter": "4/4",
+    "scale": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "instruments": "analogue synth pads and bass, gated drums, neon buzz, rain",
+    "room": 2.0,
+    "signature": "a neon buzz as each sign lights"
+  },
+  "camera": "Slow dollies down the street through layers of signs, rain in the foreground, depth of field on the near sheet.",
+  "motion": "Signs flicker and buzz on, rain falls in layers, cars' lights streak past, figures walk with coats moving.",
+  "avoid": [
+    "readable brand names on signs",
+    "daylight",
+    "clean dry streets"
+  ]
+}

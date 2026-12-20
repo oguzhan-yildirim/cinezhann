@@ -1,0 +1,12 @@
+{
+  "family": "Bangers",
+  "licence": "OFL",
+  "fonts": [
+    {
+      "family": "Bangers",
+      "src": "fonts/Bangers-Regular.ttf",
+      "weight": 400,
+      "style": "normal"
+    }
+  ]
+}

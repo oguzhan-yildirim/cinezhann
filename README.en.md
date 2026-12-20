@@ -38,18 +38,20 @@ the Gemini app, the kit gives you the prompts in order, then cuts every answer a
 
 ## Example films
 
-All six are in `examples/` with their pictures and sound, ready to render: `init_project.py myfilm --example kirpi`.
+All eight are in `examples/` with their pictures and sound, ready to render: `init_project.py myfilm --example gece`.
 
 <table>
   <tr>
-    <td width="33%"><a href="examples/simit"><img src="docs/media/stills/simit.jpg" alt="Simit: a gull snatching a simit next to a tea glass on a ferry"></a><br><sub><b>Simit</b> · cut paper · 21 s<br>On the morning ferry a gull steals a passenger's simit.</sub></td>
-    <td width="33%"><a href="examples/sinek"><img src="docs/media/stills/sinek.jpg" alt="Sinek: on a Karagöz screen a neighbour swats at the fly on a sleeping boatman's nose"></a><br><sub><b>Sinek</b> · Karagöz · 20 s<br>Chasing a fly, the neighbour smacks the boatman and gets head-butted.</sub></td>
-    <td width="33%"><a href="examples/kirpi"><img src="docs/media/stills/kirpi.jpg" alt="Kirpi: a hedgehog looking at its apple by a pond in a watercolour forest"></a><br><sub><b>Kirpi</b> · watercolour storybook · 16 s<br>The wind blows the apple into the pond; the hedgehog curls up and rolls after it.</sub></td>
+    <td width="25%"><a href="examples/simit"><img src="docs/media/stills/simit.jpg" alt="Simit: a gull snatching a simit next to a tea glass on a ferry"></a><br><sub><b>Simit</b> · cut paper · 21 s<br>On the morning ferry a gull steals a passenger's simit.</sub></td>
+    <td width="25%"><a href="examples/sinek"><img src="docs/media/stills/sinek.jpg" alt="Sinek: on a Karagöz screen a neighbour swats at the fly on a sleeping boatman's nose"></a><br><sub><b>Sinek</b> · Karagöz · 20 s<br>Chasing a fly, the neighbour smacks the boatman and gets head-butted.</sub></td>
+    <td width="25%"><a href="examples/kirpi"><img src="docs/media/stills/kirpi.jpg" alt="Kirpi: a hedgehog looking at its apple by a pond in a watercolour forest"></a><br><sub><b>Kirpi</b> · watercolour storybook · 16 s<br>The wind blows the apple into the pond; the hedgehog curls up and rolls after it.</sub></td>
+    <td width="25%"><a href="examples/turna"><img src="docs/media/stills/turna.jpg" alt="Turna: a paper crane on a desk looking out of an open window at the city"></a><br><sub><b>Turna</b> · origami · 17 s<br>A paper crane that cannot fly folds itself into a plane and flies out of the window.</sub></td>
   </tr>
   <tr>
-    <td width="33%"><a href="examples/turna"><img src="docs/media/stills/turna.jpg" alt="Turna: a paper crane on a desk looking out of an open window at the city"></a><br><sub><b>Turna</b> · origami · 17 s<br>A paper crane that cannot fly folds itself into a plane and flies out of the window.</sub></td>
-    <td width="33%"><a href="examples/dondurma"><img src="docs/media/stills/dondurma.jpg" alt="Dondurma: on a risograph street an ice-cream vendor teases a girl with the cone on a long paddle"></a><br><sub><b>Dondurma</b> · risograph · 16 s<br>A Maraş ice-cream vendor plays his tricks; the girl flips the coin into his fez.</sub></td>
-    <td width="33%"><a href="examples/lale"><img src="docs/media/stills/lale.jpg" alt="Lale: in a miniature palace garden a goat eats the tulip while the gardener clasps his hands"></a><br><sub><b>Lale</b> · Ottoman miniature · 17 s<br>A goat eats the gardener's only tulip; a tear brings up a new bud.</sub></td>
+    <td width="25%"><a href="examples/dondurma"><img src="docs/media/stills/dondurma.jpg" alt="Dondurma: on a risograph street an ice-cream vendor teases a girl with the cone on a long paddle"></a><br><sub><b>Dondurma</b> · risograph · 16 s<br>A Maraş ice-cream vendor plays his tricks; the girl flips the coin into his fez.</sub></td>
+    <td width="25%"><a href="examples/lale"><img src="docs/media/stills/lale.jpg" alt="Lale: in a miniature palace garden a goat eats the tulip while the gardener clasps his hands"></a><br><sub><b>Lale</b> · Ottoman miniature · 17 s<br>A goat eats the gardener's only tulip; a tear brings up a new bud.</sub></td>
+    <td width="25%"><a href="examples/gece"><img src="docs/media/stills/gece.jpg" alt="Gece: a hooded courier under a cyan umbrella looking up in a rain-slicked neon alley"></a><br><sub><b>Gece</b> · neon night · 7 s<br>A courier strides through neon rain, stops, and looks up into the skyline haze.</sub></td>
+    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: a monochrome detective turning in a rainy alley holding a crimson envelope"></a><br><sub><b>Gölge</b> · noir comic · 7 s<br>A trench-coated detective turns on a noir piano sting, revealing a crimson dossier.</sub></td>
   </tr>
 </table>
 

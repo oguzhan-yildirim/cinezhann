@@ -356,7 +356,7 @@ test('words that sound generated are named, in the captions too', () => {
 test('every example film keeps the rules the kit checks', async () => {
   const motion = await import('../engine/motion.js');
   const core = await import('../engine/filmcore.js');
-  for (const name of ['simit', 'sinek', 'kirpi', 'turna', 'dondurma', 'lale']) {
+  for (const name of ['simit', 'sinek', 'kirpi', 'turna', 'dondurma', 'lale', 'gece', 'golge']) {
     const made = (await import(`../examples/${name}/film.js`)).default;
     const film = typeof made === 'function' ? await made({ ...motion, ...core }) : made;
     assert.deepEqual(filmWarnings(film), [], name);

@@ -1,0 +1,23 @@
+{
+  "film": "Gölge: a trench-coated noir detective walks down a shadowed rainy back alley under a sodium streetlamp, stops, and turns sharply toward the camera revealing a crimson dossier.",
+  "sets": {
+    "alley": {
+      "place": "a moody 1940s noir graphic-novel back alley at night in heavy black ink and warm sodium streetlamp glow, brick tenements with fire escapes, wet cobblestone reflections, and dark fog",
+      "layers": [
+        "alley"
+      ]
+    }
+  },
+  "characters": {
+    "detective": {
+      "who": "a hard-boiled noir detective in a belted trench coat and fedora drawn in crisp black-and-white graphic-novel ink",
+      "sheets": {
+        "poses": {
+          "stride": "walking right down the rainy alley, collar turned up, hands tucked in trench-coat pockets",
+          "profile": "paused in sharp profile facing right under the rain, hat brim shadowing the eyes",
+          "turn": "turning sharply over the shoulder toward the camera, holding up a vivid crimson envelope"
+        }
+      }
+    }
+  }
+}

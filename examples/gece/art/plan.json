@@ -1,0 +1,23 @@
+{
+  "film": "Gece: in a rain-slicked neon city alley, a hooded courier under a glowing cyan umbrella strides past magenta and amber signs, stops in the rain, and looks up toward a tower sign overhead.",
+  "sets": {
+    "street": {
+      "place": "a wet neon cyberpunk city street at night with glowing magenta, cyan and sodium-amber sign silhouettes, dark apartment fire escapes on both sides, a wet reflective road vanishing into violet haze, and light diagonal rain",
+      "layers": [
+        "street"
+      ]
+    }
+  },
+  "characters": {
+    "courier": {
+      "who": "a slender hooded cyberpunk courier in a dark matte coat with magenta rim-light, carrying a translucent glowing cyan umbrella",
+      "sheets": {
+        "poses": {
+          "stand": "standing straight in the rain, holding the glowing cyan umbrella over one shoulder, facing right",
+          "stride": "mid-stride walking right through the neon rain, coat tail flaring slightly, umbrella tilted forward",
+          "lookup": "standing still with head tilted up toward the sky, neon light illuminating the chin under the hood and cyan umbrella"
+        }
+      }
+    }
+  }
+}
