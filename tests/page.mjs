@@ -41,6 +41,10 @@ async function until(expression) {
   for (let n = 0; n < 300; n++) { try { if (await value(expression)) return true; } catch { /* the page is loading */ } await sleep(50); }
   throw new Error(`never came true: ${expression}`);
 }
+// Without a GPU Chrome's graphics process may die at the start, and the preview then loads itself again in the middle of a test: the
+// page is opened once a picture has lasted
+const lasts = `(async () => { const gl = document.createElement('canvas').getContext('webgl2'); await new Promise((r) => setTimeout(r, 400)); return !!gl && !gl.isContextLost(); })()`;
+for (let n = 0; n < 20 && !await value(lasts); n++);
 await send('Page.navigate', { url: process.argv[2] });
 for await (const line of createInterface({ input: process.stdin })) {
   const ask = JSON.parse(line);

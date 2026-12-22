@@ -45,13 +45,16 @@ def capture(proj, *args, env=None, node=(), timeout=120):
     return subprocess.run(cmd, capture_output=True, encoding="utf-8", env={**os.environ, **(env or {})}, timeout=timeout)
 
 
-# crashes the Chrome whose profile is in the folder argv[1], the way argv[2] says, over its own DevTools port
+# crashes the Chrome that is running with its profile in the folder argv[1], the way argv[2] says, over its own DevTools port
 CRASH = """
 import { readdirSync, readFileSync } from 'node:fs';
-const [, tmp, how] = process.argv, profile = readdirSync(tmp).find((d) => d.startsWith('cinezhann-chrome-'));
-const port = readFileSync(`${tmp}/${profile}/DevToolsActivePort`, 'utf8').split('\\n')[0];
-const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
+const [, tmp, how] = process.argv;
+const pageOf = async (profile) => {
+  const port = readFileSync(`${tmp}/${profile}/DevToolsActivePort`, 'utf8').split('\\n')[0];
+  return (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
+};
+const pages = await Promise.all(readdirSync(tmp).filter((d) => d.startsWith('cinezhann-chrome-')).map((d) => pageOf(d).catch(() => null)));
+const ws = new WebSocket(pages.find(Boolean).webSocketDebuggerUrl);
 ws.onopen = () => { ws.send(JSON.stringify({ id: 1, method: how })); setTimeout(() => process.exit(0), 200); };
 """
 
@@ -234,15 +237,17 @@ class Failures(unittest.TestCase):
         for how in ("Page.crash", "Browser.crash"):                  # the tab alone (out of memory), and the whole browser
             with self.subTest(how=how):
                 tmp, out = self.dir / how / "tmp", self.dir / how / "out"
-                tmp.mkdir(parents=True)
+                before = tmp / "cinezhann-chrome-000000"              # a Chrome that had to be replaced leaves its folder until the end
+                before.mkdir(parents=True)
+                (before / "DevToolsActivePort").write_text("1\n", encoding="utf-8")
                 run = subprocess.Popen([shutil.which("node"), str(CAPTURE), "--root", str(self.proj), "--page", "engine/film.html", "--params", "film=../film.js",
                                         "--out", str(out), "--workers", "1"], stderr=subprocess.PIPE, encoding="utf-8", env={**os.environ, "TMPDIR": str(tmp)})
                 until = time.time() + 60
                 while not (out / "f00002.png").exists() and time.time() < until and run.poll() is None:
                     time.sleep(0.005)
-                subprocess.run([shutil.which("node"), "--input-type=module", "-e", CRASH, str(tmp), how], check=True, timeout=30)
+                crash = subprocess.run([shutil.which("node"), "--input-type=module", "-e", CRASH, str(tmp), how], stderr=subprocess.PIPE, encoding="utf-8", timeout=30)
                 log = self.said(run)
-                self.assertEqual(run.returncode, 0, log[-2000:])
+                self.assertEqual([crash.returncode, run.returncode], [0, 0], f"{crash.stderr[-1000:]}\n{log[-2000:]}")
                 # on some machines (GitHub's runners) Chrome never says that its tab has crashed: there the time limit finds it
                 self.assertRegex(log, r"(Chrome closed the page \(crash or out of memory\)|no answer in \d+ s) at frame \d+; starting a new Chrome \(\d/3\)")
                 self.assertEqual(len(list(out.glob("f*.png"))), FRAMES)
