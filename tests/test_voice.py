@@ -4,6 +4,7 @@ import http.server
 import json
 import math
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -234,6 +235,23 @@ class Treat(unittest.TestCase):
                            capture_output=True, text=True)
         loud = float(r.stderr.split("Integrated loudness:")[1].split("I:")[1].split("LUFS")[0])
         self.assertAlmostEqual(loud, -20, delta=1.5, msg="every treated line sits at -20 LUFS, so lines match each other")
+
+    def test_a_star_stands_for_every_take_also_where_the_shell_leaves_it_alone(self):
+        """voice.py say ends with "Next: voice.py treat OUT/*.wav": the shell of Windows hands the star over as it is."""
+        (self.tmp / "VO2.wav").write_bytes(self.take.read_bytes())
+        r = subprocess.run([sys.executable, str(VOICE), "treat", str(self.tmp / "*.wav"), "--out", str(self.tmp / "t")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(f.name for f in (self.tmp / "t").glob("*.wav")), ["VO1.wav", "VO2.wav"])
+
+    def test_a_word_too_short_to_measure_is_no_louder_than_the_lines_around_it(self):
+        """Loudness is measured over 0.4 s: "Hop!" has less, and must not be turned up as if it were silence."""
+        level = {}
+        for name, secs in (("word", 0.3), ("line", 1.5)):
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=330:r=48000,volume=-14dB", "-t", str(secs), str(self.take)], check=True)
+            r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(self.treat("--medium", "clean", into=name)), "-af", "volumedetect", "-f", "null", "-"],
+                               capture_output=True, text=True)
+            level[name] = float(re.search(r"mean_volume: (-?[\d.]+)", r.stderr).group(1))
+        self.assertAlmostEqual(level["word"], level["line"], delta=3)
 
     def test_the_media_and_spaces_are_listed_with_when_each_fits(self):
         r = subprocess.run([sys.executable, str(VOICE), "list"], capture_output=True, text=True)

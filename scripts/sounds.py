@@ -29,6 +29,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from os.path import expanduser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -125,9 +126,9 @@ def tree():
         if t.get("truncated"):
             say("warning: GitHub cut the file list short; some instruments may look empty")
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.with_suffix(".part").write_text(json.dumps([x["path"] for x in t.get("tree", []) if x.get("type") == "blob"]))
+        path.with_suffix(".part").write_text(json.dumps([x["path"] for x in t.get("tree", []) if x.get("type") == "blob"]), encoding="utf-8")
         path.with_suffix(".part").replace(path)
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def raw(rel):
@@ -213,7 +214,7 @@ def get(names, project):
         return 1
     out = Path(project) / "audio" / "samples"
     index_path = out / "index.json"
-    index = json.loads(index_path.read_text()) if index_path.is_file() else {}
+    index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.is_file() else {}
     files = tree()
     for name in names:
         folder, filt, secs, family, _ = CATALOG[name]
@@ -240,7 +241,7 @@ def get(names, project):
         say(f"{name}: {len(takes)} takes" + (f", notes {takes[0]['note']} to {takes[-1]['note']}" if pitched else
                                              f", {len({t['vel'] for t in takes})} loudnesses"))
     out.mkdir(parents=True, exist_ok=True)
-    index_path.write_text(json.dumps(index, indent=1, ensure_ascii=False) + "\n")
+    index_path.write_text(json.dumps(index, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     with open(out / "LICENSES.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["file", "instrument", "licence", "source", "commit", "original"])
@@ -284,7 +285,7 @@ def main(argv=None):
     p.add_argument("--q", help="a name in English or Turkish")
     p = sub.add_parser("get", help="fetch instruments into a film")
     p.add_argument("names", nargs="+")
-    p.add_argument("--project", default=".")
+    p.add_argument("--project", type=expanduser, default=".")
     args = ap.parse_args(argv)
     if args.cmd == "list":
         return cmd_list(args)

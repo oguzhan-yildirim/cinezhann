@@ -55,7 +55,8 @@ class FontServer:
         (d / "METADATA.pb").write_text(metadata)
         for m in re.findall(r'filename: "([^"]+)"', metadata):
             shutil.copy(FONT_FILE, d / m)
-        (d / "OFL.txt").write_text("SIL Open Font License 1.1 (test)\n")
+        name = re.search(r'name: "([^"]+)"', metadata).group(1)
+        (d / "OFL.txt").write_text(f"Copyright The {name} Authors\nSIL Open Font License 1.1 (test)\n")
         self.hits = []
         server = self
 
@@ -188,6 +189,26 @@ class Fonts(unittest.TestCase):
                                                                                "HOME": str(self.tmp / "h2")})
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("no latin-ext", r.stdout)
+
+    def test_a_second_family_joins_the_first_and_each_keeps_its_licence(self):
+        srv = FontServer(METADATA.replace("Test Serif", "Test Sans").replace("TestSerif", "TestSans"), slug="testsans")
+        self.addCleanup(srv.close)
+        out = self.tmp / "fonts"
+        for family, url in (("Test Serif", self.srv.url), ("Test Sans", srv.url), ("Test Serif", self.srv.url)):       # the first one once more
+            r = run(FONTS, "get", family, "--out", str(out), env={**self.env, "CINEZHANN_FONTS_URL": url})
+            self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads((out / "fonts.json").read_text())
+        self.assertEqual(sorted((f["family"], f["style"]) for f in got["fonts"]),
+                         [("Test Sans", "italic"), ("Test Sans", "normal"), ("Test Serif", "italic"), ("Test Serif", "normal")])
+        self.assertEqual(sorted(re.search("The (.*) Authors", f.read_text()).group(1) for f in out.glob("OFL*.txt")), ["Test Sans", "Test Serif"],
+                         "each family's licence names its own authors")
+
+    def test_without_a_network_it_says_so_plainly(self):
+        r = run(FONTS, "get", "Test Serif", "--out", str(self.tmp / "f"), env={**self.env, "CINEZHANN_FONTS_URL": "http://127.0.0.1:9"})
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("cannot reach", r.stderr)
+        self.assertFalse((self.tmp / "f").exists())
 
     def test_a_family_that_is_not_there_is_named(self):
         r = run(FONTS, "get", "No Such Family", "--out", str(self.tmp / "f"), env=self.env)

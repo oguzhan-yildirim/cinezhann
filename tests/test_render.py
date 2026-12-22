@@ -152,6 +152,36 @@ class Coverage(unittest.TestCase):
             self.assertEqual([count(im, MAGENTA) for im in ims], [0, 0, 0])
 
 
+class Transitions(unittest.TestCase):
+    def test_a_wipe_uncovers_the_next_picture_from_its_side_and_ends_on_it(self):
+        flat = lambda c: Image.new("RGB", (W, H), c)
+        pictures = {"layers/red.png": flat((230, 0, 0)), "layers/blue.png": flat((0, 0, 230)), "layers/green.png": flat((0, 200, 0)), "layers/yellow.png": flat((230, 230, 0))}
+        shot = lambda n, colour, how=None: {"id": f"s{n}", "duration": 3, "layers": [{"src": f"layers/{colour}.png", "depth": 0}],
+                                            **({"transition": {"type": how, "dur": 1, "ease": "linear"}} if how else {})}
+        shots = [shot(1, "red"), shot(2, "blue", "wipe-left"), shot(3, "green", "wipe-right"), shot(4, "yellow", "wipe-up")]
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = project(tmp, shots[0], pictures, shots=shots)
+            at = {"wipe-left": (20, BLUE, 0), "wipe-right": (40, GREEN, 0), "wipe-up": (60, YELLOW, 1)}      # first frame of the window, the new picture, its axis
+            want = sorted(f + k for f, _, _ in at.values() for k in (0, 3, 7, 10))
+            got = dict(zip(want, frames(proj, *want)[0]))
+        for how, (first, new, axis) in at.items():
+            with self.subTest(how=how):
+                share = [count(got[first + k], new) / (W * H) for k in (0, 3, 7, 10)]
+                for k, (have, asked) in enumerate(zip(share, (0, 0.3, 0.7, 1))):
+                    self.assertAlmostEqual(have, asked, delta=0.08, msg=f"the new picture's share of the frame over time: {[round(x, 2) for x in share]}")
+                side = [(i % W) / W if axis == 0 else (i // W) / H for i, p in enumerate(got[first + 3].getdata() if not hasattr(got[first + 3], "get_flattened_data") else got[first + 3].get_flattened_data()) if new(*p)]
+                where = sum(side) / len(side)                       # wipe-left: the edge travels left, so the new picture starts on the right
+                (self.assertLess if how == "wipe-right" else self.assertGreater)(where, 0.5, "it comes in from its own side")
+
+    def test_a_shot_that_is_not_there_is_said(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = project(tmp, {"id": "s1", "duration": 1, "layers": []}, {})
+            r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/index.html", "--params", "shots=s1,s9", "--probe"],
+                               capture_output=True, encoding="utf-8")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertRegex(r.stderr, r'no shot "s9".*s1')
+
+
 class Finish(unittest.TestCase):
     def test_picture_fades_in_from_black_and_out_to_black(self):
         with tempfile.TemporaryDirectory() as d:

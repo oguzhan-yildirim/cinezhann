@@ -101,7 +101,7 @@ def project(proj, film):
     half.save(proj / "half.png")
     Image.new("RGBA", (16, 160), (0, 200, 0, 255)).save(proj / "bar.png")
     Image.new("RGBA", (160, 16), (0, 0, 255, 255)).save(proj / "beam.png")
-    (proj / "film.js").write_text(film)
+    (proj / "film.js").write_text(film, encoding="utf-8")
     return proj
 
 
@@ -241,6 +241,8 @@ export default {
       word: mono('HHHH', '#ff00ff', [0, 0.3]),
       pair: mono('HH HH', '#00ffff', [0, 0], { by: 'word' }),
       clock: mono('1', '#ffff00', [0, -0.3]),
+      tube: mono('H', 'none', [-0.6, -0.3], { stroke: '#00ff00', strokeWidth: 0.04 }),
+      comic: mono('HH', '#ff0000', [0.6, -0.3], { stroke: '#0000ff', strokeWidth: 0.3 }),
     } },
     wallR: wall('red.png'), wallB: wall('blue.png'),
     sheets: { pieces: { strip: { src: 'strip.png', box: [0, 180, 640, 180], canvas: [640, 360], depth: 0.5, extend: 'mirror', shadow: false } } },
@@ -381,6 +383,23 @@ class FilmExtras(unittest.TestCase):
         self.assertGreater(count(self.f[42], YELLOW), 100)
         self.assertGreater(count(self.f[47], YELLOW), 3 * count(self.f[42], YELLOW))
 
+    def test_letters_can_be_a_line_alone(self):
+        tube = self.f[47].crop((60, 240, 148, 336))
+        green = [(i % tube.width, i // tube.width) for i, p in enumerate(data(tube)) if p[1] > 170 and p[0] < 110]
+        self.assertGreater(len(green), 60, "the outline of the letter")
+        bar = [y for x, y in green if x == sum(p[0] for p in green) // len(green)]       # the crossbar of the H, half way across
+        self.assertTrue(BACKDROP(*tube.getpixel((sum(p[0] for p in green) // len(green), (min(bar) + max(bar)) // 2))), "and nothing inside it")
+
+    def test_letters_can_wear_an_outline_that_leaves_their_neighbours_alone(self):
+        comic = self.f[47].crop((330 + 110, 230, 640, 346))
+        red, blue = (sorted(i % comic.width for i, p in enumerate(data(comic)) if pick(*p)) for pick in (RED, BLUE))
+        self.assertGreater(len(blue), 200)
+        self.assertLess(blue[0], red[0] - 5, "the line goes around the letters")
+        self.assertGreater(blue[-1], red[-1] + 5)
+        left, right = cells(comic, RED, 2)
+        self.assertAlmostEqual(count(column(comic, left), RED), count(column(comic, right), RED), delta=0.08 * count(column(comic, right), RED),
+                               msg="the line of the second letter does not run over the first")
+
     def test_a_whip_carries_one_shot_out_and_the_next_one_in(self):
         self.assertTrue(RED(*self.f[57].getpixel((580, 180))), "before the window the old shot is alone")
         mid = self.f[60]
@@ -484,7 +503,7 @@ class FilmChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             proj = project(Path(tmp) / "p", film)
             for src, name in files:
-                shutil.copy(src, proj / name)
+                shutil.copy(proj / src, proj / name)              # a file, or one of the fixtures
             r, out = render(proj, [0])
             return r, (Image.open(out / "f00000.png").convert("RGB") if r.returncode == 0 else None)
 
@@ -531,6 +550,15 @@ class FilmChecks(unittest.TestCase):
         self.assertAlmostEqual(count(im, BLUE), (0.1 * H) ** 2, delta=150, msg="its size is the frame's, and it stays sharp")
         self.assertGreater(abs(centre(im, RED)[0] - W / 2), 40, "the piece in the world went with the camera")
         self.assertEqual(count(im, CYAN), 0, "depth still orders it: the wall is nearer than this one, so things can pass in front of a title")
+
+    def test_a_picture_may_have_any_name(self):
+        names = {"%50 indirim.png": "red.png", "100%.png": "blue.png", "çay #2.png": "yellow.png"}      # %50 is not a P, # ends no address
+        r, im = self.refused("export default { size: [640, 360], fps: 10, look: { backdrop: '#808080', grain: 0, vignette: 0 }, sets: { s: { pieces: {"
+                             + ", ".join(f"p{i}: {{ src: '{n}', at: [{0.4 * i - 0.4}, 0], h: 0.2, shadow: false }}" for i, n in enumerate(names))
+                             + "} } }, shots: [{ id: 'a', set: 's', from: 0, to: 1 }] };", [(src, n) for n, src in names.items()])
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        for colour in (RED, BLUE, YELLOW):
+            self.assertAlmostEqual(count(im, colour), (0.2 * H) ** 2, delta=300)
 
     TYPE = """export default { size: [640, 360], fps: 10, look: { backdrop: '#808080' }, FONTS
       sets: { s: { pieces: {
@@ -607,6 +635,76 @@ class FilmCaptions(unittest.TestCase):
 
 
 # A film that loses its WebGL context on every frame of shot b, the way a Chrome whose GPU process failed to start does.
+class SomeShots(unittest.TestCase):
+    """?shots=poses,dolly: a render of these shots alone, for the shot being worked on."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.proj = project(Path(cls.tmp.name) / "s", FILM.replace("shots: [", "sound(S) { S.tone({ at: 0, dur: 1, f: 300 }); S.tone({ at: 1, dur: 1, f: 900 }); }, shots: [", 1))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_the_shots_asked_for_are_drawn_as_they_are_in_the_film(self):
+        whole, _ = frames_of(self.proj, [10, 20, 29])
+        r, out = render(self.proj, [0, 10, 19], film="film.js&shots=poses,dolly")
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        for n, f in ((0, 10), (10, 20), (19, 29)):
+            with Image.open(out / f"f{n:05d}.png") as im:
+                self.assertEqual(im.convert("RGB").tobytes(), whole[f].tobytes(), f"frame {n} of the part is frame {f} of the film")
+        self.assertIn("20 frames", r.stderr)
+        self.assertIn("shot dolly: 0.00-1.00 s", r.stderr)
+        self.assertIn("shot poses: 1.00-2.00 s", r.stderr)
+        self.assertNotIn("shot sea", r.stderr)
+
+    def test_their_sound_comes_with_them(self):
+        r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(self.proj), "--page", "engine/film.html", "--params", "film=../film.js&shots=dolly",
+                            "--audio", str(self.proj / "out.wav")], capture_output=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        rate, _, left, _ = wav(self.proj / "out.wav")
+        self.assertEqual(len(left), rate, "one second of the five")
+        self.assertAlmostEqual(crossings(window(left, rate, 0.2, 0.8)) / 2 / 0.6, 900, delta=10)
+
+    def test_a_shot_that_is_not_there_is_said(self):
+        r, _ = render(self.proj, [0], film="film.js&shots=pozes")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertRegex(r.stderr, r'no shot "pozes".*move, dolly, poses')
+
+
+class Shutter(unittest.TestCase):
+    """?shutter=8: each frame is the mean of 8 moments while the shutter is open (motion blur)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.proj = project(Path(cls.tmp.name) / "b", FILM)
+        cls.sharp, _ = frames_of(cls.proj, [5, 10])
+        r, out = render(cls.proj, [5, 10], film="film.js&shutter=8")
+        assert r.returncode == 0, r.stderr[-2000:]
+        cls.open = {i: Image.open(out / f"f{i:05d}.png").convert("RGB") for i in (5, 10)}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_what_moves_is_smeared_along_its_way_and_stays_in_its_place(self):
+        sharp, smeared = self.sharp[5], self.open[5]
+        row = [smeared.getpixel((x, H // 2)) for x in range(W)]
+        soft = [x for x, p in enumerate(row) if 20 < 255 - abs(p[0] - 255) - 128 < 110 and p[1] > 14]        # between the red piece and the grey behind it
+        self.assertGreater(len(soft), 14, "half a frame of its way (14 px) is spread over both edges")
+        full = lambda r, g, b: r > 250 and g < 5                      # red the whole time the shutter is open: 72 px less the 14 of its way
+        self.assertEqual(count(sharp, full), 72 * 72)
+        self.assertAlmostEqual(count(smeared, full) / 72, 72 - 14, delta=2.5)
+        self.assertAlmostEqual(centre(smeared, RED)[0], centre(sharp, RED)[0], delta=1)
+        self.assertEqual(count(smeared, GREEN), count(sharp, GREEN), "what stands still stays sharp")
+
+    def test_the_shutter_does_not_look_across_a_cut(self):
+        a, b = self.sharp[10], self.open[10]                         # the first frame of the next shot, where nothing moves
+        self.assertLessEqual(max(abs(x - y) for x, y in zip(a.tobytes(), b.tobytes())), 2)
+
+
 LOSES = """export default { size: [320, 180], fps: 10, look: { backdrop: '#204060', grain: 0, vignette: 0 },
   sets: { s: { pieces: {} } },
   shots: [{ id: 'a', set: 's', from: 0, to: 1.0 }, { id: 'b', set: 's', from: 1.0, to: 2.0, act() {
@@ -842,6 +940,14 @@ class FilmSound(unittest.TestCase):
         self.assertGreater(rms(window(left, rate, 0.3, 0.45)), 0.2, "the voice plays")
         self.assertLess(20 * math.log10(under / before), -6, "the music steps back while the voice speaks")
         self.assertGreater(20 * math.log10(after / before), -1, "and comes back after it")
+
+    def test_the_echo_of_ducked_music_steps_back_with_it(self):
+        # the voice line is silent, so what is left is the music in its room (space: 1 is mostly echo)
+        rate, _, left, _ = self.with_take("quiet", "S.room({ decay: 0.1, gain: 6 }); S.duck({ depth: -20, attack: 0.05 });"
+                                                   "S.tone({ at: 0, dur: 1, f: 440, gain: -12, duck: true, space: 1 }); S.voice({ src: 'audio/quiet.wav', at: 0.3 });",
+                                          expr="0", dur=0.6)
+        before, under = rms(window(left, rate, 0.12, 0.24)), rms(window(left, rate, 0.6, 0.85))
+        self.assertAlmostEqual(20 * math.log10(under / before), -20, delta=1.5, msg="the echo would keep the music up under the voice")
 
     def test_a_voice_without_ducked_sounds_leaves_the_rest_alone(self):
         rate, _, left, right = self.with_take("vo1", "S.tone({ at: 0, dur: 1, f: 220, gain: -6, pan: 1 });"

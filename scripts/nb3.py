@@ -8,6 +8,7 @@ A finished output is never requested again unless --force is given; the render r
 Auth (first match wins):
   GEMINI_API_KEY / GOOGLE_API_KEY          Gemini Developer API key (aistudio.google.com)
   GOOGLE_CLOUD_PROJECT (+ gcloud ADC)      Gemini Enterprise / Vertex, location "global"
+  ~/.cinezhann/keys.env                    a line GEMINI_API_KEY=...  (voice.py reads the same file)
 
 Usage:
   nb3.py generate  --prompt "..." --out shots/s1/source.png [--aspect 16:9] [--size 2K] [--ref style.png ...]
@@ -27,15 +28,26 @@ import os
 import re
 import sys
 import time
+from os.path import expanduser
 from pathlib import Path
 
 MODEL = os.environ.get("CINEZHANN_MODEL", "gemini-nano-banana-3")
 TIMEOUT_S = float(os.environ.get("CINEZHANN_TIMEOUT", "300"))   # layer decomposition can take minutes
+KEYS = Path.home() / ".cinezhann" / "keys.env"
 
 
 def die(msg, code=1):
     print(f"[nb3] {msg}", file=sys.stderr)
     sys.exit(code)
+
+
+def filed_key(name):
+    """The key on the line NAME=... of ~/.cinezhann/keys.env, or None."""
+    for line in KEYS.read_text(encoding="utf-8").splitlines() if KEYS.is_file() else []:
+        k, _, v = line.partition("=")
+        if k.strip() == name and v.strip():
+            return v.strip().strip('"').strip("'")
+    return None
 
 
 def client():
@@ -45,12 +57,14 @@ def client():
         die("google-genai is missing: pip install --upgrade google-genai")
     opts = {"timeout": int(TIMEOUT_S * 1000)}
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    project = os.environ.get("GOOGLE_CLOUD_PROJECT")
+    if not key and not project:
+        key = filed_key("GEMINI_API_KEY") or filed_key("GOOGLE_API_KEY")
     if key:
         return genai.Client(api_key=key, http_options=opts)
-    project = os.environ.get("GOOGLE_CLOUD_PROJECT")
     if project:
         return genai.Client(enterprise=True, project=project, location="global", http_options=opts)
-    die("no credentials: set GEMINI_API_KEY (Gemini API) or GOOGLE_CLOUD_PROJECT (Enterprise/Vertex)")
+    die(f"no credentials: set GEMINI_API_KEY (Gemini API) or GOOGLE_CLOUD_PROJECT (Enterprise/Vertex), or write the key in {KEYS} as a line GEMINI_API_KEY=...")
 
 
 def ix():
@@ -90,7 +104,7 @@ def cached(meta_path, key, force):
     if force or not meta_path.exists():
         return False
     try:
-        return json.loads(meta_path.read_text()).get("key") == key
+        return json.loads(meta_path.read_text(encoding="utf-8")).get("key") == key
     except ValueError:
         return False
 
@@ -98,7 +112,7 @@ def cached(meta_path, key, force):
 def write_meta(meta_path, key, kind, args, outputs, started):
     meta = {"key": key, "kind": kind, "model": MODEL, "args": args, "outputs": outputs,
             "seconds": round(time.time() - started, 1), "made_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
-    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def call(**body):
@@ -192,7 +206,7 @@ def cmd_decompose(a):
         p = outdir / f"layer_{i:02d}.png"
         p.write_bytes(data)
         files.append(str(p))
-    (outdir / "nb3-notes.txt").write_text(text_of(r))
+    (outdir / "nb3-notes.txt").write_text(text_of(r), encoding="utf-8")
     write_meta(meta, key, "decompose", {"image": a.image, "prompt": prompt}, files, t0)
     print(f"[nb3] {len(files)} layers -> {outdir}. Next: python3 scripts/layers.py analyze {outdir}")
 
@@ -332,23 +346,23 @@ def main():
 
     g = sub.add_parser("generate")
     g.add_argument("--prompt", required=True)
-    g.add_argument("--out", required=True)
+    g.add_argument("--out", type=expanduser, required=True)
     g.add_argument("--aspect", default="16:9", choices=aspects)
     g.add_argument("--size", default="2K", choices=["512", "1K", "2K", "4K"])
     g.add_argument("--background", default="opaque", choices=["opaque", "transparent", "auto"])
-    g.add_argument("--ref", action="append", help="reference image (style, character); repeatable")
+    g.add_argument("--ref", type=expanduser, action="append", help="reference image (style, character); repeatable")
     g.set_defaults(func=cmd_generate)
 
     d = sub.add_parser("decompose")
-    d.add_argument("--image", required=True)
-    d.add_argument("--out", required=True)
+    d.add_argument("--image", type=expanduser, required=True)
+    d.add_argument("--out", type=expanduser, required=True)
     d.add_argument("--prompt")
     d.add_argument("--thinking", default="high", choices=["minimal", "low", "medium", "high"])
     d.set_defaults(func=cmd_decompose)
 
     s = sub.add_parser("svg")
-    s.add_argument("--image")
-    s.add_argument("--out", required=True)
+    s.add_argument("--image", type=expanduser)
+    s.add_argument("--out", type=expanduser, required=True)
     s.add_argument("--prompt")
     s.add_argument("--aspect", default="16:9", choices=aspects)
     s.add_argument("--size", default="2K", choices=["512", "1K", "2K", "4K"])
@@ -356,27 +370,27 @@ def main():
     s.set_defaults(func=cmd_svg)
 
     i = sub.add_parser("isolate")
-    i.add_argument("--image", required=True)
+    i.add_argument("--image", type=expanduser, required=True)
     i.add_argument("--subject", required=True)
-    i.add_argument("--out", required=True)
+    i.add_argument("--out", type=expanduser, required=True)
     i.set_defaults(func=cmd_isolate)
 
     pl = sub.add_parser("plate")
-    pl.add_argument("--image", required=True)
+    pl.add_argument("--image", type=expanduser, required=True)
     pl.add_argument("--remove", required=True, help='what to take out, e.g. "the woman and the dog"')
-    pl.add_argument("--out", required=True)
+    pl.add_argument("--out", type=expanduser, required=True)
     pl.set_defaults(func=cmd_plate)
 
     dp = sub.add_parser("depth")
-    dp.add_argument("--image", required=True, help="the clean background plate")
-    dp.add_argument("--out", required=True, help="depth.png in the shot's layers folder")
+    dp.add_argument("--image", type=expanduser, required=True, help="the clean background plate")
+    dp.add_argument("--out", type=expanduser, required=True, help="depth.png in the shot's layers folder")
     dp.add_argument("--prompt")
     dp.add_argument("--thinking", default="high", choices=["minimal", "low", "medium", "high"])
     dp.set_defaults(func=cmd_depth)
 
     u = sub.add_parser("upscale")
-    u.add_argument("--image", required=True)
-    u.add_argument("--out", required=True)
+    u.add_argument("--image", type=expanduser, required=True)
+    u.add_argument("--out", type=expanduser, required=True)
     u.add_argument("--size", default="4K", choices=["2K", "4K", "8K"])
     u.set_defaults(func=cmd_upscale)
 

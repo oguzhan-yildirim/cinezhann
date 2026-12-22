@@ -15,7 +15,7 @@ INIT = KIT / "scripts" / "init_project.py"
 FILM = """export default { title: 'Perde', size: [320, 180], fps: 10, look: { backdrop: '#336699' },
   sets: { s: { pieces: {} } },
   shots: [{ id: 'slap', set: 's', from: 0, to: 1.5, size: 'medium', move: 'shake' },
-          { id: 'chase', set: 's', from: 1.5, to: 4, size: 'wide', move: 'pan' }],
+          { id: 'chase', set: 's', from: 1.5, to: 4, size: 'wide', move: 'pan, then hold' }],
   sound(S) { S.tone({ at: 0, dur: 4, f: 220, gain: -20 }); } };"""
 
 STYLE = {"id": "karagoz", "name": "Karagöz", "look": {"backdrop": "#f2e2b8", "grain": 0.03}, "fonts": [],
@@ -54,7 +54,7 @@ class Formats(unittest.TestCase):
         home = self.tmp / "home" / ".cinezhann" / "formats" / "golge-oyunu"
         f = json.loads((home / "format.json").read_text())
         self.assertEqual(f["name"], "Gölge oyunu")
-        self.assertEqual([(b["size"], b["move"], b["secs"]) for b in f["rhythm"]], [("medium", "shake", 1.5), ("wide", "pan", 2.5)])
+        self.assertEqual([(b["size"], b["move"], b["secs"]) for b in f["rhythm"]], [("medium", "shake", 1.5), ("wide", "pan, then hold", 2.5)])
         self.assertEqual((f["frame"], f["fps"], f["length"]), ([320, 180], 10, 4))
         self.assertEqual(f["instruments"], ["frame-drum"])
         self.assertEqual(f["style"]["id"], "karagoz")

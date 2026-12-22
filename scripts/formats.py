@@ -20,6 +20,7 @@ import json
 import os
 import shutil
 import sys
+from os.path import expanduser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -87,16 +88,16 @@ def cmd_save(a):
     if dst.exists() and not a.force:
         print(f"[formats] '{a.name}' is saved already ({dst}); --force replaces it", file=sys.stderr)
         return 1
-    frames, fps, shots, (w, h) = make.probe_page(project, "scale=1")
-    style = json.loads((project / "style.json").read_text()) if (project / "style.json").is_file() else None
+    page = make.probe_page(project, "scale=1")
+    frames, fps = page["frames"], page["fps"]
+    style = json.loads((project / "style.json").read_text(encoding="utf-8")) if (project / "style.json").is_file() else None
     index = project / "audio" / "samples" / "index.json"
     f = {"name": a.name, "slug": dst.name, "saved": datetime.date.today().isoformat(),
-         "source": _title(project) or project.name, "frame": [w, h], "fps": fps if fps % 1 else int(fps),
+         "source": _title(project) or project.name, "frame": [page["width"], page["height"]], "fps": fps if fps % 1 else int(fps),
          "length": round(frames / fps, 3) if (frames / fps) % 1 else int(frames / fps),
-         "rhythm": [{"size": (how.split(", ") + [""])[0], "move": (how.split(", ") + ["", ""])[1], "secs": round(end - start, 3)}
-                    for _, start, end, how in shots],
+         "rhythm": [{"size": s.get("size") or "", "move": s.get("move") or "", "secs": round(s["end"] - s["start"], 3)} for s in page["shots"]],
          "hook": a.hook or "", "ending": a.ending or "", "notes": a.notes or "", "style": style,
-         "instruments": sorted(json.loads(index.read_text())) if index.is_file() else []}
+         "instruments": sorted(json.loads(index.read_text(encoding="utf-8"))) if index.is_file() else []}
     tmp = dst.with_name(dst.name + ".part")
     shutil.rmtree(tmp, ignore_errors=True)
     (tmp / "reference").mkdir(parents=True)
@@ -107,23 +108,23 @@ def cmd_save(a):
         shutil.copytree(project / "fonts", tmp / "fonts")
     if index.is_file():
         shutil.copytree(project / "audio" / "samples", tmp / "audio" / "samples")
-    (tmp / "format.json").write_text(json.dumps(f, indent=1, ensure_ascii=False) + "\n")
-    (tmp / "FORMAT.md").write_text(markdown(f))
+    (tmp / "format.json").write_text(json.dumps(f, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (tmp / "FORMAT.md").write_text(markdown(f), encoding="utf-8")
     shutil.rmtree(dst, ignore_errors=True)
     tmp.replace(dst)
     say(f"saved '{a.name}': {dst}")
-    say(f"next film: python3 {make.KIT / 'init_project.py'} NEW --film --like {dst.name}")
+    say(f"next film: python3 {make.quoted(make.KIT / 'init_project.py')} NEW --film --like {dst.name}")
     return 0
 
 
 def _title(project):
     import re
-    m = re.search(r"title:\s*(['\"])(.*?)\1", (project / "film.js").read_text())
+    m = re.search(r"title:\s*(['\"])(.*?)\1", (project / "film.js").read_text(encoding="utf-8"))
     return m.group(2) if m else None
 
 
 def cmd_list(a):
-    found = [json.loads((d / "format.json").read_text()) for d in sorted(root().glob("*")) if (d / "format.json").is_file()]
+    found = [json.loads((d / "format.json").read_text(encoding="utf-8")) for d in sorted(root().glob("*")) if (d / "format.json").is_file()]
     if not found:
         say(f"no formats saved yet ({root()})")
     for f in found:
@@ -133,14 +134,14 @@ def cmd_list(a):
 
 
 def cmd_show(a):
-    print((find(a.name) / "FORMAT.md").read_text())
+    print((find(a.name) / "FORMAT.md").read_text(encoding="utf-8"))
     return 0
 
 
 def start(name, project):
     """Put a saved format into a new film project; returns its format.json (init_project.py --like)."""
     src = find(name)
-    f = json.loads((src / "format.json").read_text())
+    f = json.loads((src / "format.json").read_text(encoding="utf-8"))
     for part in ("style.json", "fonts", "audio/samples"):
         if (src / part).is_dir():
             shutil.copytree(src / part, project / part, dirs_exist_ok=True)
@@ -157,7 +158,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("save")
     p.add_argument("name")
-    p.add_argument("--project", default=".")
+    p.add_argument("--project", type=expanduser, default=".")
     p.add_argument("--hook", help="the kind of opening move, in a line")
     p.add_argument("--ending", help="the kind of ending, in a line")
     p.add_argument("--notes")

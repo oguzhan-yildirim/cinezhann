@@ -27,6 +27,7 @@ for twice (--force asks again). The voice is the user's choice, by ear: audition
 """
 import argparse
 import base64
+import glob
 import hashlib
 import json
 import os
@@ -38,26 +39,22 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from os.path import expanduser
 from pathlib import Path
+
+from nb3 import KEYS, filed_key
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 GEMINI_MODEL = "gemini-3.1-flash-tts-preview"
 ELEVEN_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128"
 ELEVEN_MODEL = "eleven_v3"
-KEYS = Path.home() / ".cinezhann" / "keys.env"
 
 
 # ------------------------------------------------------------------ keys and requests
 def key(name):
-    if os.environ.get(name):
-        return os.environ[name]
-    if KEYS.is_file():
-        for line in KEYS.read_text().splitlines():
-            k, _, v = line.partition("=")
-            if k.strip() == name and v.strip():
-                return v.strip().strip('"').strip("'")
-    sys.exit(f"[voice] no {name}. Put it in the environment, or in {KEYS} as a line {name}=... "
-             f"(make the folder, save the file, never paste the key into a chat). --dry-run shows the request without one.")
+    return os.environ.get(name) or filed_key(name) or sys.exit(
+        f"[voice] no {name}. Put it in the environment, or in {KEYS} as a line {name}=... "
+        f"(make the folder, save the file, never paste the key into a chat). --dry-run shows the request without one.")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -152,7 +149,7 @@ def to_wav(data, mime, dst):
 
 def seconds(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-                       capture_output=True, text=True)
+                       capture_output=True, encoding="utf-8", errors="replace")
     return float(r.stdout.strip() or 0)
 
 
@@ -225,7 +222,7 @@ def cmd_say(a):
         return
     out.mkdir(parents=True, exist_ok=True)
     log_path = out / "voice-log.json"
-    log = json.loads(log_path.read_text()) if log_path.is_file() else {}
+    log = json.loads(log_path.read_text(encoding="utf-8")) if log_path.is_file() else {}
     asked = 0
     for L in lines:
         if only and L["id"] not in only:
@@ -234,14 +231,14 @@ def cmd_say(a):
         try:
             secs, h, new = take(a.engine, L["text"], style, a.voice, a.model, out / f"{L['id']}.wav", out / ".takes", a.force)
         except RuntimeError as e:
-            log_path.write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
+            log_path.write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             sys.exit(f"[voice] {L['id']}: {e}")
         asked += new
         log[L["id"]] = {"seconds": round(secs, 3), "engine": a.engine, "voice": a.voice or ("Kore" if a.engine == "gemini" else ""),
                         "model": a.model or (GEMINI_MODEL if a.engine == "gemini" else ELEVEN_MODEL), "style": style or "",
                         "text": L["text"], "take": h}
         print(f"[voice] {L['id']}  {secs:5.2f} s  {'new' if new else 'kept'}  {L['text'][:60]}")
-    log_path.write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
+    log_path.write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     timing_checks(lines, log)
     print(f"[voice] {asked} asked, {len(log)} lines in {out}. Next: voice.py treat {out}/*.wav --medium ... --space ... --out ...")
 
@@ -306,8 +303,8 @@ def treat(src, dst, medium, space, lufs=-20.0):
         else:
             cmd = ["-i", str(src), "-af", chain]
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *cmd, "-ac", "1", "-ar", "48000", "-c:a", "pcm_f32le", str(mid)], check=True)
-        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(mid), "-af", "ebur128", "-f", "null", "-"],
-                           capture_output=True, text=True)
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(mid), "-af", "apad=whole_dur=0.5,ebur128", "-f", "null", "-"],       # measured over 0.4 s
+                           capture_output=True, encoding="utf-8", errors="replace")
         now = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)[-1])
         gain = max(-30.0, min(30.0, lufs - now))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mid), "-af", f"volume={gain:.2f}dB,alimiter=limit=0.84:level=false",
@@ -317,18 +314,19 @@ def treat(src, dst, medium, space, lufs=-20.0):
 def cmd_treat(a):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    a.takes = [f for take in a.takes for f in sorted(glob.glob(take)) or [take]]
     for f in a.takes:
         dst = out / Path(f).name
         treat(f, dst, a.medium, a.space, a.lufs)
         print(f"[voice] {Path(f).name}: {a.medium}, {a.space} -> {dst}")
     if Path(a.takes[0]).parent.joinpath("voice-log.json").is_file():
         shutil.copyfile(Path(a.takes[0]).parent / "voice-log.json", out / "voice-log.json")
-        log = json.loads((out / "voice-log.json").read_text())
+        log = json.loads((out / "voice-log.json").read_text(encoding="utf-8"))
         for f in a.takes:
             vid = Path(f).stem
             if vid in log:
                 log[vid]["seconds_treated"] = round(seconds(out / Path(f).name), 3)
-        (out / "voice-log.json").write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
+        (out / "voice-log.json").write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def cmd_list(a):
@@ -368,7 +366,7 @@ def stamp(t):
 def subtitle_cues(lines, vo):
     """[(start, end, [text lines])] for every line, the line's length shared by its cues by their characters."""
     vo = Path(vo)
-    log = json.loads((vo / "voice-log.json").read_text()) if (vo / "voice-log.json").is_file() else {}
+    log = json.loads((vo / "voice-log.json").read_text(encoding="utf-8")) if (vo / "voice-log.json").is_file() else {}
     out = []
     for L in sorted(lines, key=lambda L: L["at"]):
         info = log.get(L["id"], {})
@@ -408,18 +406,18 @@ def main():
     def engine(q):
         q.add_argument("--engine", choices=("gemini", "elevenlabs"), default="gemini")
         q.add_argument("--voice"); q.add_argument("--style"); q.add_argument("--model"); q.add_argument("--force", action="store_true")
-    s = sub.add_parser("say"); s.add_argument("--lines", required=True); s.add_argument("--out", required=True)
+    s = sub.add_parser("say"); s.add_argument("--lines", type=expanduser, required=True); s.add_argument("--out", type=expanduser, required=True)
     s.add_argument("--only"); s.add_argument("--dry-run", action="store_true"); engine(s); s.set_defaults(func=cmd_say)
     s = sub.add_parser("audition"); s.add_argument("--voices", required=True); s.add_argument("--text", required=True)
-    s.add_argument("--out", required=True); engine(s); s.set_defaults(func=cmd_audition)
-    s = sub.add_parser("treat"); s.add_argument("takes", nargs="+"); s.add_argument("--out", required=True)
+    s.add_argument("--out", type=expanduser, required=True); engine(s); s.set_defaults(func=cmd_audition)
+    s = sub.add_parser("treat"); s.add_argument("takes", type=expanduser, nargs="+"); s.add_argument("--out", type=expanduser, required=True)
     s.add_argument("--medium", choices=MEDIA, default="close"); s.add_argument("--space", choices=SPACES, default="dry")
     s.add_argument("--lufs", type=float, default=-20.0); s.set_defaults(func=cmd_treat)
     s = sub.add_parser("list"); s.set_defaults(func=cmd_list)
-    s = sub.add_parser("srt"); s.add_argument("--lines", required=True); s.add_argument("--vo", required=True)
-    s.add_argument("--out", required=True); s.set_defaults(func=cmd_srt)
-    s = sub.add_parser("captions"); s.add_argument("--lines", required=True); s.add_argument("--vo", required=True)
-    s.add_argument("--out", required=True); s.set_defaults(func=cmd_captions)
+    s = sub.add_parser("srt"); s.add_argument("--lines", type=expanduser, required=True); s.add_argument("--vo", type=expanduser, required=True)
+    s.add_argument("--out", type=expanduser, required=True); s.set_defaults(func=cmd_srt)
+    s = sub.add_parser("captions"); s.add_argument("--lines", type=expanduser, required=True); s.add_argument("--vo", type=expanduser, required=True)
+    s.add_argument("--out", type=expanduser, required=True); s.set_defaults(func=cmd_captions)
     a = p.parse_args()
     a.func(a)
 

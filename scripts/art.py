@@ -32,11 +32,13 @@ import shutil
 import sys
 import tempfile
 from dataclasses import dataclass, field
+from os.path import expanduser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import styles  # noqa: E402
+from make import font_of, quoted  # noqa: E402
 
 KINDS = (".png", ".jpg", ".jpeg", ".webp")
 
@@ -75,7 +77,7 @@ def load(project):
         plan = json.loads((project / "art" / "plan.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
         die(f"no {project / 'art' / 'plan.json'}: write the film's sets, characters and props there (art.py -h)")
-    sid = json.loads((project / "style.json").read_text()).get("id") if (project / "style.json").is_file() else plan.get("style")
+    sid = json.loads((project / "style.json").read_text(encoding="utf-8")).get("id") if (project / "style.json").is_file() else plan.get("style")
     if not sid:
         die("no style: start the film with init_project.py --style, or run styles.py apply ID PROJECT")
     return project, plan, styles.find(styles.load_all(), sid)
@@ -120,7 +122,7 @@ def pieces_dir(project, step):
 def standing_in(project, step):
     """True when the step's pieces are stand-ins, waiting for the real art."""
     f = pieces_dir(project, step) / "pieces.json"
-    return step.kind in ("layers", "sheet", "props") and f.is_file() and bool(json.loads(f.read_text()).get("stand_in"))
+    return step.kind in ("layers", "sheet", "props") and f.is_file() and bool(json.loads(f.read_text(encoding="utf-8")).get("stand_in"))
 
 
 def done(project, step):
@@ -251,7 +253,7 @@ def write_prompts(project):
                                                                    subsequent_indent="> ", break_on_hyphens=False), ""]
         if step.kind in then:
             lines += [then[step.kind], ""]
-        lines += [f"    python3 {HERE / 'art.py'} take {project} {step.id} {file}", ""]
+        lines += [f"    python3 {quoted(HERE / 'art.py')} take {quoted(project)} {step.id} {file}", ""]
     out = project / "art" / "PROMPTS.md"
     out.write_text("\n".join(lines), encoding="utf-8")
     print(f"[art] {len(steps(plan))} steps: {out}")
@@ -277,18 +279,10 @@ def _colours(style):
     return rgb(roles.get("ground", "#d8d2c4")), rgb(roles.get("ink", "#2b2b2b")), rgb(roles.get("accent", "#c0392b"))
 
 
-def _font(size):
-    from PIL import ImageFont
-    try:
-        return ImageFont.truetype("DejaVuSans-Bold.ttf", size)
-    except OSError:
-        return ImageFont.load_default()
-
-
 def _label(d, box, text, fill):
     x0, y0, x1, y1 = box
     size = max(12, min(int((x1 - x0) / max(4, len(text)) * 1.5), int((y1 - y0) / 5), 90))
-    f = _font(size)
+    f = font_of(size)
     w = d.textlength(text, font=f)
     d.text(((x0 + x1 - w) / 2, (y0 + y1) / 2 - size / 2), text, fill=fill, font=f)
 
@@ -333,7 +327,7 @@ def _write(out, pieces, images):
     tmp.mkdir(parents=True)
     for name, im in images.items():
         im.save(tmp / f"{name}.png")
-    (tmp / "pieces.json").write_text(json.dumps({"canvas": list(CANVAS), "stand_in": True, "pieces": pieces}, indent=1) + "\n")
+    (tmp / "pieces.json").write_text(json.dumps({"canvas": list(CANVAS), "stand_in": True, "pieces": pieces}, indent=1) + "\n", encoding="utf-8")
     shutil.rmtree(out, ignore_errors=True)
     tmp.rename(out)
 
@@ -411,13 +405,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("prompts", "status", "stand-ins"):
-        sub.add_parser(name).add_argument("project")
+        sub.add_parser(name).add_argument("project", type=expanduser)
     t = sub.add_parser("take")
-    t.add_argument("project")
+    t.add_argument("project", type=expanduser)
     t.add_argument("step")
-    t.add_argument("files", nargs="+")
+    t.add_argument("files", type=expanduser, nargs="+")
     m = sub.add_parser("make")
-    m.add_argument("project")
+    m.add_argument("project", type=expanduser)
     m.add_argument("--only")
     m.add_argument("--dry-run", action="store_true")
     m.add_argument("--force", action="store_true")

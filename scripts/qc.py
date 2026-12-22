@@ -14,11 +14,36 @@ import json
 import re
 import subprocess
 import sys
+from os.path import expanduser
 from pathlib import Path
 
 
 def ff(args):
-    return subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *args, "-f", "null", "-"], capture_output=True, text=True).stderr
+    return subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *args, "-f", "null", "-"], capture_output=True, encoding="utf-8", errors="replace").stderr
+
+
+def look_at(video):
+    """What ffprobe says about a file: its picture stream, its sound stream or None, its length and kbit/s."""
+    if not video.is_file():
+        sys.exit(f"[qc] there is no {video}")
+    info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(video)],
+                                     capture_output=True, encoding="utf-8", errors="replace").stdout or "{}")
+    of = lambda kind: next((s for s in info.get("streams", []) if s["codec_type"] == kind), None)
+    if not of("video"):
+        sys.exit(f"[qc] {video} is no video (ffmpeg finds no picture in it)")
+    return of("video"), of("audio"), float(info["format"]["duration"]), int(info["format"].get("bit_rate", 0)) // 1000
+
+
+def still_stretches(video, longer, end):
+    """[start, end] of every stretch where nothing moves; one that lasts to the last frame has no end of its own in ffmpeg's words."""
+    err = ff(["-i", str(video), "-vf", f"freezedetect=n=0.0008:d={longer}"])
+    out = []
+    for what, at in re.findall(r"freeze_(start|end): ([\d.]+)", err):
+        if what == "start":
+            out.append([float(at), end])
+        elif out:
+            out[-1][1] = float(at)
+    return out
 
 
 def gray_frames(video, w=64, h=36):
@@ -78,21 +103,17 @@ def film_checks(video, shots, fps, has_audio, fails, notes):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("video")
-    p.add_argument("--scene")
+    p.add_argument("video", type=expanduser)
+    p.add_argument("--scene", type=expanduser)
     p.add_argument("--freeze", type=float, default=2.5, help="flag stretches with no motion longer than this (s)")
     p.add_argument("--shots", help="the film's shots, id:start-end,... (make.py passes them)")
     a = p.parse_args()
     v = Path(a.video)
-    info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(v)],
-                                     capture_output=True, text=True).stdout)
-    vs = next(s for s in info["streams"] if s["codec_type"] == "video")
-    aud = next((s for s in info["streams"] if s["codec_type"] == "audio"), None)
-    dur = float(info["format"]["duration"])
+    vs, aud, dur, kbits = look_at(v)
     fails, notes = [], []
-    notes.append(f"{vs['width']}x{vs['height']} {vs['codec_name']} {vs['r_frame_rate']} fps, {dur:.2f} s, {int(info['format']['bit_rate']) // 1000} kbit/s")
+    notes.append(f"{vs['width']}x{vs['height']} {vs['codec_name']} {vs['r_frame_rate']} fps, {dur:.2f} s, {kbits} kbit/s")
     if a.scene:
-        S = json.loads(Path(a.scene).read_text())
+        S = json.loads(Path(a.scene).read_text(encoding="utf-8"))
         at = 0.0
         for i, s in enumerate(S.get("shots", [])):
             tr = s.get("transition", {}) if i else {}
@@ -105,9 +126,8 @@ def main():
         s0, s1 = float(m.group(1)), float(m.group(2))
         if s0 > 0.1 and s1 < dur - 0.1:
             fails.append(f"black frames {s0:.1f}-{s1:.1f} s")
-    err = ff(["-i", str(v), "-vf", f"freezedetect=n=0.0008:d={a.freeze}"])
-    for m in re.finditer(r"freeze_start: ([\d.]+).*?freeze_end: ([\d.]+)", err, re.S):
-        notes.append(f"WARNING still picture {float(m.group(1)):.1f}-{float(m.group(2)):.1f} s (nothing moves; intended?)")
+    for s0, s1 in still_stretches(v, a.freeze, dur):
+        notes.append(f"WARNING still picture {s0:.1f}-{s1:.1f} s (nothing moves; intended?)")
     if a.shots:
         num, den = vs["r_frame_rate"].split("/")
         film_checks(v, parse_shots(a.shots), float(num) / float(den), aud is not None, fails, notes)

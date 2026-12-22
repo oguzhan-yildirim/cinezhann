@@ -26,6 +26,7 @@ import os
 import sys
 import textwrap
 import unicodedata
+from os.path import expanduser
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
@@ -333,18 +334,18 @@ def main():
     q.add_argument("id")
     q = sub.add_parser("board")
     q.add_argument("ids", nargs="+")
-    q.add_argument("--out", required=True)
+    q.add_argument("--out", type=expanduser, required=True)
     for name in ("prompts", "apply"):
         q = sub.add_parser(name)
         q.add_argument("id")
         if name == "apply":
-            q.add_argument("project")
+            q.add_argument("project", type=expanduser)
         q.add_argument("--place", required=name == "prompts")
         q.add_argument("--character", required=name == "prompts")
         q.add_argument("--poses")
         q.add_argument("--props")
         if name == "prompts":
-            q.add_argument("--out")
+            q.add_argument("--out", type=expanduser)
     a = p.parse_args()
     {"check": cmd_check, "list": cmd_list, "show": cmd_show, "board": cmd_board, "prompts": cmd_prompts, "apply": cmd_apply}[a.cmd](a)
 

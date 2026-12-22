@@ -16,6 +16,7 @@ import argparse
 import json
 import re
 import sys
+from os.path import expanduser
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageFilter
@@ -46,7 +47,7 @@ def save(im, out, name, fmt, quality):
 
 
 def write_manifest(out, canvas, pieces):
-    (out / "pieces.json").write_text(json.dumps({"canvas": list(canvas), "pieces": pieces}, indent=1) + "\n")
+    (out / "pieces.json").write_text(json.dumps({"canvas": list(canvas), "pieces": pieces}, indent=1) + "\n", encoding="utf-8")
     for name, p in pieces.items():
         print(f"[pieces] {name}: {p['src']}  box {p['box']}")
     print(f"[pieces] wrote {out / 'pieces.json'} ({len(pieces)} pieces, canvas {canvas[0]}x{canvas[1]})")
@@ -166,7 +167,7 @@ def split(sheet, out, names, pad=4, fmt="webp", quality=92, join=12, speck=64):
     out.mkdir(parents=True, exist_ok=True)
     pieces = {}
     if (out / "pieces.json").exists():                               # a second sheet of the same character adds its figures
-        old = json.loads((out / "pieces.json").read_text())
+        old = json.loads((out / "pieces.json").read_text(encoding="utf-8"))
         if old["canvas"] != [W, H]:
             sys.exit(f"[pieces] {out} holds pieces of a {old['canvas'][0]}x{old['canvas'][1]} sheet, this one is {W}x{H}: give it a folder of its own")
         pieces = old["pieces"]
@@ -195,8 +196,8 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("trim", "split"):
         x = sub.add_parser(name)
-        x.add_argument("source")
-        x.add_argument("out")
+        x.add_argument("source", type=expanduser)
+        x.add_argument("out", type=expanduser)
         x.add_argument("--pad", type=int, default=4, help="transparent rim kept around each piece (pixels)")
         x.add_argument("--format", choices=("webp", "png"), default="webp")
         x.add_argument("--quality", type=int, default=92)
