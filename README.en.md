@@ -51,7 +51,7 @@ All eight are in `examples/` with their pictures and sound, ready to render: `in
     <td width="25%"><a href="examples/dondurma"><img src="docs/media/stills/dondurma.jpg" alt="Dondurma: on a risograph street an ice-cream vendor teases a girl with the cone on a long paddle"></a><br><sub><b>Dondurma</b> · risograph · 16 s<br>A Maraş ice-cream vendor plays his tricks; the girl flips the coin into his fez.</sub></td>
     <td width="25%"><a href="examples/lale"><img src="docs/media/stills/lale.jpg" alt="Lale: in a miniature palace garden a goat eats the tulip while the gardener clasps his hands"></a><br><sub><b>Lale</b> · Ottoman miniature · 17 s<br>A goat eats the gardener's only tulip; a tear brings up a new bud.</sub></td>
     <td width="25%"><a href="examples/gece"><img src="docs/media/stills/gece.jpg" alt="Gece: a courier under an umbrella in a rainy street, the neon sign GECE lit above"></a><br><sub><b>Gece</b> · neon night · 7 s<br>The power goes as a courier passes; the sign catches again letter by letter.</sub></td>
-    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: a detective in a black and white alley, a giant shadow closing in on the wall behind"></a><br><sub><b>Gölge</b> · noir comic · 8 s<br>The shadow on the wall grows step by step; lightning strikes and nobody is there.</sub></td>
+    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: a detective in an alley lit by one yellow lamp, a giant shadow closing in on the wall behind"></a><br><sub><b>Gölge</b> · noir comic · 8 s<br>The shadow on the wall grows step by step; lightning strikes and nobody is there.</sub></td>
   </tr>
 </table>
 

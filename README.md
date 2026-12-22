@@ -50,7 +50,7 @@ Sekizi de `examples/` içinde, görselleri ve sesiyle, render'a hazır: `init_pr
     <td width="25%"><a href="examples/dondurma"><img src="docs/media/stills/dondurma.jpg" alt="Dondurma: risograf baskı bir sokakta dondurmacı külahı uzun çubuğun ucunda kızın önünde oynatıyor"></a><br><sub><b>Dondurma</b> · risograf · 16 sn<br>Maraş dondurmacısı kızla oynar; kız parayı fesine fırlatır.</sub></td>
     <td width="25%"><a href="examples/lale"><img src="docs/media/stills/lale.jpg" alt="Lale: minyatür bir saray bahçesinde laleyi yiyen keçi ve elleri kavuşmuş bahçıvan"></a><br><sub><b>Lale</b> · minyatür · 17 sn<br>Bahçıvanın tek lalesini keçi yer; bir gözyaşı yeni bir tomurcuk açar.</sub></td>
     <td width="25%"><a href="examples/gece"><img src="docs/media/stills/gece.jpg" alt="Gece: yağmurlu sokakta şemsiyeli kurye, tepesinde GECE yazan neon tabela yanıyor"></a><br><sub><b>Gece</b> · neon night · 7 sn<br>Kurye geçerken elektrik gider; tabela harf harf yeniden yanar.</sub></td>
-    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: siyah beyaz bir arka sokakta dedektif, arkasındaki duvarda üstüne gelen dev bir gölge"></a><br><sub><b>Gölge</b> · noir çizgi roman · 8 sn<br>Duvardaki gölge adım adım büyür; şimşek çakar, sokakta kimse yoktur.</sub></td>
+    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: tek bir lambanın aydınlattığı arka sokakta dedektif, arkasındaki duvarda üstüne gelen dev bir gölge"></a><br><sub><b>Gölge</b> · noir çizgi roman · 8 sn<br>Duvardaki gölge adım adım büyür; şimşek çakar, sokakta kimse yoktur.</sub></td>
   </tr>
 </table>
 
