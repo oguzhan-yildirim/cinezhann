@@ -186,6 +186,8 @@ class Serve(Folder):
         (self.proj / "audio").mkdir()
         (self.proj / "audio" / "film.raw.wav").write_bytes(b"x")
         (self.proj / "p.mp4").write_bytes(b"x")
+        (self.proj / "art" / "main.part").mkdir(parents=True)
+        (self.proj / "art" / "main.part" / "plate.webp").write_bytes(b"x")       # art.py is still cutting these
         self.assertEqual(self.get("/__stamp")[0], first)
         (self.proj / "film.js").write_text(FILM + "\n", encoding="utf-8")
         second = self.get("/__stamp")[0]

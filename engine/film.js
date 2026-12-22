@@ -41,6 +41,20 @@ function told(e, more = '') {
   return new Error(`${at ? `${fileName(at[1])}:${at[2]}: ` : ''}${e.message}${more}`);
 }
 
+// Why a film could not be imported. The browser names the film alone, also when a file the film asks for is missing or broken.
+async function notImported(e, file) {
+  await new Promise((r) => { setTimeout(r, 100); });                    // the other files it asks for are still on their way
+  const asked = performance.getEntriesByType('resource').filter((r) => r.initiatorType === 'script' && !r.name.startsWith(ENGINE));
+  const path = (url) => decodeURIComponent(new URL(url).pathname.slice(1));
+  const gone = asked.filter((r) => r.responseStatus >= 400).map((r) => path(r.name));
+  if (gone.length) return new Error(`${gone.includes(path(FILM_URL)) ? '' : `${file}: `}${gone.join(', ')} ${gone.length > 1 ? 'are' : 'is'} not there`);
+  if (!(e instanceof SyntaxError)) return told(e);
+  for (const { name } of asked.filter((r) => r.name.endsWith('.json'))) {
+    try { JSON.parse(await (await fetch(name)).text()); } catch (broken) { return new Error(`${path(name)}: ${broken.message}`); }
+  }
+  return new SyntaxError(`${file}: ${e.message}`);
+}
+
 // ------------------------------------------------------------------ shaders
 // A piece is a quad in picture space (u right, v down, 0..1), grown by uPad so that a soft edge and a blur have
 // room. The deformers (wave, bend) work in the piece's own space: frame units, y up, the pivot at the origin.
@@ -494,7 +508,7 @@ async function main() {
   try {
     const made = (await import(FILM_URL.href)).default;
     film = typeof made === 'function' ? await made(KIT) : made;
-  } catch (e) { throw e instanceof SyntaxError ? new SyntaxError(`${file}: ${e.message}`) : told(e); }
+  } catch (e) { throw await notImported(e, file); }
   if (!film || typeof film !== 'object') throw new Error(`${file} has no default export: export default { sets, shots, ... }`);
   const problems = checkFilm(film);
   if (!(film.shots || []).length) problems.push('the film has no shots');

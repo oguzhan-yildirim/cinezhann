@@ -204,6 +204,23 @@ class Take(unittest.TestCase):
         self.assertEqual(list(pieces["pieces"]), ["plate", "fountain", "tree"])
         self.assertEqual(pieces["pieces"]["fountain"]["box"][:2], [36, 56], "each piece remembers where it sat (pad 4)")
 
+    def test_layers_that_cannot_be_cut_leave_the_ones_that_are_there(self):
+        """The film plays with them, perhaps in a preview that is open: half a set must never stand in their place."""
+        dl = self.tmp / "answer"
+        dl.mkdir()
+        opaque(dl / "a.png")
+        layer(dl / "b.png", [40, 60, 120, 170], (200, 30, 30))
+        layer(dl / "c.png", [200, 20, 300, 170], (30, 160, 60))
+        self.assertEqual(self.take("layers:square", dl).returncode, 0)
+        there = lambda: {str(p.relative_to(self.proj / "art")): p.read_bytes() for p in (self.proj / "art").rglob("*") if p.is_file()}
+        before = there()
+        self.assertIn("square/pieces.json", before)
+        layer(dl / "c.png", [20, 20, 30, 40], (30, 160, 60), size=(160, 90))          # a layer of some other picture
+        r = self.take("layers:square", dl)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("layers of one picture share its canvas", r.stderr)
+        self.assertEqual(there(), before)
+
     def test_a_pose_sheet_is_cut_into_the_poses_the_plan_names(self):
         r = self.take("sheet:barber/stand", sheet(self.tmp / "s.png", 3))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

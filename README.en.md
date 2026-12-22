@@ -176,10 +176,10 @@ python3 scripts/art.py take ~/myfilm test ~/Downloads/test.png     # every answe
 
 <img src="docs/media/first-scene.webp" alt="The same first scene twice: with labelled placeholders above, with a drawn gardener, garden and hand below; he walks in, the hand pokes him, he starts, the title falls">
 
-Above, the first minute of a film; below, the same film once its pictures are in (these come from the examples Lale and
-Simit). Every picture takes the place of its placeholder; where the floor is and where the hand lands are set by eye in
-`film.js`. The places, characters, poses and props are written in `art/plan.json`. After a change to the plan
-`art.py prompts` writes the prompts again and `art.py stand-ins` the placeholders.
+Above, a film that has just been started; below, the same film once its pictures are in (these come from the examples Lale
+and Simit). Leave the preview open: every picture given to `take` shows up by itself, in the place of its placeholder. Where
+the floor is and where the hand lands are set by eye in `film.js`. The places, characters, poses and props are written in
+`art/plan.json`. After a change to the plan `art.py prompts` writes the prompts again and `art.py stand-ins` the placeholders.
 
 ## FAQ
 
@@ -220,6 +220,7 @@ engine/sound.js      the film's sound: tone, noise, pluck, samples, room, limite
 engine/filmcore.js   film maths that needs no browser (camera layout, timeline, checks), tested
 engine/motion.js     motion maths: easing, springs, anticipation, on twos, paths, seeded noise
 engine/preview.js    the live preview: sound, keys, around one shot, a saved change shows by itself
+engine/grab.js       hands finished frames to the render; one that a dead graphics process left black is drawn again
 engine/cinezhann.js  picture mode: a camera over the layers of a single picture
 scripts/init_project.py  a new project: a film, a style, a saved format or an example; --update-engine
 scripts/art.py       all of a film's pictures from one plan: prompts in order, take and cut answers, API automation

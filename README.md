@@ -173,10 +173,10 @@ python3 scripts/art.py take ~/filmim test ~/Downloads/deneme.png   # Gemini'den 
 
 <img src="docs/media/first-scene.webp" alt="Aynı ilk sahne iki kez: üstte etiketli yer tutucularla, altta çizilmiş bahçıvan, bahçe ve el ile; yürür, el onu dürter, irkilir, başlık düşer">
 
-Üstte filmin ilk dakikası, altta aynı film görselleri gelince (buradakiler Lale ve Simit örneklerinden). Gelen her görsel
-kendi yer tutucusunun yerine geçer; zeminin yeri ve elin değdiği nokta `film.js` içinde gözle ayarlanır. Mekânlar,
-karakterler, pozlar ve nesneler `art/plan.json` içinde yazar. Planı değiştirince `art.py prompts` istemleri,
-`art.py stand-ins` yer tutucuları yeniler.
+Üstte yeni açılmış bir film, altta aynı film görselleri gelince (buradakiler Lale ve Simit örneklerinden). Önizleme açık
+kalsın: `take` ile verilen her görsel, yer tutucusunun yerinde kendiliğinden belirir. Zeminin yeri ve elin değdiği nokta
+`film.js` içinde gözle ayarlanır. Mekânlar, karakterler, pozlar ve nesneler `art/plan.json` içinde yazar. Planı
+değiştirince `art.py prompts` istemleri, `art.py stand-ins` yer tutucuları yeniler.
 
 ## SSS
 
@@ -216,6 +216,7 @@ engine/sound.js      filmin sesi: ton, gürültü, telli ses, kayıt, yankı, s�
 engine/filmcore.js   tarayıcı gerektirmeyen film matematiği (kamera düzeni, zaman çizelgesi, kontroller), testli
 engine/motion.js     hareket matematiği: yumuşatma, yay, hazırlık, ikişer kare, yollar, tohumlu gürültü
 engine/preview.js    canlı önizleme: ses, tuşlar, tek plan döngüsü, kaydedince yeniden açılma
+engine/grab.js       bitmiş kareyi render'a verir; grafik işlemi çökünce siyah kalan kare yeniden çizilir
 engine/cinezhann.js  görsel modu: tek bir görselin katmanları üzerinde kamera
 scripts/init_project.py  yeni proje: film, stil, kayıtlı format ya da örnek; --update-engine
 scripts/art.py       filmin bütün görselleri tek plandan: istemler sırayla, cevabı yerleştirip kesme, API ile otomatik

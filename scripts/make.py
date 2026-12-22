@@ -366,7 +366,7 @@ def stamp(project):
     """A number that is another one when a file the page can load was changed, added or removed (renders do not count)."""
     seen = []
     for folder, dirs, files in os.walk(project):
-        dirs[:] = [d for d in dirs if d not in ("renders", "node_modules") and not d.startswith(".")]
+        dirs[:] = [d for d in dirs if d not in ("renders", "node_modules") and not d.startswith(".") and not d.endswith(".part")]
         for f in files:
             if Path(f).suffix.lower() in SEEN and f not in MADE:
                 try:

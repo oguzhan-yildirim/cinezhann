@@ -75,6 +75,18 @@ class Mistakes(unittest.TestCase):
         self.assertRegex(said, r'piece "gull" of set "room".*art/gull\.webp')
         self.assertEqual(said.count("gull.webp"), 1, said)
 
+    def test_a_file_the_film_imports_is_named_when_it_is_not_there_or_broken(self):
+        film = "import a from './art/main/pieces.json' with { type: 'json' };\nimport b from './art/hero/pieces.json' with { type: 'json' };\n" + FILM
+        said = self.says(film=film)
+        self.assertRegex(said, r"film\.js: art/(main|hero)/pieces\.json, art/(main|hero)/pieces\.json are not there")
+        self.assertEqual(said.count("pieces.json"), 2, said)
+        for name, text in (("main", '{"pieces": {}}'), ("hero", '{\n  "pieces": {,}\n}')):
+            (self.proj / "art" / name).mkdir(parents=True)
+            (self.proj / "art" / name / "pieces.json").write_text(text, encoding="utf-8")
+        said = self.says(film=film)
+        self.assertRegex(said, r"art/hero/pieces\.json: .*JSON.*line 2")
+        self.assertNotIn("film.js", said)
+
     def test_an_error_in_the_sound_names_its_line(self):
         (self.proj / "film.js").write_text(FILM.replace("LINE", "").replace("  shots: [", "  sound(S) {\n    S.tne({ at: 0 });\n  },\n  shots: ["), encoding="utf-8")
         r = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(self.proj), "--page", "engine/film.html", "--params", "film=../film.js",

@@ -489,7 +489,15 @@ test('pin finds the place on a sheet that shows at a given point of the frame', 
 });
 
 // ------------------------------------------------------------------ the preview's playhead
-import { playhead } from '../engine/preview.js';
+import { playhead, settled } from '../engine/preview.js';
+
+test('a change is shown once it has come to rest', () => {
+  const look = settled('a');
+  assert.deepEqual(['a', 'a', 'b', 'c', 'd', 'd'].map(look), [false, false, false, false, false, true], 'files that are still being written are left to finish');
+  const again = settled('a');
+  assert.deepEqual(['b', null, 'b'].map(again), [false, false, true], 'a server that does not answer says nothing');
+  assert.deepEqual(['b', 'a', 'a'].map(settled('a')), [false, false, false], 'and what was taken back is no change');
+});
 
 test('the playhead runs with the clock, stands, and goes around at the end', () => {
   const h = playhead(4);

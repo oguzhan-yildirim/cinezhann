@@ -145,9 +145,22 @@ export function startPreview({ canvas, draw, total, fps, width, height, shots, s
   }
 }
 
-export async function watch(every = 600) {
+// Tells when a change is complete: the stamp is another one than at the start, and the same twice in a row. A file that is
+// still being written, or a set of pictures that is still being cut, is left to finish. No stamp (null) says nothing.
+export function settled(first) {
+  let last = first;
+  return (now) => {
+    if (now === null) return false;
+    const rests = now === last;
+    last = now;
+    return rests && now !== first;
+  };
+}
+
+export async function watch(every = 300) {
   const stamp = async () => { try { const r = await fetch('/__stamp', { cache: 'no-store' }); return r.ok ? await r.text() : null; } catch { return null; } };
   const first = await stamp();
   if (first === null) return;                             // another server: it does not say when a file changes
-  setInterval(async () => { const now = await stamp(); if (now !== null && now !== first) location.reload(); }, every);
+  const changed = settled(first);
+  setInterval(async () => { if (changed(await stamp())) location.reload(); }, every);
 }

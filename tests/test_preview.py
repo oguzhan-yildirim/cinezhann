@@ -121,7 +121,7 @@ class Preview(unittest.TestCase):
     def test_the_picture_comes_back_when_the_graphics_card_went_away(self):
         self.press("ArrowDown", "ArrowRight")
         born = self.ask(js="performance.timeOrigin")
-        self.ask(js="document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
+        self.ask(js="document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context')?.loseContext()")
         self.ask(until=f"performance.timeOrigin !== {born} && document.querySelector('#time')?.textContent")
         self.assertEqual(self.time(), 1.1)
 
@@ -155,6 +155,8 @@ class Preview(unittest.TestCase):
         self.assertEqual(self.ask(js=wrong), "", "the frame before is fine")
         self.saved("export default { sets: {}, shots: [};")
         self.assertRegex(self.ask(js=wrong), r"^film\.js: Unexpected token")
+        self.saved("import a from './art/a.json' with { type: 'json' };\n" + FILM)
+        self.assertEqual(self.ask(js=wrong), "film.js: art/a.json is not there")
         self.saved(FILM)
         self.assertEqual(self.ask(js=wrong), "")
 

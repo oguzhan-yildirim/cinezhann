@@ -158,6 +158,23 @@ def has_alpha(path):
     return clear > 64 * 64 * 0.15
 
 
+@contextlib.contextmanager
+def in_place_of(out):
+    """A folder to cut into, beside `out`, that takes its place once everything is cut: pictures that cannot be cut cost
+    nothing that was there, and a preview that is open never finds half of them."""
+    tmp, said = out.with_name(out.name + ".part"), io.StringIO()
+    shutil.rmtree(tmp, ignore_errors=True)
+    try:
+        with contextlib.redirect_stdout(said):
+            yield tmp
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    shutil.rmtree(out, ignore_errors=True)
+    tmp.rename(out)
+    print(said.getvalue().replace(str(tmp), str(out)), end="")
+
+
 def cut_layers(project, step):
     """layers/<set>/layer_* (plate first, far to near) into art/<set>/ named plate + the plan's names."""
     import pieces
@@ -171,9 +188,8 @@ def cut_layers(project, step):
     with tempfile.TemporaryDirectory() as tmp:
         for i, (f, n) in enumerate(zip(files, names)):
             shutil.copy(f, Path(tmp) / f"{i:02d}_{n}{f.suffix.lower()}")
-        out = pieces_dir(project, step)
-        shutil.rmtree(out, ignore_errors=True)
-        pieces.trim(tmp, out)
+        with in_place_of(pieces_dir(project, step)) as out:
+            pieces.trim(tmp, out)
 
 
 def cut_sheet(project, step, src):
@@ -181,23 +197,16 @@ def cut_sheet(project, step, src):
     if not has_alpha(src):
         die(f"{step.id}: {Path(src).name} has no transparency (a drawn checkerboard is not transparency). Ask again; the "
             "prompt's last sentence, 'On a fully transparent background (a real alpha channel)', is what makes it real")
-    out = pieces_dir(project, step)
-    tmp = out.with_name(out.name + ".part")
-    shutil.rmtree(tmp, ignore_errors=True)
-    err = io.StringIO()
     try:
-        with contextlib.redirect_stderr(err):
-            pieces.split(Path(src), tmp, step.names)
+        with in_place_of(pieces_dir(project, step)) as out, contextlib.redirect_stderr(io.StringIO()):
+            pieces.split(Path(src), out, step.names)
     except SystemExit as e:
-        shutil.rmtree(tmp, ignore_errors=True)
         msg = str(e.code)
         if "figures" in msg:
             found = msg.split("found ")[1].split(" figures")[0]
             die(f"{step.id}: the sheet has {found} figures for {len(step.names)} poses ({', '.join(step.names)}). Figures that "
                 "touch count as one: ask again with the poses apart, or split by hand with pieces.py split --join")
         die(f"{step.id}: {msg}")
-    shutil.rmtree(out, ignore_errors=True)
-    tmp.rename(out)
 
 
 # ------------------------------------------------------------------ commands
