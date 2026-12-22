@@ -16,7 +16,7 @@ run the command under it: it files them and cuts them into pieces. `art.py statu
 
 Look at it with the user before anything else: a wrong style is cheap to fix now.
 
-    python3 /home/user/cinezhann/scripts/art.py take kirpi test PICTURE
+    python3 scripts/art.py take kirpi test PICTURE
 
 ## 2. set:orman
 
@@ -30,7 +30,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 > Colours: watercolour paper #fbf8f1, pen line #3a3a40, warm red wash #e07a5f, green wash #81b29a, sand wash
 > #f2cc8f, blue wash #3d5a80. No text, letters, signs with writing, logos, borders or watermarks.
 
-    python3 /home/user/cinezhann/scripts/art.py take kirpi set:orman PICTURE
+    python3 scripts/art.py take kirpi set:orman PICTURE
 
 ## 3. layers:orman
 
@@ -41,7 +41,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 
 Save every picture of the answer, in order, into one empty folder.
 
-    python3 /home/user/cinezhann/scripts/art.py take kirpi layers:orman FOLDER
+    python3 scripts/art.py take kirpi layers:orman FOLDER
 
 ## 4. sheet:hedgehog/poses
 
@@ -57,7 +57,7 @@ Save every picture of the answer, in order, into one empty folder.
 > #3a3a40, warm red wash #e07a5f, green wash #81b29a, sand wash #f2cc8f, blue wash #3d5a80. On a fully transparent
 > background (a real alpha channel), no ground, no shadow, no text.
 
-    python3 /home/user/cinezhann/scripts/art.py take kirpi sheet:hedgehog/poses PICTURE
+    python3 scripts/art.py take kirpi sheet:hedgehog/poses PICTURE
 
 ## 5. props
 
@@ -68,4 +68,4 @@ Save every picture of the answer, in order, into one empty folder.
 > #f2cc8f, blue wash #3d5a80. On a fully transparent background (a real alpha channel), no ground, no shadow, no
 > text.
 
-    python3 /home/user/cinezhann/scripts/art.py take kirpi props PICTURE
+    python3 scripts/art.py take kirpi props PICTURE

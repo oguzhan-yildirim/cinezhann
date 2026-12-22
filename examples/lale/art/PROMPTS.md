@@ -19,7 +19,7 @@ run the command under it: it files them and cuts them into pieces. `art.py statu
 
 Look at it with the user before anything else: a wrong style is cheap to fix now.
 
-    python3 /home/user/cinezhann/scripts/art.py take lale test PICTURE
+    python3 scripts/art.py take lale test PICTURE
 
 ## 2. set:bahce
 
@@ -36,7 +36,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 > #2a4f9e, shell gold #c9a13b, malachite green #4d8b52. Leave a band of open gold or lapis sky at the top and a wide
 > open courtyard or meadow in the middle. No text, letters, signs with writing, logos, borders or watermarks.
 
-    python3 /home/user/cinezhann/scripts/art.py take lale set:bahce PICTURE
+    python3 scripts/art.py take lale set:bahce PICTURE
 
 ## 3. layers:bahce
 
@@ -47,7 +47,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 
 Save every picture of the answer, in order, into one empty folder.
 
-    python3 /home/user/cinezhann/scripts/art.py take lale layers:bahce FOLDER
+    python3 scripts/art.py take lale layers:bahce FOLDER
 
 ## 4. sheet:gardener/poses
 
@@ -65,7 +65,7 @@ Save every picture of the answer, in order, into one empty folder.
 > burnished paper #efe2c2, contour black #1c1a17, vermilion #b8202a, lapis blue #2a4f9e, shell gold #c9a13b,
 > malachite green #4d8b52. On a fully transparent background (a real alpha channel), no ground, no shadow, no text.
 
-    python3 /home/user/cinezhann/scripts/art.py take lale sheet:gardener/poses PICTURE
+    python3 scripts/art.py take lale sheet:gardener/poses PICTURE
 
 ## 5. sheet:goat/poses
 
@@ -82,7 +82,7 @@ Save every picture of the answer, in order, into one empty folder.
 > #b8202a, lapis blue #2a4f9e, shell gold #c9a13b, malachite green #4d8b52. On a fully transparent background (a
 > real alpha channel), no ground, no shadow, no text.
 
-    python3 /home/user/cinezhann/scripts/art.py take lale sheet:goat/poses PICTURE
+    python3 scripts/art.py take lale sheet:goat/poses PICTURE
 
 ## 6. props
 
@@ -94,4 +94,4 @@ Save every picture of the answer, in order, into one empty folder.
 > shell gold #c9a13b, malachite green #4d8b52. On a fully transparent background (a real alpha channel), no ground,
 > no shadow, no text.
 
-    python3 /home/user/cinezhann/scripts/art.py take lale props PICTURE
+    python3 scripts/art.py take lale props PICTURE

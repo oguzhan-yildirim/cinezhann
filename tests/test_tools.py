@@ -691,7 +691,7 @@ class FilmProjects(unittest.TestCase):
 
     def test_the_short_films_come_ready_to_render(self):
         # Kirpi (storybook), Turna (origami), Dondurma (risograph), Lale (minyatür), Gece (neon-night), Gölge (noir-comic)
-        for name, frames in (("kirpi", 485), ("turna", 514), ("dondurma", 488), ("lale", 500), ("gece", 216), ("golge", 210)):
+        for name, frames in (("kirpi", 485), ("turna", 514), ("dondurma", 488), ("lale", 500), ("gece", 216), ("golge", 231)):
             with self.subTest(name), tempfile.TemporaryDirectory() as d:
                 proj = Path(d) / name
                 r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--example", name],

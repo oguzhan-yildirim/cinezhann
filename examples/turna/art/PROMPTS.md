@@ -17,7 +17,7 @@ run the command under it: it files them and cuts them into pieces. `art.py statu
 
 Look at it with the user before anything else: a wrong style is cheap to fix now.
 
-    python3 /home/user/cinezhann/scripts/art.py take turna test PICTURE
+    python3 scripts/art.py take turna test PICTURE
 
 ## 2. set:masa
 
@@ -32,7 +32,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 > white paper #f4f1ea, crease shadow #2e3440, coral paper #e76f51, teal paper #2a9d8f, saffron paper #e9c46a, deep
 > paper #264653. No text, letters, signs with writing, logos, borders or watermarks.
 
-    python3 /home/user/cinezhann/scripts/art.py take turna set:masa PICTURE
+    python3 scripts/art.py take turna set:masa PICTURE
 
 ## 3. layers:masa
 
@@ -43,7 +43,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 
 Save every picture of the answer, in order, into one empty folder.
 
-    python3 /home/user/cinezhann/scripts/art.py take turna layers:masa FOLDER
+    python3 scripts/art.py take turna layers:masa FOLDER
 
 ## 4. sheet:crane/poses
 
@@ -60,7 +60,7 @@ Save every picture of the answer, in order, into one empty folder.
 > teal paper #2a9d8f, saffron paper #e9c46a, deep paper #264653. On a fully transparent background (a real alpha
 > channel), no ground, no shadow, no text.
 
-    python3 /home/user/cinezhann/scripts/art.py take turna sheet:crane/poses PICTURE
+    python3 scripts/art.py take turna sheet:crane/poses PICTURE
 
 ## 5. props
 
@@ -70,4 +70,4 @@ Save every picture of the answer, in order, into one empty folder.
 > paper #f4f1ea, crease shadow #2e3440, coral paper #e76f51, teal paper #2a9d8f, saffron paper #e9c46a, deep paper
 > #264653. On a fully transparent background (a real alpha channel), no ground, no shadow, no text.
 
-    python3 /home/user/cinezhann/scripts/art.py take turna props PICTURE
+    python3 scripts/art.py take turna props PICTURE
