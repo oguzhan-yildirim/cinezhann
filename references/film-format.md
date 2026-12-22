@@ -31,15 +31,15 @@ export default ({ MOTION: M, EASE, lerp, layers, poses }) => ({        // or exp
 |---|---|
 | `title`, `size: [w, h]`, `fps` | `make.py final` names the file after the project; `size` defaults to 1920x1080, `fps` to 30 |
 | `fonts` | `{ family, src, weight, style }`, loaded before the first frame; a font that fails to load stops the render |
-| `look` | `backdrop` colour behind everything; `grain`, `vignette`, `paper` (paper texture) 0..1; `shadow` `{ x, y, blur, opacity, color }` cast by every piece (frame units, blur in pixels of a 1080 frame); `grade` `{ exposure, contrast, saturation, temperature, lift, gain }`; `sheet` `{ ink, line, fill }` for the sheet-stack view; `steps` 2 or 3 holds every pose two or three frames (on twos, the cut-out and stop-motion look; counted from each shot's first frame, the camera stays on ones). A film in a style takes all of it from `style.json` (`look: style.look`) |
+| `look` | `backdrop` colour behind everything; `grain`, `vignette`, `paper` (paper texture) 0..1; `shadow` `{ x, y, blur, opacity, color }` cast by every piece (frame units, blur in pixels of a 1080 frame); `grade` `{ exposure, contrast, saturation, temperature, lift, gain }`; `sheet` `{ ink, line, fill }` for the sheet-stack view; `shutter` gives motion blur: every frame of a render is the mean of so many moments (4 to 16; it takes that many times longer), spread over `shutterAngle` of the time to the next frame (0.5); `steps` 2 or 3 holds every pose two or three frames (on twos, the cut-out and stop-motion look; counted from each shot's first frame, the camera stays on ones). A film in a style takes all of it from `style.json` (`look: style.look`) |
 | `sets` | name → `{ pieces, backdrop, fov, near, far }`: the pieces that live together, drawn as one stack of sheets |
-| `shots` | back to back: each `from` is the previous `to` (checked before the first frame) |
+| `shots` | back to back: each `from` is the previous `to` (checked before the first frame). `--shots a,b` renders these alone, picture and sound |
 | `sound(S, KIT)` | schedules the film's sound: `references/sound.md` |
 | `captions` | `{ cues: [{ start, end, lines }], font, weight, italic, h, fill, stroke, box, y, by }`: words over the finished frame, after the grade, whatever the camera does; `by: 'word'` (each word as it is spoken) or `'cue'`. `voice.py captions` writes the cues; `make.py ... --no-captions` renders without them |
 
 The default export may be a function: it receives the kit's helpers (`MOTION`, `EASE`, `TAU`, `lerp`, `clamp`,
-`noise1`, `layers`, `poses`, `planeHeight`, `RIG`, `unitProgress`) and returns the film, so a film needs no import
-path into the engine.
+`noise1`, `layers`, `poses`, `keep`, `orient`, `pin`, `seen`, `planeHeight`, `RIG`, `unitProgress` and the rest of
+`engine/motion.js` and `engine/filmcore.js`) and returns the film, so a film needs no import path into the engine.
 
 ## Pieces
 
@@ -61,7 +61,7 @@ A piece is one cut-out on one sheet. It needs one of `src`, `frames` or `text`.
 | `shadow` | `false` for none (sky, light), or fields that override the look's shadow |
 | `screen: true` | drawn on the glass: frame units whatever the camera does, no depth of field, still ordered by depth (titles, a clock) |
 | `visible`, `opacity` | the rest state of those fields |
-| `text` | a type piece: `font`, `weight`, `italic`, `fill`, `h` (cap height of a line), `align` `left\|center\|right`, `by` `letter\|word\|line\|all` (the units it arrives in), `lineHeight`, `res` |
+| `text` | a type piece: `font`, `weight`, `italic`, `fill`, `h` (cap height of a line), `align` `left\|center\|right`, `by` `letter\|word\|line\|all` (the units it arrives in), `lineHeight`, `res`. `stroke` draws a line around every letter, `strokeWidth` of the letter size wide (0.1); with `fill: 'none'` the line stands alone (a neon tube) |
 
 ## A shot
 
@@ -75,7 +75,7 @@ A piece is one cut-out on one sheet. It needs one of `src`, `frames` or `text`.
 mediums or two push-ins meet at a cut.
 
 `in` is how the shot arrives: nothing for a cut, `{ type: 'whip' | 'dissolve', dur }` for a window centred on the
-cut in which both shots run. `act($, cam, t, T)` runs for every frame of the shot. Every frame starts from rest
+cut in which both shots run; a whip takes `dir: 'left' | 'right' | 'up' | 'down'`. `act($, cam, t, T)` runs for every frame of the shot. Every frame starts from rest
 (the pieces as defined, the camera at rest), so `act` writes the whole pose as a function of time and nothing
 carries over from the last frame. That is what lets any frame render alone, in any order, on any machine.
 
@@ -132,6 +132,7 @@ carries over from the last frame. That is what lets any frame render alone, in a
 | `keep(cam, points, { margin, minK, always })` | one film, every frame: in a frame narrower than `size` (9:16 from 16:9) the camera pans just far enough to hold these points (`$.gull.point(0, 0)`, `$.gull.point(1, 1)`), steps back when they do not fit (never wider than k = minK), never past the side of a set. In the frame the film was composed for it does nothing, so the 16:9 film stays byte for byte what it was |
 | `orient(cam, { wide, tall, square })` | a value by the shape of the frame: the size and place of type, a pose that reads better tall |
 | `pin(cam, [sx, sy], depth)` | the place on a sheet that shows at a point of the frame: type that stays at the right edge of whatever frame it is in |
+| `seen(cam, [x, y], depth)` | the other way round: where a point of a sheet shows in the frame, whatever the camera does; `null` behind the camera |
 
 ### One film, every frame
 
@@ -140,12 +141,26 @@ then the gull again; two actors at once; the glass and the hand. Type takes `ori
 `make.py stills PROJECT --format 9:16 --times ...` next to the 16:9 stills, then `make.py final PROJECT --format
 9:16`. examples/simit does this in eight lines; its 16:9 frames did not change.
 
+## Watching it, and showing how it is made
+
+`make.py serve PROJECT` plays the film with its sound in the browser. Space plays and stops, left and right step one
+frame, up and down go to the shot before and after, `L` goes around the shot you are in, `M` turns the sound off. A saved
+file shows by itself, at the same second. It draws the same frames the render makes, at half size and without motion blur.
+
+`make.py sheets PROJECT` makes a clip of how the picture is built: one moment stands still while the camera steps back
+and swings round the stack of sheets. `--at 3.5` picks the moment, `--set NAME` the set, `--seconds 5` its length.
+
+A project keeps the copy of the engine it was made with. `make.py` says when the kit's is another one;
+`init_project.py PROJECT --update-engine` puts the kit's in its place and leaves everything else alone.
+
 ## Checks
 
 Before the first frame the runtime refuses a film with a shot on a set that does not exist, shots that do not run
 back to back, a piece with neither `src`, `frames` nor `text`, or a `parent` that is not in the same set. A picture
-or font that fails to load stops the render with its name. `capture.mjs --probe` loads everything and prints the
-size, frames and shots without drawing a frame.
+or font that fails to load stops the render with its name; all the missing pictures are listed at once. An error in the
+film's own code is said with its shot, second and line (`film.js:28`), and so is a number that is none (`cam.k is NaN`). A
+field that nothing reads (`cam.zom`) is named once, with the one that was probably meant. `capture.mjs --probe` loads
+everything and prints the size, frames and shots without drawing a frame.
 
 It also states the film's own rules, as `check:` lines that do not stop the render: a shot without a `size`, two
 shots of the same size or the same `move` back to back, the same designed transition twice in a row, and words on

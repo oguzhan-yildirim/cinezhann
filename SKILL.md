@@ -19,6 +19,8 @@ pose sheets, props); from then on everything is code: who moves where, the camer
 The same `film.js` always renders the same film. Read the finished one before anything else:
 `python3 KIT/scripts/init_project.py simit --example simit`, then `examples/simit/film.js` (cut paper, two sets);
 `examples/sinek/film.js` is a second one in another style (Karagöz: one plane, two characters, pose swaps on the beat).
+The two shortest to read are `examples/gece/film.js` (a walk with planted feet, rain, a blackout, neon letters) and
+`examples/golge/film.js` (a shadow that grows step by step, sound words, a last frame printed in three colours).
 
 The bar is a film, not a picture that moves: someone acts from the first frame, every beat changes something,
 shots cut and change size, the sound is designed from the first draft. A camera sliding over one picture is a
@@ -70,9 +72,12 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    sheet. Check the cut-outs on a contact sheet.
 5. **film.js.** Sets from `layers()`, characters from `poses()`, shots whose `act($, cam, t, T)` poses every piece
    as a function of time; cue constants in frames, shared with the sound (`references/film-format.md`,
-   `references/film-craft.md` §3 to §5).
+   `references/film-craft.md` §3 to §5). A mistake stops the render with its place (`film.js:28: ...`); a field that
+   nothing reads is named with the one that was meant (`cam.zom does nothing ... zoom`): fix those lines first.
 6. **Stills before motion.** `make.py stills PROJECT [--times ...]` makes one contact sheet. Look at it yourself
    (a piece edge in frame, feet floating above a surface, type cut off, a beat that reads wrong), fix, then show.
+   A user at the same computer can keep `make.py serve PROJECT` open: it plays the film with its sound and shows every
+   saved change by itself.
 7. **Sound** in `sound(S)` from the first draft: beds per place, effects locked to the cues, music on the cut grid,
    silence before the peak (`references/sound.md`). Real instruments for the score from the CC0 library:
    `sounds.py list --style STYLE`, `sounds.py get NAMES --project PROJECT`, then `S.instrument(samples.NAME)`.
@@ -84,13 +89,15 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    size and move burned in, over the film's own mastered sound: the whole timing in seconds (Simit: 46 poses in
    35 s on a machine with no GPU). Fix the timing there. Then `make.py draft PROJECT`: half size, with the mastered sound. Show it with the seconds that matter
    named, and ask the user to listen on headphones and on a phone speaker. Notes become numbers in film.js; at most
-   two rounds unless the user wants more.
+   two rounds unless the user wants more. After a change to one shot, `--shots ID` renders that shot alone.
 9. **Final.** `make.py final PROJECT` and, when asked, `--format 9:16` (a vertical film is staged for its frame:
    check its stills: each shot holds its actor with `keep()`, type takes `orient()` and `pin()`, and the 16:9 film
    does not change; `references/film-format.md`, "One film, every frame"). `qc.py` runs at the end; a FAIL is fixed first.
    Draft and final both check the film against its shots: a still opening fails, and a shot where nothing moves, a
    one-frame flash or a shot far off the others' loudness is named. The `check:` lines from the page (sizes, moves,
    transitions, words) are fixed before the draft is shown, or kept with a reason in STATE.md.
+   `make.py sheets PROJECT [--at SECONDS]` makes a short clip of how the picture is built (the sheets standing apart in
+   3D): offer it for a post beside the film.
 10. **Save the format** when the user likes the film and wants more like it: `formats.py save "NAME" --project
    PROJECT --hook "..." --ending "..."` keeps its look, type, instruments, frame and rhythm; the next one starts
    with `init_project.py NEW --film --like NAME` and makes its own story, pictures, words and music.
@@ -127,8 +134,8 @@ film on its own.
 
 ## Setup check (silently, first time)
 
-`node -v` (≥ 22), `python3 -V` (≥ 3.9), `ffmpeg -version`, Chrome, `pip install -r KIT/requirements.txt`, and for
-`nb3.py` a key: `GEMINI_API_KEY` (Gemini API, paid tier for Nano Banana 3) or `GOOGLE_CLOUD_PROJECT` with gcloud
-login. Without a key everything but `nb3.py` works with pictures saved from the Gemini app.
-`node KIT/scripts/capture.mjs --root PROJECT --page engine/film.html --params film=../film.js --probe` names the GPU;
-software rendering works but is several times slower.
+`pip install -r KIT/requirements.txt` (Python ≥ 3.9), then `python3 KIT/scripts/make.py doctor`: it looks at Node (≥ 22),
+ffmpeg, Pillow and Chrome, draws a frame, names the GPU and says where to get what is missing. Software rendering works
+but is several times slower. For `nb3.py` a key: `GEMINI_API_KEY` (Gemini API, paid tier for Nano Banana 3) in the
+environment or in `~/.cinezhann/keys.env`, or `GOOGLE_CLOUD_PROJECT` with gcloud login. Without a key everything but
+`nb3.py` works with pictures saved from the Gemini app.

@@ -49,8 +49,8 @@ Sekizi de `examples/` içinde, görselleri ve sesiyle, render'a hazır: `init_pr
   <tr>
     <td width="25%"><a href="examples/dondurma"><img src="docs/media/stills/dondurma.jpg" alt="Dondurma: risograf baskı bir sokakta dondurmacı külahı uzun çubuğun ucunda kızın önünde oynatıyor"></a><br><sub><b>Dondurma</b> · risograf · 16 sn<br>Maraş dondurmacısı kızla oynar; kız parayı fesine fırlatır.</sub></td>
     <td width="25%"><a href="examples/lale"><img src="docs/media/stills/lale.jpg" alt="Lale: minyatür bir saray bahçesinde laleyi yiyen keçi ve elleri kavuşmuş bahçıvan"></a><br><sub><b>Lale</b> · minyatür · 17 sn<br>Bahçıvanın tek lalesini keçi yer; bir gözyaşı yeni bir tomurcuk açar.</sub></td>
-    <td width="25%"><a href="examples/gece"><img src="docs/media/stills/gece.jpg" alt="Gece: neon ışıklı yağmurlu sokakta turkuaz şemsiyeli kurye yukarı bakıyor"></a><br><sub><b>Gece</b> · neon night · 7 sn<br>Yağmurlu neon sokakta kurye yürür, durup kule tabelasına bakar.</sub></td>
-    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: siyah-beyaz yağmurlu arka sokakta elinde kırmızı zarfla dönen dedektif"></a><br><sub><b>Gölge</b> · noir çizgi roman · 7 sn<br>Dedektif yağmurda yürür; piyano vurgusuyla kırmızı dosyayı çevirir.</sub></td>
+    <td width="25%"><a href="examples/gece"><img src="docs/media/stills/gece.jpg" alt="Gece: yağmurlu sokakta şemsiyeli kurye, tepesinde GECE yazan neon tabela yanıyor"></a><br><sub><b>Gece</b> · neon night · 7 sn<br>Kurye geçerken elektrik gider; tabela harf harf yeniden yanar.</sub></td>
+    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: siyah beyaz bir arka sokakta dedektif, arkasındaki duvarda üstüne gelen dev bir gölge"></a><br><sub><b>Gölge</b> · noir çizgi roman · 8 sn<br>Duvardaki gölge adım adım büyür; şimşek çakar, sokakta kimse yoktur.</sub></td>
   </tr>
 </table>
 
@@ -85,9 +85,10 @@ brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânla
   beş poz" istekleri, boyu ve ayağı kaymayan bir oyuncu kadrosu verir. Pivotlar, bağlı parçalar (kolda el, bardakta
   buhar), bükülme ve dalga ağları, ezilip uzama.
 - **Gerçek bir kamera.** Dolly, zoom, yörünge, yükselme, pan, odak ve alan derinliği, el kamerası, planlar arasında
-  savrulma ve geçiş, bir de geri çekilip görselin nasıl kurulduğunu gösteren tabaka görünümü.
+  savrulma ve geçiş, istenirse hareket bulanıklığı. `make.py sheets` kamerayı geri çekip görselin tabaka tabaka nasıl
+  kurulduğunu gösteren ayrı bir video çıkarır.
 - **Harf harf yazı.** Başlıklar harf harf ya da kelime kelime, filmin kendi yazı tipiyle, camın üstünde
-  (`screen: true`) ya da dünyanın içinde.
+  (`screen: true`) ya da dünyanın içinde; harfler neon tüp gibi tek bir çizgi ya da çizgi romandaki gibi konturlu olabilir.
 - **Ses filmin içinde yazılır.** `sound(S)` tonları, tohumlu gürültüyü, telli çalgı seslerini ve kayıtları resimle
   aynı işaretlere, ortak bir yankıya yerleştirir. Örneklerde davul makinesi, kanun, ney, kudüm, marimba, gitar:
   hepsi kodla.
@@ -107,14 +108,20 @@ brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânla
 - **Animatik ve kayıtlı format.** `make.py animatic` her vuruştan bir pozu filmin sesi üstünde tutar: bütün
   zamanlama saniyeler içinde. Beğenilen film `formats.py save` ile format olur; sonraki film `init_project.py --like`
   ile o dilde başlar.
+- **Canlı önizleme.** `make.py serve` filmi tarayıcıda sesiyle oynatır: boşlukla oynat, oklarla kare kare ya da plan plan
+  gez, `L` ile tek planı döngüye al. Dosyayı kaydedince film kaldığın yerden yeni hâliyle açılır.
+- **Hatanın yerini söyler.** Bozuk bir satır render'ı `film.js:28` diye yeriyle durdurur; yanlış yazılan bir alanın ya da
+  seçeneğin doğrusunu önerir, eksik görselleri parçalarının adıyla sayar.
 
 ## Gereksinimler
 
 - Node 22+, Python 3.9+, ffmpeg, Google Chrome (ya da Chromium).
 - Görseller için: Gemini uygulamasında Nano Banana 3 ya da isteğe bağlı bir Gemini API anahtarı (`art.py make`
   hepsini kendisi ister).
-- Ekran kartı şart değil: Chrome yazılımla çizer. Ekran kartsız bir makinede yarım boy taslak saniyede 15 ila 30 kare,
-  1080p final saniyede 2 ila 5 kare çıkar (16 saniyelik film birkaç dakikada).
+- Ekran kartı şart değil: Chrome yazılımla çizer. Ekran kartsız, dört çekirdekli bir makinede yarım boy taslak saniyede
+  4 ila 15 kare, 1080p final saniyede 1 ila 5 kare çıkar: 16 saniyelik bir final, sahnenin ağırlığına göre 2 ila 10
+  dakika sürer.
+- Hepsi yerinde mi: `python3 scripts/make.py doctor` tek tek bakar, eksik olanın nereden geleceğini yazar.
 
 ## Kurulum
 
@@ -149,16 +156,22 @@ python3 scripts/make.py animatic ~/dondurma                     # her vuruşa bi
 python3 scripts/make.py draft ~/dondurma                        # renders/draft-v1.mp4, yarım boy, sesli, denetimli
 python3 scripts/make.py final ~/dondurma                        # dondurma.mp4, 1080p
 python3 scripts/make.py final ~/dondurma --format 9:16          # aynı film, dikey
+python3 scripts/make.py sheets ~/dondurma                       # görsel nasıl kuruldu: tabakalar üç boyutlu
 ```
 
-Sonra `~/dondurma/film.js` içinde bir sayıyı değiştir (bir işaret, bir kamera hareketi, bir nota) ve yeniden çıkar.
-`python3 scripts/make.py serve ~/dondurma` tarayıcıda canlı önizleme açar. Kendi filmin şöyle başlar:
+Sonra `python3 scripts/make.py serve ~/dondurma` ile canlı önizlemeyi aç, `~/dondurma/film.js` içinde bir sayıyı değiştir
+(bir işaret, bir kamera hareketi, bir nota) ve kaydet: film yeni hâliyle oynar. Taslakta yalnız üstünde çalıştığın
+planlar için `--shots toss,fez` yeter. Kendi filmin şöyle başlar:
 
 ```bash
-python3 scripts/init_project.py ~/filmim --film --style minyatur   # stil, plan ve sırasıyla istemler (art/PROMPTS.md)
+python3 scripts/init_project.py ~/filmim --film --style minyatur --place "bir saray bahçesi" --character "yaşlı bir bahçıvan"
 python3 scripts/art.py stand-ins ~/filmim                          # görseller gelmeden yer tutucular
-python3 scripts/art.py take ~/filmim set:bahce ~/Downloads/bahce.png   # Gemini'den gelen her cevap
+python3 scripts/art.py status ~/filmim                             # sırada ne var; istemler art/PROMPTS.md içinde
+python3 scripts/art.py take ~/filmim test ~/Downloads/deneme.png   # Gemini'den gelen her cevap, kendi adımının adıyla
 ```
+
+Filmin mekânları, karakterleri, pozları ve nesneleri `art/plan.json` içinde yazar. Planı değiştirince `art.py prompts`
+istemleri yeniler.
 
 ## SSS
 
@@ -174,6 +187,9 @@ yeter; `pieces.py trim` ve `pieces.py split` keser.
 
 **Dikey video?** `make.py final --format 9:16`. Film yeniden yazılmaz: her plandaki `keep()` satırı kamerayı dikey
 kadrajda oyuncuya göre kaydırır.
+
+**Kiti güncelleyince eski filmlerim bozulur mu?** Hayır. Her proje kendi motor kopyasıyla çalışır ve o kopyayla aynı
+kareleri vermeyi sürdürür. Yeni motora geçirmek istersen `init_project.py ~/filmim --update-engine`.
 
 **Müzik ve efektler nereden?** Örneklerde hepsi `film.js` içinde kodla yazılmış (ton, gürültü, telli ses).
 İstersen `sounds.py` CC0 kayıtlı çalgılar getirir, `S.sample` kendi kaydını çalar.
@@ -193,9 +209,13 @@ SKILL.md             ajanın iş akışı; AGENTS.md, GEMINI.md ona yönlendirir
 engine/film.js       film motoru (three.js): tabaka setleri, parçalar, pozlar, kamera, kesmeler, yazı, görünüm
 engine/sound.js      filmin sesi: ton, gürültü, telli ses, kayıt, yankı, sınırlayıcı (OfflineAudioContext)
 engine/filmcore.js   tarayıcı gerektirmeyen film matematiği (kamera düzeni, zaman çizelgesi, kontroller), testli
+engine/motion.js     hareket matematiği: yumuşatma, yay, hazırlık, ikişer kare, yollar, tohumlu gürültü
+engine/preview.js    canlı önizleme: ses, tuşlar, tek plan döngüsü, kaydedince yeniden açılma
+engine/cinezhann.js  görsel modu: tek bir görselin katmanları üzerinde kamera
+scripts/init_project.py  yeni proje: film, stil, kayıtlı format ya da örnek; --update-engine
 scripts/art.py       filmin bütün görselleri tek plandan: istemler sırayla, cevabı yerleştirip kesme, API ile otomatik
 scripts/pieces.py    katmanlardan (trim) ve poz ya da nesne sayfalarından (split) parça kesme
-scripts/make.py      stills / animatic / draft / final / serve
+scripts/make.py      stills / animatic / draft / final / sheets / serve / doctor
 scripts/capture.mjs  headless Chrome ile deterministik kare ve ses yakalama, sonra ffmpeg
 scripts/qc.py        bitmiş dosyada kontroller
 scripts/styles.py    stil kütüphanesi (styles/*.json): list, show, board, prompts, apply, check
@@ -205,8 +225,9 @@ scripts/fonts.py     Google Fonts koleksiyonundan lisansıyla yazı tipi (Türk�
 scripts/nb3.py       API ile Nano Banana 3: generate, decompose, isolate, plate, depth (önbellekli)
 scripts/formats.py   kayıtlı formatlar; init_project.py --like
 scripts/audio.py     -14 LUFS mastering
+scripts/layers.py    görsel modu: katmanları içe alma, ölçme, SVG'den ayırma, sahneye koyma
 templates/film.js    yeni bir projenin başlangıç filmi
-examples/            simit, sinek, kirpi, turna, dondurma, lale (filmler); valley, demo (görsel modu)
+examples/            simit, sinek, kirpi, turna, dondurma, lale, gece, golge (filmler); valley, demo (görsel modu)
 references/          film zanaatı, film biçimi, ses, Nano Banana 3 notları
 tests/               python3 -m unittest discover -s tests; node --test tests/*.test.mjs
 ```
@@ -231,8 +252,8 @@ taslaktan itibaren ses, -14 LUFS), deterministik render sözleşmesi (`window.RE
 "önce göster, sonra sor" ilkesi Sarp Yıldız'ın [cinecode](https://github.com/sarpstar/cinecode) projesinden (MIT)
 gelir. Kod bu proje için yazılmıştır. three.js MIT lisanslıdır (`engine/vendor/THREE-LICENSE`). Yazı tipleri SIL Open
 Font License 1.1 ile dağıtılır, her biri kendi `fonts/OFL.txt` dosyasıyla: Fraunces (simit), Rozha One (sinek),
-Lora (kirpi), Quicksand (turna), Space Grotesk (dondurma), Cormorant SC (lale), Inter (valley). Örneklerin görselleri
-Nano Banana 3 ile üretildi, karakterleri bu filmler için yaratıldı.
+Lora (kirpi), Quicksand (turna), Space Grotesk (dondurma), Cormorant SC (lale), Righteous (gece), Bangers (golge), Inter
+(valley). Örneklerin görselleri Nano Banana 3 ile üretildi, karakterleri bu filmler için yaratıldı.
 
 ## Lisans
 
