@@ -19,6 +19,7 @@ KIT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KIT / "scripts"))
 import make  # noqa: E402
 import nb3  # noqa: E402
+import qc  # noqa: E402
 
 
 def picture(path):
@@ -791,6 +792,25 @@ class FilmQC(unittest.TestCase):
         self.assertIn("one-frame flash at 1.50 s", r.stdout)
         clean = clip(self.tmp / "clean.mp4", f"{MOVING.format(d=3)}[v]", secs=3)
         self.assertNotIn("flash", self.qc(clean, "--shots", "a:0-3").stdout)
+
+    def test_a_black_frame_alone_is_named_in_any_video(self):
+        """What a render left when its graphics went away. A dark scene hides it from the look for flashes; a blackout is longer."""
+        dim = "testsrc2=s=160x90:r=30:d=3,colorlevels=romax=0.12:gomax=0.12:bomax=0.12,drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:enable='{when}'[v]"
+        v = clip(self.tmp / "one.mp4", dim.format(when="eq(n,45)"), secs=3)
+        for args in ((), ("--shots", "a:0-3")):
+            r = self.qc(v, *args)
+            self.assertEqual(re.findall(r"black frame at (\S+) s \(frame (\d+)\)", r.stdout), [("1.50", "45")], r.stdout)
+            self.assertNotIn("flash", r.stdout, "said once")
+        some = clip(self.tmp / "some.mp4", dim.format(when="between(n,45,49)"), secs=3)
+        self.assertNotIn("black frame", self.qc(some).stdout)
+
+    def test_a_dip_to_black_is_no_black_frame(self):
+        """Its darkest frame can be a single black one, but the light goes out and comes back over frames."""
+        light = "testsrc2=s=160x90:r=30:d=1.5,"
+        v = clip(self.tmp / "dip.mp4", f"{light}fade=t=out:s=35:n=9[a];{light}fade=t=in:s=0:n=9,trim=start_frame=1,setpts=PTS-STARTPTS[b];"
+                 "[a][b]concat=n=2:v=1[v]", secs=2.9)
+        self.assertEqual([i for i, f in enumerate(qc.gray_frames(v)) if max(f) < 8], [44], "one frame is black")
+        self.assertNotIn("black frame", self.qc(v).stdout)
 
     def test_a_shot_far_quieter_than_the_others_is_named(self):
         v = clip(self.tmp / "loud.mp4", f"{MOVING.format(d=6)}[v]",

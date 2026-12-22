@@ -41,7 +41,7 @@ An audit of the whole kit. The engine draws the eight films of 0.7.0 as before: 
 - Wipes in picture mode ran backwards: they began on the new shot and ended on the old one.
 - Ducked music kept its full echo under the narration.
 - The film check let through two shots with one id, a shot that ends before it starts, unknown transitions and a piece that is its own parent.
-- `qc.py` missed an ending that stands still, and gave a traceback for a file that is missing or is no video.
+- `qc.py` missed an ending that stands still and a single black frame, and gave a traceback for a file that is missing or is no video.
 - A silent or very short sound stopped the render.
 - `make.py serve` said nothing about a folder that is no project, or a port in use.
 - `fonts.py`: a second font family erased the licence of the first.

@@ -167,6 +167,6 @@ shots of the same size or the same `move` back to back, the same designed transi
 screen (type pieces, captions) with a dash or a phrase that reads as machine-written.
 
 `make.py draft` and `final` then run `qc.py --shots` on the video itself. FAIL when the first two seconds barely
-move (the hook); a WARNING names a shot where nothing moves, a one-frame flash, and a shot more than 3 LU off the
-median loudness of the shots. Motion is measured on 64x36 grey frames with changes under 6 levels ignored, so the
-engine's grain does not count as action.
+move (the hook); a WARNING names a shot where nothing moves, a one-frame flash, a black frame alone between two
+pictures, and a shot more than 3 LU off the median loudness of the shots. Motion is measured on 64x36 grey frames
+with changes under 6 levels ignored, so the engine's grain does not count as action.
