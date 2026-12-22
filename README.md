@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://oguzhan-yildirim.github.io/cinezhann/"><b>▶ Canlı 3B Sahne Demosu</b></a> ·
   <a href="README.en.md">English</a> ·
   <a href="#örnek-filmler">Örnek filmler</a> ·
   <a href="#kurulum">Kurulum</a> ·
@@ -27,7 +28,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/reel.webp" alt="cinezhann ile yapılmış sekiz filmden sahneler ve 3B katman görünümü: Simit, Gece (Neon Night), Gölge (Noir Comic), Sinek, Dondurma, Lale, Turna ve Kirpi" width="100%">
+  <a href="https://oguzhan-yildirim.github.io/cinezhann/"><img src="https://img.shields.io/badge/%E2%96%B6%20Taray%C4%B1c%C4%B1da%20Canl%C4%B1%203B%20Sahne%20Demosu-Kurulumsuz%20%C2%B7%20WebGL2%20Katmanlar%C4%B1-C37232?style=for-the-badge" alt="Tarayıcıda Canlı 3B Sahne Demosu"></a>
+</p>
+
+<p align="center">
+  <a href="https://oguzhan-yildirim.github.io/cinezhann/"><img src="docs/media/reel.webp" alt="cinezhann ile yapılmış sekiz filmden sahneler ve 3B katman görünümü: Simit, Gece (Neon Night), Gölge (Noir Comic), Sinek, Dondurma, Lale, Turna ve Kirpi" width="100%"></a>
 </p>
 <p align="center"><sub>cinezhann ile yapılmış sekiz filmden sahneler ve 3B katman görünümü. Her görsel Nano Banana 3'ten, her kare başsız Chrome'da koddan.</sub></p>
 

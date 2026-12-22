@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://oguzhan-yildirim.github.io/cinezhann/"><b>▶ Live 3D Stage Demo</b></a> ·
   <a href="README.md">Türkçe</a> ·
   <a href="#example-films">Example films</a> ·
   <a href="#install">Install</a> ·
@@ -28,7 +29,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/reel.webp" alt="Moments from eight films made with cinezhann plus the 3D sheet-stack view: Simit, Gece (Neon Night), Gölge (Noir Comic), Sinek, Dondurma, Lale, Turna and Kirpi" width="100%">
+  <a href="https://oguzhan-yildirim.github.io/cinezhann/"><img src="https://img.shields.io/badge/%E2%96%B6%20Try%20Live%203D%20WebGL2%20Stage-No%20Install%20%C2%B7%20Orbit%20Layers-C37232?style=for-the-badge" alt="Try Live 3D WebGL2 Stage"></a>
+</p>
+
+<p align="center">
+  <a href="https://oguzhan-yildirim.github.io/cinezhann/"><img src="docs/media/reel.webp" alt="Moments from eight films made with cinezhann plus the 3D sheet-stack view: Simit, Gece (Neon Night), Gölge (Noir Comic), Sinek, Dondurma, Lale, Turna and Kirpi" width="100%"></a>
 </p>
 <p align="center"><sub>Moments from eight films made with cinezhann plus the 3D sheet-stack view. Every picture is Nano Banana 3, every frame is code in headless Chrome.</sub></p>
 
