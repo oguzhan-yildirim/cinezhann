@@ -50,7 +50,7 @@ CRASH = """
 import { readdirSync, readFileSync } from 'node:fs';
 const [, tmp, how] = process.argv;
 const pageOf = async (profile) => {
-  const port = readFileSync(`${tmp}/${profile}/DevToolsActivePort`, 'utf8').split('\\n')[0];
+  const port = readFileSync(`${tmp}/${profile}/DevToolsActivePort`, 'utf8').split('\\n')[0].trim();
   return (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
 };
 const pages = await Promise.all(readdirSync(tmp).filter((d) => d.startsWith('cinezhann-chrome-')).map((d) => pageOf(d).catch(() => null)));
@@ -234,13 +234,16 @@ class Failures(unittest.TestCase):
         self.assertNotIn("done:", r.stderr)
 
     def test_a_chrome_that_crashes_is_started_again(self):
+        # pace frames 3..25 slightly so fast runners cannot finish all 60 frames before CRASH connects to DevTools
+        paced = FILM.replace("act($, cam, t) {", "act($, cam, t) { const f = Math.round(t * 30); if (f >= 3 && f <= 25) for (const end = Date.now() + 45; Date.now() < end;);")
         for how in ("Page.crash", "Browser.crash"):                  # the tab alone (out of memory), and the whole browser
             with self.subTest(how=how):
+                proj = project(self.dir / how / "p", paced)
                 tmp, out = self.dir / how / "tmp", self.dir / how / "out"
                 before = tmp / "cinezhann-chrome-000000"              # a Chrome that had to be replaced leaves its folder until the end
                 before.mkdir(parents=True)
                 (before / "DevToolsActivePort").write_text("1\n", encoding="utf-8")
-                run = subprocess.Popen([shutil.which("node"), str(CAPTURE), "--root", str(self.proj), "--page", "engine/film.html", "--params", "film=../film.js",
+                run = subprocess.Popen([shutil.which("node"), str(CAPTURE), "--root", str(proj), "--page", "engine/film.html", "--params", "film=../film.js",
                                         "--out", str(out), "--workers", "1"], stderr=subprocess.PIPE, encoding="utf-8", env={**os.environ, "TMPDIR": str(tmp)})
                 until = time.time() + 60
                 while not (out / "f00002.png").exists() and time.time() < until and run.poll() is None:
