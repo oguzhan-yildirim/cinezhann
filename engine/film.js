@@ -19,6 +19,7 @@ import * as motion from './motion.js';
 import * as core from './filmcore.js';
 import { makeSound, cutSound, wavBase64 } from './sound.js';
 import { startPreview, watch } from './preview.js';
+import { frameGrabber } from './grab.js';
 
 const { clamp, noise1, poseCamera, nearest, fileUrl, MOTION } = motion;
 const { RIG, planeDistance, planeHeight, restCamera, cameraPose, shotAt, checkFilm, restOf, frameRests, restState, pieceMatrix,
@@ -647,15 +648,12 @@ async function main() {
     if (caps && caps.draw(T)) renderer.render(caps.scene, flat);
   }
 
-  const fmt = (Q.get('format') || 'png') === 'jpeg' ? 'image/jpeg' : 'image/png';
-  const quality = +(Q.get('quality') || 0.92);
+  const grab = frameGrabber(canvas, Q);
   window.renderAt = (T) => renderAt(T);
   window.captureFrame = (i) => {
     const f = part ? part.frames[i] : i;                    // the film frame that frame i of the video shows
     renderAt(f / fps, f);
-    // a lost context (a GPU process that failed to start, a crash, memory) draws black without an error: never return that
-    if (gl.isContextLost()) throw new Error(`WebGL context lost at frame ${i}`);
-    return canvas.toDataURL(fmt, quality);
+    return grab(i);
   };
   const list = (part ? part.shots : shots.map((s, i) => ({ i, start: s.from, end: s.to })))
     .map(({ i, start, end }) => ({ id: name(shots[i]), start, end, size: shots[i].size, move: shots[i].move }));

@@ -5,6 +5,7 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -14,6 +15,7 @@ from PIL import Image
 
 KIT = Path(__file__).resolve().parent.parent
 CAPTURE = KIT / "scripts" / "capture.mjs"
+CHROME = os.environ.get("CHROME_PATH") or ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" if sys.platform == "darwin" else "google-chrome")
 W, H, FRAMES = 320, 180, 60
 BACKDROP = (192, 57, 43)
 # five flat colours that go wrong in different ways when a video is encoded with another matrix than it says
@@ -51,6 +53,28 @@ const port = readFileSync(`${tmp}/${profile}/DevToolsActivePort`, 'utf8').split(
 const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 ws.onopen = () => { ws.send(JSON.stringify({ id: 1, method: how })); setTimeout(() => process.exit(0), 200); };
+"""
+
+
+# takes the graphics process away from the first argv[3] Chromes that come up in the folder argv[1], each one when it has added a few frames to argv[2]
+DARKEN = """
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+const [, tmp, out, times] = process.argv, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), had = new Set();
+const drawn = () => (existsSync(out) ? readdirSync(out).length : 0);
+while (had.size < +times) {
+  for (const d of readdirSync(tmp).filter((d) => d.startsWith('cinezhann-chrome-') && !had.has(d))) try {
+    const port = readFileSync(`${tmp}/${d}/DevToolsActivePort`, 'utf8').split('\\n')[0];
+    const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.url.includes('film.html'));
+    const ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((ok) => { ws.onopen = ok; });
+    for (const n = drawn(); drawn() < n + 3;) await sleep(5);
+    await sleep(7 * had.size);
+    ws.send(JSON.stringify({ id: 1, method: 'Browser.crashGpuProcess' }));
+    had.add(d);
+  } catch { /* it is still starting, or gone */ }
+  await sleep(20);
+}
+process.exit(0);
 """
 
 
@@ -222,6 +246,44 @@ class Failures(unittest.TestCase):
                 # on some machines (GitHub's runners) Chrome never says that its tab has crashed: there the time limit finds it
                 self.assertRegex(log, r"(Chrome closed the page \(crash or out of memory\)|no answer in \d+ s) at frame \d+; starting a new Chrome \(\d/3\)")
                 self.assertEqual(len(list(out.glob("f*.png"))), FRAMES)
+
+    def test_no_frame_is_black_when_the_graphics_process_dies(self):
+        # the page hears of it late: for a moment its canvas reads black while its context still says that all is well
+        (self.proj / "film.js").write_text(FILM.replace("size: [320, 180]", "size: [960, 540]").replace("to: 2", "to: 5"), encoding="utf-8")
+        frames = lambda out: {p.name: p.read_bytes() for p in out.glob("f*.png")}
+        r = capture(self.proj, "--out", self.dir / "quiet")
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        tmp = self.dir / "tmp"
+        tmp.mkdir()
+        run = subprocess.Popen([shutil.which("node"), str(CAPTURE), "--root", str(self.proj), "--page", "engine/film.html", "--params", "film=../film.js",
+                                "--out", str(self.dir / "out"), "--workers", "1", "--patience", "5"], stderr=subprocess.PIPE, encoding="utf-8", env={**os.environ, "TMPDIR": str(tmp)})
+        dark = subprocess.Popen([shutil.which("node"), "--input-type=module", "-e", DARKEN, str(tmp), str(self.dir / "out"), "5"])
+        log = self.said(run)
+        dark.terminate(); dark.wait()
+        self.assertEqual(run.returncode, 0, log[-2000:])
+        self.assertIn("starting a new Chrome", log)
+        want, got = frames(self.dir / "quiet"), frames(self.dir / "out")
+        self.assertEqual(sorted(got), sorted(want))
+        self.assertEqual([n for n in sorted(want) if got[n] != want[n]], [], "frames that are not what they are in a quiet render")
+
+    def without_graphics(self, starts, *args):
+        """A render whose Chromes have no WebGL at the starts (1, 2, ...) of that shell pattern."""
+        count = self.dir / "starts"
+        chrome = script(self.dir / "chrome", f'#!/bin/sh\necho >> "{count}"\ncase $(($(wc -l < "{count}"))) in {starts}) set -- --disable-3d-apis "$@";; esac\nexec "{CHROME}" "$@"\n')
+        return capture(self.proj, "--out", self.dir / "out", "--frames", "0,30", *args, env={"CHROME_PATH": str(chrome)})
+
+    def test_a_chrome_that_starts_without_graphics_is_started_again(self):
+        # on a machine without a GPU Chrome's GPU process may die while the page loads: the first page, and the one of the second worker
+        r = self.without_graphics("1|3", "--workers", 2)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.assertGreaterEqual(r.stderr.count("starting a new Chrome"), 2, r.stderr)
+        self.assertEqual(sorted(p.name for p in (self.dir / "out").iterdir()), ["f00000.png", "f00030.png"])
+
+    def test_a_machine_without_graphics_is_told_so(self):
+        r = self.without_graphics("*")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("starting a new Chrome (3/3)", r.stderr)
+        self.assertRegex(r.stderr.strip().splitlines()[-1], r"^\[capture\] Chrome has no WebGL here \(.+\): chrome://gpu")
 
     def said(self, run):
         """The log of a render that has ended. One that does not end is stopped, and fails the test with what it said until then."""

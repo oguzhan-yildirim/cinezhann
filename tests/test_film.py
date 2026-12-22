@@ -727,7 +727,7 @@ class Shutter(unittest.TestCase):
 LOSES = """export default { size: [320, 180], fps: 10, look: { backdrop: '#204060', grain: 0, vignette: 0 },
   sets: { s: { pieces: {} } },
   shots: [{ id: 'a', set: 's', from: 0, to: 1.0 }, { id: 'b', set: 's', from: 1.0, to: 2.0, act() {
-    document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); } }] };"""
+    document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context')?.loseContext(); } }] };"""
 
 
 class LostContext(unittest.TestCase):

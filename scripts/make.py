@@ -468,7 +468,7 @@ def cmd_doctor(a):
             r = subprocess.run(["node", str(KIT / "capture.mjs"), "--root", d, "--page", "engine/film.html", "--params", "film=../film.js", "--probe"],
                                capture_output=True, encoding="utf-8", errors="replace")
             drawn = json.loads(r.stdout) if r.returncode == 0 else None
-    said = None if drawn or not node else r.stderr.strip().split("\n")[0].replace("[capture] ", "")
+    said = None if drawn or not node else re.findall(r"^\[capture\] (.*)", r.stderr, re.M)[-1]
     line("Chrome", drawn, said or ("draws" if drawn else None), "Google Chrome (https://www.google.com/chrome), or its path in CHROME_PATH")
     if drawn:
         slow = re.search(r"swiftshader|llvmpipe|software", drawn["renderer"], re.I)

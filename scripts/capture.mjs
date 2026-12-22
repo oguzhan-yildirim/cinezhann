@@ -128,13 +128,16 @@ process.on('exit', cleanup);
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { status.state = 'stopped'; writeStatus(); process.exit(130); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const GONE = 'Chrome closed the page (crash or out of memory)';
+// Without a GPU Chrome's GPU process may fail to start, or die later. The page then gets no WebGL context, or one that is lost and
+// draws black, and whatever it says next is about that and not about the film. A new Chrome has a new GPU process.
+const DARK = 'WebGL context lost', RESTARTS = 3;
 const within = (promise, seconds, what) => {
   let timer;
   const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`no answer in ${Math.ceil(seconds)} s: ${what}`)), seconds * 1000); });
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 };
 
-// a Chrome of its own with the film loaded: { info: what window.READY says, evaluate, errors, close }
+// a Chrome of its own with the film loaded: { info: what window.READY says, evaluate, dark: is its context lost?, errors, close }
 async function openPage() {
   const profile = mkdtempSync(join(tmpdir(), 'cinezhann-chrome-'));
   profiles.push(profile);
@@ -188,6 +191,7 @@ async function openPage() {
     }
     return r.result.value;
   };
+  const dark = () => evaluate("!!document.querySelector('canvas')?.getContext('webgl2')?.isContextLost()", 5).catch(() => false);
   // asked to go, Chrome takes its temporary files with it; one that is still there after 2 s is stopped
   const close = async () => {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ id: ++id, method: 'Browser.close' }));
@@ -205,16 +209,24 @@ async function openPage() {
       if (Date.now() - t0 > 30000) throw new Error(`page did not define READY\n${errors.join('\n')}`);
       await sleep(100);
     }
-    return { info: await evaluate('window.READY'), evaluate, errors, close };
-  } catch (e) { await close(); throw e; }
+    return { info: await evaluate('window.READY'), evaluate, dark, errors, close };
+  } catch (e) {
+    const none = /WebGL context could not be created(?:[^\n]*?Reason: *([^\n]*))?/.exec(e.message), lost = none || await dark();
+    await close();
+    throw lost ? Object.assign(new Error(`${DARK} while the page was loading`), { none: none?.[1] || 'it is lost while the page loads' }) : e;
+  }
 }
 
 // ---------------------------------------------------------------- run
 let first;
-try { first = await openPage(); } catch (e) {
-  const where = /^SyntaxError/.test(e.message) && syntaxError(filmFile());
-  const gone = [...lost].filter((f) => !e.message.includes(f));
-  die((where || e.message) + (gone.length ? `\nnot there: ${gone.join(', ')}` : ''));
+for (let n = 1; !first; n++) {
+  try { first = await openPage(); } catch (e) {
+    if ((e.none || e.message === GONE) && n <= RESTARTS) { log(`${e.message}; starting a new Chrome (${n}/${RESTARTS})`); continue; }
+    if (e.none) die(`Chrome has no WebGL here (${e.none}): chrome://gpu shows what it has`);
+    const where = /^SyntaxError/.test(e.message) && syntaxError(filmFile());
+    const gone = [...lost].filter((f) => !e.message.includes(f));
+    die((where || e.message) + (gone.length ? `\nnot there: ${gone.join(', ')}` : ''));
+  }
 }
 const { info } = first;
 // a project keeps the engine it was made with: one that does not know ?shots= or ?sheets= would draw the whole film instead
@@ -291,19 +303,18 @@ async function flush() {
   }
   if (wake) { const w = wake; wake = null; w(); }
 }
-// A worker gets a new Chrome and draws the frame again when its WebGL context is lost (on machines without a GPU, Chrome's
-// first GPU process can fail to start and take the page's context with it), when its Chrome crashes and when it stops
-// answering; after RESTARTS it gives up loudly. A frame may take ten times as long as the slowest one so far. The first frame
-// of a Chrome, with everything still to be compiled and uploaded, may take the longest: if that one never comes it is the film.
-const RESTARTS = 3;
+// A worker gets a new Chrome and draws the frame again when its WebGL context is lost, when its Chrome crashes and when it stops
+// answering; when one frame has cost it RESTARTS of them it gives up loudly. A frame may take ten times as long as the slowest
+// one so far. The first frame of a Chrome, with everything still to be compiled and uploaded, may take the longest: if that one
+// never comes it is the film.
 let slowest = 0;                                                       // seconds
 async function worker(n) {
-  let restarts = 0, drew = false;                                      // drew: its Chrome has finished a frame
+  let drew = false;                                                    // its Chrome has finished a frame
   while (next < list.length) {
     if (ffmpeg && next - writeAt > 24) { await new Promise((r) => { const prev = wake; wake = () => { prev?.(); r(); }; }); continue; }
     const k = next++;
     const f = list[k], draw = `window.captureFrame(${f})`;
-    let url;
+    let url, restarts = 0;
     for (;;) {
       try {
         pages[n] ??= await openPage();
@@ -313,7 +324,7 @@ async function worker(n) {
         drew = true;
         break;
       } catch (e) {
-        const why = /Chrome closed the page.*|WebGL context lost|^no answer in \d+ s/.exec(e.message)?.[0];
+        const why = /Chrome closed the page.*|WebGL context lost|^no answer in \d+ s/.exec(e.message)?.[0] ?? (await pages[n]?.dark() ? DARK : undefined);
         if (!drew && e.message === `${why}: ${draw}`) {
           const shot = info.shots?.find((s) => f / info.fps < s.end - 1e-6);
           throw new Error(`frame ${f}${shot ? ` (shot ${shot.id})` : ''} is never finished: ${why}. A loop without an end in act()?`);

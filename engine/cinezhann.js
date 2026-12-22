@@ -11,6 +11,7 @@
 import * as THREE from './vendor/three.module.js';
 import { clamp, lerp, prog, cameraAt, layerAt, poseCamera, coverNeed, reliefDepth, depthGrid, sampleGrid, checkScene, fileUrl } from './motion.js';
 import { startPreview, watch } from './preview.js';
+import { frameGrabber } from './grab.js';
 
 const Q = new URLSearchParams(location.search);
 const SCENE_URL = new URL(Q.get('scene') || '../scene.json', location.href);
@@ -491,14 +492,11 @@ async function main() {
     renderer.render(quadScene, orthoCam);
   }
 
-  const fmt = (Q.get('format') || 'png') === 'jpeg' ? 'image/jpeg' : 'image/png';
-  const quality = +(Q.get('quality') || 0.92);
+  const grab = frameGrabber(canvas, Q);
   window.renderAt = (t) => renderAt(t);
   window.captureFrame = (i) => {
     renderAt(i / fps, i);
-    // a lost context (a GPU process that failed to start, a crash, memory) draws black without an error: never return that
-    if (gl.isContextLost()) throw new Error(`WebGL context lost at frame ${i}`);
-    return canvas.toDataURL(fmt, quality);
+    return grab(i);
   };
   window.SCENE = { shots: shots.map((e) => ({ id: e.shot.def.id, start: e.start, end: e.end, overscan: +e.shot.overscan.toFixed(3) })), total };
 
