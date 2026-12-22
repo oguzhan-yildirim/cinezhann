@@ -243,6 +243,8 @@ export default {
       clock: mono('1', '#ffff00', [0, -0.3]),
       tube: mono('H', 'none', [-0.6, -0.3], { stroke: '#00ff00', strokeWidth: 0.04 }),
       comic: mono('HH', '#ff0000', [0.6, -0.3], { stroke: '#0000ff', strokeWidth: 0.3 }),
+      long: mono('H', '#ffffff', [0, 0.3], { maxWidth: 0.5, visible: false }),
+      high: mono('H\\nH', '#ffffff', [0, 0], { maxHeight: 0.22, visible: false }),
     } },
     wallR: wall('red.png'), wallB: wall('blue.png'),
     sheets: { pieces: { strip: { src: 'strip.png', box: [0, 180, 640, 180], canvas: [640, 360], depth: 0.5, extend: 'mirror', shadow: false } } },
@@ -271,6 +273,11 @@ export default {
     { id: 'bluewall', set: 'wallB', from: 6, to: 7, in: { type: 'whip', dur: 0.4 } },
     { id: 'sheets', set: 'sheets', from: 7, to: 8, act($, cam, t) { cam.k = 0.5; cam.sheets = t < 0.5 ? 0 : 1; } },
     { id: 'shake', set: 'still', from: 8, to: 9, act($, cam) { cam.shake = 4; } },
+    { id: 'room', set: 'type', from: 9, to: 10, act($, cam, t) {
+        for (const n of ['word', 'pair', 'clock', 'tube', 'comic']) $[n].visible = false;
+        $.long.visible = $.high.visible = true;
+        $.long.text = t < 0.5 ? 'HH' : 'HHHHHHHHHHHHHHHHHHHH';
+      } },
   ],
 };
 """
@@ -296,7 +303,7 @@ class FilmExtras(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.proj = project(Path(cls.tmp.name) / "p", FILM2)
-        cls.f, cls.log = frames_of(cls.proj, [5, 15, 25, 35, 42, 47, 57, 60, 63, 72, 77, 81, 84, 87])
+        cls.f, cls.log = frames_of(cls.proj, [5, 15, 25, 35, 42, 47, 57, 60, 63, 72, 77, 81, 84, 87, 92, 97])
 
     @classmethod
     def tearDownClass(cls):
@@ -399,6 +406,18 @@ class FilmExtras(unittest.TestCase):
         left, right = cells(comic, RED, 2)
         self.assertAlmostEqual(count(column(comic, left), RED), count(column(comic, right), RED), delta=0.08 * count(column(comic, right), RED),
                                msg="the line of the second letter does not run over the first")
+
+    def test_type_that_is_larger_than_its_room_is_set_smaller(self):
+        def box(im):
+            pts = [(i % im.width, i // im.width) for i, p in enumerate(data(im)) if min(p) > 128]
+            return [f(p[k] for p in pts) for k in (0, 1) for f in (min, max)]
+        short, long = (box(self.f[i].crop((0, 0, 640, 110))) for i in (92, 97))
+        self.assertAlmostEqual(short[1] - short[0], 80, delta=12, msg="two letters have room: they keep their size")
+        self.assertAlmostEqual(long[1] - long[0], 0.5 * 640, delta=8, msg="twenty are as wide as maxWidth, half of the frame")
+        self.assertAlmostEqual((long[0] + long[1]) / 2, 320, delta=2, msg="and still in their place")
+        two = box(self.f[97].crop((0, 110, 640, 360)))
+        self.assertLess(two[3] - two[2], 0.22 * 360, "two lines, no higher than maxHeight")
+        self.assertGreater(two[3] - two[2], 0.15 * 360)
 
     def test_a_whip_carries_one_shot_out_and_the_next_one_in(self):
         self.assertTrue(RED(*self.f[57].getpixel((580, 180))), "before the window the old shot is alone")

@@ -238,16 +238,18 @@ const pieceMesh = (geo) => quad(geo, PIECE_FS, { map: { value: null }, uOpacity:
 // A text piece is drawn on its own canvas, unit by unit (letters, words, lines or all at once). `h` is the height
 // of one line (the em) in frame units; `reveal` 0..1 brings the units in one after another, each rising into place.
 // `stroke` draws a line around the letters, `strokeWidth` ems wide; with `fill: 'none'` the line stands alone (a neon tube).
+// `maxWidth` and `maxHeight` (parts of the frame) are the room it has: type that is larger is set smaller, whatever the frame.
 function fontOf(def, px) {
   const font = def.font || 'sans-serif';
   return /\d(\.\d+)?px/.test(font) ? font.replace(/\d+(\.\d+)?px/, `${px}px`) : `${def.italic ? 'italic ' : ''}${def.weight ?? 700} ${px}px ${font}`;
 }
-function typeLayout(g, def, em, text) {
+function typeLayout(g, def, em, text, aspect) {
   const lines = String(text ?? '').split('\n'), lh = em * (def.lineHeight ?? 1.1), pad = Math.ceil(em * 0.75);
   g.font = fontOf(def, em);
   const wide = (s) => g.measureText(s).width;
   const widths = lines.map(wide), tw = Math.max(1, ...widths), th = lh * lines.length;
-  const W = Math.ceil(tw) + pad * 2, H = Math.ceil(th) + pad * 2, unit = (def.h ?? 0.08) / em;
+  const W = Math.ceil(tw) + pad * 2, H = Math.ceil(th) + pad * 2;
+  const unit = Math.min((def.h ?? 0.08) / em, ((def.maxWidth ?? Infinity) * aspect) / tw, (def.maxHeight ?? Infinity) / th);   // frame units a pixel is
   const align = def.align || 'center', by = def.by || 'letter', units = [];
   lines.forEach((line, i) => {
     const x0 = pad + (align === 'left' ? 0 : align === 'right' ? tw - widths[i] : (tw - widths[i]) / 2), y = pad + lh * i + lh / 2 + em * 0.35;
@@ -263,7 +265,7 @@ function drawType(p, text, reveal) {
   const t = p.type, key = `${reveal.toFixed(4)}|${text}`;
   if (t.drawn === key) return;
   t.drawn = key;
-  if (t.layout.text !== text) t.layout = typeLayout(t.g, p.def, t.em, text);
+  if (t.layout.text !== text) t.layout = typeLayout(t.g, p.def, t.em, text, t.aspect);
   const L = t.layout, g = t.g;
   if (t.canvas.width !== L.W || t.canvas.height !== L.H) { t.canvas.width = L.W; t.canvas.height = L.H; t.texture.dispose(); }   // a texture keeps the size it was made with
   g.clearRect(0, 0, L.W, L.H);
@@ -376,7 +378,8 @@ async function buildSet(name, sdef, ctx) {
       const p = { name: pname, own: def.copies === undefined ? own : `${own}[${n}]`, def, index: pieces.length, parent: null, ...art };
       if (def.text !== undefined) {
         const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
-        p.type = { canvas, g, em: art.em, layout: typeLayout(g, def, art.em, def.text), drawn: null, texture: null };
+        const aspect = ctx.W / ctx.H;
+        p.type = { canvas, g, em: art.em, aspect, layout: typeLayout(g, def, art.em, def.text, aspect), drawn: null, texture: null };
         canvas.width = p.type.layout.W; canvas.height = p.type.layout.H;
         p.type.texture = finish(new THREE.CanvasTexture(canvas));
         p.rest0 = p.type.layout.rest;
@@ -427,7 +430,7 @@ function restNow(p) {
 // what a piece does since its rest, which carries its children along
 const moved = (p) => { const m = matMul(pieceMatrix(p.state, p.rest0), p.rest0Inv); return p.parent ? matMul(moved(p.parent), m) : m; };
 function worldOf(p) {
-  if (p.type && p.type.layout.text !== p.state.text) p.type.layout = typeLayout(p.type.g, p.def, p.type.em, p.state.text);
+  if (p.type && p.type.layout.text !== p.state.text) p.type.layout = typeLayout(p.type.g, p.def, p.type.em, p.state.text, p.type.aspect);
   const own = pieceMatrix(p.state, restNow(p));
   return p.parent ? matMul(moved(p.parent), own) : own;
 }

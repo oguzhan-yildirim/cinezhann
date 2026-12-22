@@ -61,7 +61,7 @@ A piece is one cut-out on one sheet. It needs one of `src`, `frames` or `text`.
 | `shadow` | `false` for none (sky, light), or fields that override the look's shadow |
 | `screen: true` | drawn on the glass: frame units whatever the camera does, no depth of field, still ordered by depth (titles, a clock) |
 | `visible`, `opacity` | the rest state of those fields |
-| `text` | a type piece: `font`, `weight`, `italic`, `fill`, `h` (cap height of a line), `align` `left\|center\|right`, `by` `letter\|word\|line\|all` (the units it arrives in), `lineHeight`, `res`. `stroke` draws a line around every letter, `strokeWidth` of the letter size wide (0.1); with `fill: 'none'` the line stands alone (a neon tube) |
+| `text` | a type piece: `font`, `weight`, `italic`, `fill`, `h` (the size of the type: the em of a line), `maxWidth` and `maxHeight` (the room it has, as parts of the frame: a title that is larger is set smaller, in every frame), `align` `left\|center\|right`, `by` `letter\|word\|line\|all` (the units it arrives in), `lineHeight`, `res`. `stroke` draws a line around every letter, `strokeWidth` of the letter size wide (0.1); with `fill: 'none'` the line stands alone (a neon tube) |
 
 ## A shot
 
