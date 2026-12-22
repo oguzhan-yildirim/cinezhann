@@ -66,6 +66,12 @@ def is_hex(v):
 
 
 # ------------------------------------------------------------------ check
+def contrast(a, b):
+    """How well one colour (#rrggbb) is read on the other: 1 (not at all) to 21, as WCAG counts it."""
+    light = [sum(k * (v / 3294.6 if v <= 10 else ((v / 255 + 0.055) / 1.055) ** 2.4) for k, v in zip((0.2126, 0.7152, 0.0722), bytes.fromhex(c[1:]))) for c in (a, b)]
+    return (max(light) + 0.05) / (min(light) + 0.05)
+
+
 def problems(sid, s):
     out = [f'{sid}: no "{f}"' for f in FIELDS if f not in s]
     if s.get("id", sid) != sid:
@@ -90,6 +96,8 @@ def problems(sid, s):
     t = s.get("type", {})
     if "type" in s and not (t.get("family") and isinstance(t.get("weight"), int) and is_hex(t.get("color"))):
         out.append(f"{sid}: type needs family, weight (a number) and color")
+    elif "type" in s and is_hex(look.get("backdrop")) and contrast(t["color"], look["backdrop"]) < 3:
+        out.append(f"{sid}: type {t['color']} cannot be read on the backdrop {look['backdrop']} (contrast {contrast(t['color'], look['backdrop']):.1f}, 3 or more is needed)")
     snd = s.get("sound", {})
     if "sound" in s:
         if not (40 <= snd.get("bpm", 0) <= 220 and isinstance(snd.get("meter"), str) and snd.get("instruments")):

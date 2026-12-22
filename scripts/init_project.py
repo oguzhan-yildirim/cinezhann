@@ -3,7 +3,9 @@
 
   init_project.py my-film --film [--format 16:9|9:16|1:1|4:5] [--fps 30] [--title "My film"]   a film: film.js, art/, fonts/
   init_project.py my-film --film --style karagoz [--place "a village square" --character "a sly barber"]
-                                                   a film in a style: style.json, its type in fonts/, art/PROMPTS.md
+                                                   a film in a style: style.json, its type in fonts/, art/PROMPTS.md. With a
+                                                   place and a character it has a first scene that plays at once, acted by
+                                                   labelled stand-ins until art.py takes the real pictures in
   init_project.py my-video [--format ...]          a picture with a camera over its layers: scene.json, sources/, layers/
   init_project.py my-film --film --like golge-oyunu  a film in a saved format (formats.py): its look, type, instruments, frame
   init_project.py my-film --example simit          start from a finished example (examples/ in the kit)
@@ -77,7 +79,8 @@ def main():
         sys.exit("[init] --like brings its own style: leave --style out")
     if a.film:
         film_project(root)
-        film = (KIT / "templates" / "film.js").read_text(encoding="utf-8")
+        film = starter = (KIT / "templates" / "film.js").read_text(encoding="utf-8")
+        scene = None
         if a.like:                                        # a saved format: its style, type, instruments and frame
             import formats
             f = formats.start(a.like, root)
@@ -97,21 +100,28 @@ def main():
                 plan = {"sets": {"main": {"place": a.place}},
                         "characters": {"hero": {"who": a.character, "sheets": {"stand": {
                             "stand": "standing, facing right", "walk": "walking, mid-step", "react": "reacting with surprise"}}}},
-                        "props": {"hand": "a hand reaching in", "dust": "a small puff of dust"}}
+                        "props": {"hand": "a hand reaching in from the right, one finger out", "dust": "a small puff of dust"}}
                 (root / "art" / "plan.json").write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                 import art
                 art.write_prompts(root)
+                art.stand_ins(root)                       # the first scene plays with them until the real pictures come
+                scene = (KIT / "templates" / "film-scene.js").read_text(encoding="utf-8")
+                film = film.replace(starter, scene)
             sid = a.style or json.loads((root / "style.json").read_text(encoding="utf-8")).get("id", "")
-            plain = {"__STYLE_IMPORT__": "import style from './style.json' with { type: 'json' };   // styles.py show " + sid + "\n",
+            plain = {"__STYLE__": sid, "__STYLE_IMPORT__": "import style from './style.json' with { type: 'json' };   // styles.py show " + sid + "\n",
                      "__FONTS__": "style.fonts", "__LOOK__": "style.look", "__INK__": "style.type.color",
                      "__FONT__": "font: style.type.font, weight: style.type.weight, ", "__ROOM__": "style.sound.room"}
-        for key, value in {"__TITLE_COMMENT__": title, "__TITLE__": json.dumps(title, ensure_ascii=False),
+        for key, value in {"__TITLE_COMMENT__": " ".join(title.split()), "__TITLE__": json.dumps(title, ensure_ascii=False),
                            "__W__": str(w), "__H__": str(h), "__FPS__": str(fps), **plain}.items():
             film = film.replace(key, value)
         (root / "film.js").write_text(film, encoding="utf-8")
         (root / "STATE.md").write_text((KIT / "templates" / "FILM_STATE.md").read_text(encoding="utf-8").replace("{title}", title), encoding="utf-8")
         print(f"[init] film ready: {root}")
-        print(f"  next: write film.js, then  python3 {quoted(KIT / 'scripts' / 'make.py')} stills {quoted(root)}")
+        print(f"  it plays now:  python3 {quoted(KIT / 'scripts' / 'make.py')} serve {quoted(root)}")
+        if scene:
+            print(f"  next: the pictures, one by one (python3 {quoted(KIT / 'scripts' / 'art.py')} status {quoted(root)}), and film.js, the whole film")
+        else:
+            print("  next: write film.js, the whole film; every saved change plays by itself")
         return
     for sub in ("sources", "layers", "audio", "renders"):
         (root / sub).mkdir(parents=True, exist_ok=True)

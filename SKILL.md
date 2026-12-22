@@ -50,7 +50,9 @@ PROJECT = one folder per film: `python3 KIT/scripts/init_project.py <name> --fil
    minyatür, ebru, çini, kilim, Yeşilçam poster, linocut, riso, pixel, noir comic, flat explainer, ...). Offer two
    or three that fit, as a board (`styles.py board a b c --out review/styles.jpg`), and let the user pick by
    number; then `init_project.py NAME --film --style ID --place "..." --character "..."` gives the project the
-   style's look, type (fetched with its licence), colours, sound palette and its NB3 prompts in `art/PROMPTS.md`.
+   style's look, type (fetched with its licence), colours, sound palette and its NB3 prompts in `art/PROMPTS.md`, and a
+   first scene in `film.js` that plays at once with stand-ins (an entrance, a poke, the title, on the style's own beat).
+   It is there to be rewritten: the beat sheet decides what the film is.
    Send the style test prompt first and show it: a wrong style is cheap to fix before the sets exist.
 2. **Beat sheet.** Before any art: the film as beats in `STATE.md`, one row each: time, shot, shot size, who acts
    and what they do, the cue frame, the sound. Frame 1 is an action. Show it; this is the cheapest place to fix

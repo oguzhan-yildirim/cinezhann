@@ -588,6 +588,25 @@ class FilmProjects(unittest.TestCase):
             self.assertAlmostEqual(float(info["format"]["duration"]), 1.5, delta=0.1)
             self.assertIn("[qc] FAIL hook", r.stdout, "the draft is checked against the film's shots (this one never moves)")
 
+    def test_a_new_film_passes_its_own_checks(self):
+        """It is the first thing a person sees of the kit: a title that lands on frame 1, not one that is told off for barely moving."""
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "my film"
+            subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film", "--title", "The last ferry of\nthe longest winter"], check=True, capture_output=True)
+            r = subprocess.run([sys.executable, str(KIT / "scripts/make.py"), "draft", str(proj)], capture_output=True, text=True)
+            said = r.stdout + r.stderr
+            self.assertIn("[qc] passed", said, said[-3000:])
+            self.assertNotIn("WARNING", said)
+            self.assertNotIn("check:", said)
+            still = Path(d) / "wide.png"                           # the wide shot, when the word stands: two lines, both inside the frame
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", "1.2", "-i", str(proj / "renders" / "draft-v1.mp4"), "-frames:v", "1", "-pix_fmt", "gray", str(still)], check=True)
+            from PIL import Image
+            with Image.open(still) as im:
+                x0, _, x1, _ = im.convert("L").point(lambda v: 255 * (v > 150)).getbbox()
+            self.assertGreater(x0, 0.05 * im.width)
+            self.assertLess(x1, 0.95 * im.width)
+            self.assertGreater(x1 - x0, 0.6 * im.width, "and as large as the frame has room for")
+
     def test_stills_of_a_film_come_from_its_own_page(self):
         with tempfile.TemporaryDirectory() as d:
             proj = Path(d) / "tiny"

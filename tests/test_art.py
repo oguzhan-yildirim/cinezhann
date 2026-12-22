@@ -148,6 +148,21 @@ class StandIns(unittest.TestCase):
             right = sum(a.crop((w // 2, 0, w, h // 3)).tobytes())
         self.assertGreater(right, left * 1.1, "the nose is on the side it faces")
 
+    def test_a_stand_in_can_be_seen_and_its_name_read_in_every_style(self):
+        def light(rgb):
+            return sum(k * (v / 3294.6 if v <= 10 else ((v / 255 + 0.055) / 1.055) ** 2.4) for k, v in zip((0.2126, 0.7152, 0.0722), rgb))
+        (self.proj / "art" / "plan.json").write_text(json.dumps({"characters": {"hero": {"who": "a fox", "sheets": {"s": {"stand": "standing"}}}}}))
+        for style in art.styles.load_all().values():
+            with self.subTest(style=style["id"]):
+                (self.proj / "style.json").write_text(json.dumps({"id": style["id"]}))
+                with contextlib.redirect_stdout(io.StringIO()):
+                    art.stand_ins(self.proj)
+                with Image.open(self.proj / "art" / "hero-s" / "stand.png") as im:
+                    body = im.getpixel((im.width // 2, im.height * 9 // 10))[:3]
+                ground = next(c["hex"] for c in style["palette"] if c["role"] == "ground")
+                a, b = sorted((light(body), light(bytes.fromhex(ground[1:]))))
+                self.assertGreater((b + 0.05) / (a + 0.05), 4.5, "the name is written on the body in the colour of the ground")
+
     def test_stand_ins_are_not_done_and_real_art_replaces_them(self):
         self.art("stand-ins", self.proj)
         r = self.art("status", self.proj)

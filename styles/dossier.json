@@ -51,8 +51,8 @@
   "type": {
     "family": "Courier Prime",
     "weight": 700,
-    "color": "#1b1a17",
-    "use": "typed labels, dates and names"
+    "color": "#f3eee2",
+    "use": "typed titles in paper white on the desk; labels, dates and names in ink on paper"
   },
   "look": {
     "backdrop": "#3a2e25",

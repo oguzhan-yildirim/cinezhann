@@ -99,8 +99,9 @@ brif ─► sahne akışı ─► Nano Banana 3: katmanlara ayrılmış mekânla
   harfleri denetlenmiş açık lisanslı yazı tipi, motorun görünümü (gren, vinyet, kâğıt, gölge, ikişerli kare), kamera
   ve hareket dili, ses paleti (tempo, usul, makam ya da dizi, çalgılar). Dokuzu Türk geleneğinden: Karagöz, minyatür,
   ebru, çini, kilim, Yeşilçam afişi, eski kartpostal, kahvehane resmi, tezhip.
-- **Görseller gelmeden film.** `art.py stand-ins` plandaki her katman, poz ve nesne için etiketli yer tutucu koyar:
-  film, sesi ve animatiği ilk gün yazılır, gerçek görseller geldikçe aynı adlarla yerine oturur.
+- **Görseller gelmeden film.** Mekânı ve karakteriyle açılan film ilk sahnesini sesiyle birlikte hemen oynar: plandaki
+  her katmanın, pozun ve nesnenin yerinde etiketli bir yer tutucu durur, gerçek görseller geldikçe aynı adlarla yerine
+  oturur.
 - **Tek film, her kadraj.** 16:9 kurulan film 9:16 da çıkar: her plana bir `keep()` satırı, kamera dikeyde oyuncuyu
   tutacak kadar kayar. Yazılar `orient()` ve `pin()` ile kadraja göre yer alır.
 - **Gerçek çalgılar, açık lisansla.** `sounds.py` CC0 Versilian kütüphanesinden 44 çalgı getirir, Türkçe adlarıyla da
@@ -165,13 +166,17 @@ planlar için `--shots toss,fez` yeter. Kendi filmin şöyle başlar:
 
 ```bash
 python3 scripts/init_project.py ~/filmim --film --style minyatur --place "bir saray bahçesi" --character "yaşlı bir bahçıvan"
-python3 scripts/art.py stand-ins ~/filmim                          # görseller gelmeden yer tutucular
-python3 scripts/art.py status ~/filmim                             # sırada ne var; istemler art/PROMPTS.md içinde
+python3 scripts/make.py serve ~/filmim                             # film şimdiden oynar: ilk sahnesi, etiketli yer tutucularla
+python3 scripts/art.py status ~/filmim                             # sırada hangi görsel var; istemler art/PROMPTS.md içinde
 python3 scripts/art.py take ~/filmim test ~/Downloads/deneme.png   # Gemini'den gelen her cevap, kendi adımının adıyla
 ```
 
-Filmin mekânları, karakterleri, pozları ve nesneleri `art/plan.json` içinde yazar. Planı değiştirince `art.py prompts`
-istemleri yeniler.
+<img src="docs/media/first-scene.webp" alt="Aynı ilk sahne iki kez: üstte etiketli yer tutucularla, altta çizilmiş bahçıvan, bahçe ve el ile; yürür, el onu dürter, irkilir, başlık düşer">
+
+Üstte filmin ilk dakikası, altta aynı film görselleri gelince (buradakiler Lale ve Simit örneklerinden). Gelen her görsel
+kendi yer tutucusunun yerine geçer; zeminin yeri ve elin değdiği nokta `film.js` içinde gözle ayarlanır. Mekânlar,
+karakterler, pozlar ve nesneler `art/plan.json` içinde yazar. Planı değiştirince `art.py prompts` istemleri,
+`art.py stand-ins` yer tutucuları yeniler.
 
 ## SSS
 

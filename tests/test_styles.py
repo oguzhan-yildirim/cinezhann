@@ -109,11 +109,13 @@ class Library(unittest.TestCase):
             bad = {k: v for k, v in good.items() if k != "medium"}
             bad["id"] = "broken"
             bad["look"] = {**good["look"], "glow": 1}
+            bad["type"] = {**good["type"], "color": "#22282f"}           # nearly the ground of cut-paper
             (Path(d) / "broken.json").write_text(json.dumps(bad))
             r = run(STYLES, "check", env={**os.environ, "CINEZHANN_STYLES": d})
             self.assertEqual(r.returncode, 1)
             self.assertIn('broken: no "medium"', r.stdout)
             self.assertIn('broken: look "glow" is not something the engine reads', r.stdout)
+            self.assertRegex(r.stdout, r"broken: type #22282f cannot be read on the backdrop #\w{6} \(contrast 1\.\d, 3 or more is needed\)")
 
     def test_a_style_is_found_by_a_turkish_name_typed_without_its_letters(self):
         r = run(STYLES, "list", "--q", "golge oyunu")
@@ -250,9 +252,27 @@ class Apply(unittest.TestCase):
                             "--params", "film=../film.js&scale=0.25", "--frames", "40", "--out", str(out)], capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stderr[-2000:])
         with Image.open(out / "f00040.png") as im:
-            r_, g_, b_ = im.convert("RGB").getpixel((im.width // 10, im.height // 2))
+            r_, g_, b_ = im.convert("RGB").getpixel((im.width // 2, im.height // 2))     # the middle of the place, before the hero gets there
         want = tuple(int(self.style["look"]["backdrop"][i:i + 2], 16) for i in (1, 3, 5))
         self.assertLess(max(abs(a - b) for a, b in zip((r_, g_, b_), want)), 40, "the frame is the style's ground")
+
+    def test_a_film_with_a_place_and_a_character_plays_at_once(self):
+        """Stand-ins in the style's colours act out a first scene, on the beat of the style, and the kit has nothing to say against it."""
+        for size in ("16:9", "9:16"):
+            with self.subTest(frame=size):
+                proj = self.tmp / size.replace(":", "x")
+                r = run(KIT / "scripts" / "init_project.py", str(proj), "--film", "--style", "risograph", "--place", "a corner shop at night",
+                        "--character", "a cat in a raincoat", "--format", size, "--title", "The Night Shift", env=self.env)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                r = run(KIT / "scripts" / "make.py", "draft", str(proj), env=self.env)
+                said = r.stdout + r.stderr
+                self.assertEqual(r.returncode, 0, said[-3000:])
+                self.assertIn("[qc] passed", said, said[-3000:])
+                self.assertNotIn("WARNING", said)
+                self.assertNotIn("check:", said)
+                drawn = subprocess.run(["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html", "--params", "film=../film.js&scale=0.25", "--probe"],
+                                       capture_output=True, encoding="utf-8")
+                self.assertGreaterEqual(len(json.loads(drawn.stdout)["shots"]), 3)
 
     def test_board_shows_the_candidates_side_by_side(self):
         out = self.tmp / "board.jpg"

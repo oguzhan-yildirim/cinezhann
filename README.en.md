@@ -101,9 +101,9 @@ brief ─► beat sheet ─► Nano Banana 3: places split into layers, pose she
   an open-licence font checked for Turkish letters, the engine's look (grain, vignette, paper, shadow, on twos),
   camera and motion language, and a sound palette (tempo, rhythm, mode or scale, instruments). Nine come from Turkish
   tradition: Karagöz, miniature, ebru, çini, kilim, Yeşilçam poster, old postcard, coffeehouse painting, tezhip.
-- **A film before the pictures.** `art.py stand-ins` puts a labelled placeholder for every layer, pose and prop in
-  the plan: the film, its sound and the animatic are written on day one, and the real pictures slot in under the
-  same names.
+- **A film before the pictures.** A film started with a place and a character plays its first scene at once, with its
+  sound: a labelled placeholder stands for every layer, pose and prop in the plan, and the real pictures slot in under
+  the same names.
 - **One film, every frame shape.** A film made at 16:9 also comes out at 9:16: one `keep()` line per shot moves the
   camera just enough to keep the actor in the vertical frame. Titles are placed per frame shape with `orient()` and
   `pin()`.
@@ -169,13 +169,17 @@ cue, a camera move, a note) and save: the film plays with it. A draft can take j
 
 ```bash
 python3 scripts/init_project.py ~/myfilm --film --style minyatur --place "a palace garden" --character "an old gardener"
-python3 scripts/art.py stand-ins ~/myfilm                          # placeholders before the pictures arrive
-python3 scripts/art.py status ~/myfilm                             # what comes next; the prompts are in art/PROMPTS.md
+python3 scripts/make.py serve ~/myfilm                             # the film plays already: its first scene, with labelled placeholders
+python3 scripts/art.py status ~/myfilm                             # which picture comes next; the prompts are in art/PROMPTS.md
 python3 scripts/art.py take ~/myfilm test ~/Downloads/test.png     # every answer from Gemini, under the name of its step
 ```
 
-The film's places, characters, poses and props are written in `art/plan.json`. After a change to the plan `art.py prompts`
-writes the prompts again.
+<img src="docs/media/first-scene.webp" alt="The same first scene twice: with labelled placeholders above, with a drawn gardener, garden and hand below; he walks in, the hand pokes him, he starts, the title falls">
+
+Above, the first minute of a film; below, the same film once its pictures are in (these come from the examples Lale and
+Simit). Every picture takes the place of its placeholder; where the floor is and where the hand lands are set by eye in
+`film.js`. The places, characters, poses and props are written in `art/plan.json`. After a change to the plan
+`art.py prompts` writes the prompts again and `art.py stand-ins` the placeholders.
 
 ## FAQ
 
