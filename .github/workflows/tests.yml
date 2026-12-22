@@ -26,7 +26,10 @@ jobs:
         with:
           node-version: '22'
       - name: ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+        run: |                # GitHub's own package mirror is at times so slow that the run ends at its time limit: Ubuntu's archive carries on then
+          get() { sudo timeout 120 apt-get update && sudo timeout 180 apt-get install -y --download-only ffmpeg; }
+          get || { echo "The package mirror is too slow: going on with Ubuntu's archive"; sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt; get; }
+          sudo apt-get install -y ffmpeg
       - name: Python packages
         run: pip install -r requirements.txt
       - name: Engine and film tests (node)
