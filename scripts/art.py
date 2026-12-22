@@ -32,11 +32,13 @@ import shutil
 import sys
 import tempfile
 from dataclasses import dataclass, field
+from os.path import expanduser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import styles  # noqa: E402
+from make import font_of, quoted  # noqa: E402
 
 KINDS = (".png", ".jpg", ".jpeg", ".webp")
 
@@ -75,7 +77,7 @@ def load(project):
         plan = json.loads((project / "art" / "plan.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
         die(f"no {project / 'art' / 'plan.json'}: write the film's sets, characters and props there (art.py -h)")
-    sid = json.loads((project / "style.json").read_text()).get("id") if (project / "style.json").is_file() else plan.get("style")
+    sid = json.loads((project / "style.json").read_text(encoding="utf-8")).get("id") if (project / "style.json").is_file() else plan.get("style")
     if not sid:
         die("no style: start the film with init_project.py --style, or run styles.py apply ID PROJECT")
     return project, plan, styles.find(styles.load_all(), sid)
@@ -120,7 +122,7 @@ def pieces_dir(project, step):
 def standing_in(project, step):
     """True when the step's pieces are stand-ins, waiting for the real art."""
     f = pieces_dir(project, step) / "pieces.json"
-    return step.kind in ("layers", "sheet", "props") and f.is_file() and bool(json.loads(f.read_text()).get("stand_in"))
+    return step.kind in ("layers", "sheet", "props") and f.is_file() and bool(json.loads(f.read_text(encoding="utf-8")).get("stand_in"))
 
 
 def done(project, step):
@@ -156,6 +158,23 @@ def has_alpha(path):
     return clear > 64 * 64 * 0.15
 
 
+@contextlib.contextmanager
+def in_place_of(out):
+    """A folder to cut into, beside `out`, that takes its place once everything is cut: pictures that cannot be cut cost
+    nothing that was there, and a preview that is open never finds half of them."""
+    tmp, said = out.with_name(out.name + ".part"), io.StringIO()
+    shutil.rmtree(tmp, ignore_errors=True)
+    try:
+        with contextlib.redirect_stdout(said):
+            yield tmp
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    shutil.rmtree(out, ignore_errors=True)
+    tmp.rename(out)
+    print(said.getvalue().replace(str(tmp), str(out)), end="")
+
+
 def cut_layers(project, step):
     """layers/<set>/layer_* (plate first, far to near) into art/<set>/ named plate + the plan's names."""
     import pieces
@@ -169,9 +188,8 @@ def cut_layers(project, step):
     with tempfile.TemporaryDirectory() as tmp:
         for i, (f, n) in enumerate(zip(files, names)):
             shutil.copy(f, Path(tmp) / f"{i:02d}_{n}{f.suffix.lower()}")
-        out = pieces_dir(project, step)
-        shutil.rmtree(out, ignore_errors=True)
-        pieces.trim(tmp, out)
+        with in_place_of(pieces_dir(project, step)) as out:
+            pieces.trim(tmp, out)
 
 
 def cut_sheet(project, step, src):
@@ -179,23 +197,16 @@ def cut_sheet(project, step, src):
     if not has_alpha(src):
         die(f"{step.id}: {Path(src).name} has no transparency (a drawn checkerboard is not transparency). Ask again; the "
             "prompt's last sentence, 'On a fully transparent background (a real alpha channel)', is what makes it real")
-    out = pieces_dir(project, step)
-    tmp = out.with_name(out.name + ".part")
-    shutil.rmtree(tmp, ignore_errors=True)
-    err = io.StringIO()
     try:
-        with contextlib.redirect_stderr(err):
-            pieces.split(Path(src), tmp, step.names)
+        with in_place_of(pieces_dir(project, step)) as out, contextlib.redirect_stderr(io.StringIO()):
+            pieces.split(Path(src), out, step.names)
     except SystemExit as e:
-        shutil.rmtree(tmp, ignore_errors=True)
         msg = str(e.code)
         if "figures" in msg:
             found = msg.split("found ")[1].split(" figures")[0]
             die(f"{step.id}: the sheet has {found} figures for {len(step.names)} poses ({', '.join(step.names)}). Figures that "
                 "touch count as one: ask again with the poses apart, or split by hand with pieces.py split --join")
         die(f"{step.id}: {msg}")
-    shutil.rmtree(out, ignore_errors=True)
-    tmp.rename(out)
 
 
 # ------------------------------------------------------------------ commands
@@ -251,7 +262,7 @@ def write_prompts(project):
                                                                    subsequent_indent="> ", break_on_hyphens=False), ""]
         if step.kind in then:
             lines += [then[step.kind], ""]
-        lines += [f"    python3 {HERE / 'art.py'} take {project} {step.id} {file}", ""]
+        lines += [f"    python3 {quoted(HERE / 'art.py')} take {quoted(project)} {step.id} {file}", ""]
     out = project / "art" / "PROMPTS.md"
     out.write_text("\n".join(lines), encoding="utf-8")
     print(f"[art] {len(steps(plan))} steps: {out}")
@@ -272,23 +283,18 @@ CANVAS = (2720, 1530)                    # what Nano Banana 3 answers with
 
 
 def _colours(style):
-    roles = {c.get("role"): c["hex"] for c in style.get("palette", [])}
-    rgb = lambda h: tuple(int(h.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))  # noqa: E731
-    return rgb(roles.get("ground", "#d8d2c4")), rgb(roles.get("ink", "#2b2b2b")), rgb(roles.get("accent", "#c0392b"))
-
-
-def _font(size):
-    from PIL import ImageFont
-    try:
-        return ImageFont.truetype("DejaVuSans-Bold.ttf", size)
-    except OSError:
-        return ImageFont.load_default()
+    """Ground, body and outline of the stand-ins. The body wears the style's ink; where that is lost on the ground (black on
+    night), the colour of the palette that is seen best."""
+    roles = {"ground": "#d8d2c4", "ink": "#2b2b2b", "accent": "#c0392b", **{c.get("role"): c["hex"] for c in style.get("palette", [])}}
+    ground, ink = roles["ground"], roles["ink"]
+    body = ink if styles.contrast(ink, ground) >= 4.5 else max(roles.values(), key=lambda c: styles.contrast(c, ground))
+    return tuple(tuple(bytes.fromhex(c[1:])) for c in (ground, body, roles["accent"]))
 
 
 def _label(d, box, text, fill):
     x0, y0, x1, y1 = box
     size = max(12, min(int((x1 - x0) / max(4, len(text)) * 1.5), int((y1 - y0) / 5), 90))
-    f = _font(size)
+    f = font_of(size)
     w = d.textlength(text, font=f)
     d.text(((x0 + x1 - w) / 2, (y0 + y1) / 2 - size / 2), text, fill=fill, font=f)
 
@@ -296,23 +302,23 @@ def _label(d, box, text, fill):
 def _stand_in(kind, name, w, h, colours, facing=1):
     """A flat labelled cut-out: a block for a layer, a figure with a head and a nose for a pose, a disc for a prop."""
     from PIL import Image, ImageDraw
-    ground, ink, accent = colours
+    ground, body, accent = colours
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     line = max(3, w // 60)
     if kind == "pose":
         r = min(w, h) * 0.22                                  # head
         cx = w / 2 + facing * w * 0.04
-        d.rounded_rectangle([w * 0.18, r * 1.8, w * 0.82, h - 1], radius=int(w * 0.15), fill=(*ink, 235), outline=(*accent, 255), width=line)
-        d.ellipse([cx - r, 2, cx + r, 2 + 2 * r], fill=(*ink, 235), outline=(*accent, 255), width=line)
+        d.rounded_rectangle([w * 0.18, r * 1.8, w * 0.82, h - 1], radius=int(w * 0.15), fill=(*body, 235), outline=(*accent, 255), width=line)
+        d.ellipse([cx - r, 2, cx + r, 2 + 2 * r], fill=(*body, 235), outline=(*accent, 255), width=line)
         nose = cx + facing * r * 0.9
         d.polygon([(nose, r * 0.8), (nose + facing * r * 0.75, r * 1.15), (nose, r * 1.4)], fill=(*accent, 255))
         _label(d, (w * 0.18, h * 0.45, w * 0.82, h * 0.75), name, ground)
     elif kind == "prop":
-        d.ellipse([line, line, w - line, h - line], fill=(*ink, 225), outline=(*accent, 255), width=line)
+        d.ellipse([line, line, w - line, h - line], fill=(*body, 225), outline=(*accent, 255), width=line)
         _label(d, (0, 0, w, h), name, ground)
     else:
-        d.rounded_rectangle([0, 0, w - 1, h - 1], radius=int(min(w, h) * 0.08), fill=(*ink, 215), outline=(*accent, 255), width=line)
+        d.rounded_rectangle([0, 0, w - 1, h - 1], radius=int(min(w, h) * 0.08), fill=(*body, 215), outline=(*accent, 255), width=line)
         _label(d, (0, 0, w, h), name, ground)
     return im
 
@@ -333,7 +339,7 @@ def _write(out, pieces, images):
     tmp.mkdir(parents=True)
     for name, im in images.items():
         im.save(tmp / f"{name}.png")
-    (tmp / "pieces.json").write_text(json.dumps({"canvas": list(CANVAS), "stand_in": True, "pieces": pieces}, indent=1) + "\n")
+    (tmp / "pieces.json").write_text(json.dumps({"canvas": list(CANVAS), "stand_in": True, "pieces": pieces}, indent=1) + "\n", encoding="utf-8")
     shutil.rmtree(out, ignore_errors=True)
     tmp.rename(out)
 
@@ -411,13 +417,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("prompts", "status", "stand-ins"):
-        sub.add_parser(name).add_argument("project")
+        sub.add_parser(name).add_argument("project", type=expanduser)
     t = sub.add_parser("take")
-    t.add_argument("project")
+    t.add_argument("project", type=expanduser)
     t.add_argument("step")
-    t.add_argument("files", nargs="+")
+    t.add_argument("files", type=expanduser, nargs="+")
     m = sub.add_parser("make")
-    m.add_argument("project")
+    m.add_argument("project", type=expanduser)
     m.add_argument("--only")
     m.add_argument("--dry-run", action="store_true")
     m.add_argument("--force", action="store_true")

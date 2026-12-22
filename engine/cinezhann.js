@@ -9,7 +9,9 @@
 // URL params: scene=../scene.json  w,h (output size)  scale=0.5 (draft)  shutter=4 (motion-blur samples)
 //             shots=s1,s3 (render only these)  capture=1 (no preview UI)  format=jpeg|png  quality=0.92
 import * as THREE from './vendor/three.module.js';
-import { clamp, lerp, prog, cameraAt, layerAt, poseCamera, coverNeed, reliefDepth, depthGrid, sampleGrid } from './motion.js';
+import { clamp, lerp, prog, cameraAt, layerAt, poseCamera, coverNeed, reliefDepth, depthGrid, sampleGrid, checkScene, fileUrl } from './motion.js';
+import { startPreview, watch } from './preview.js';
+import { frameGrabber } from './grab.js';
 
 const Q = new URLSearchParams(location.search);
 const SCENE_URL = new URL(Q.get('scene') || '../scene.json', location.href);
@@ -74,9 +76,10 @@ void main(){
     if (kind == 0) c = mix(a, b, mixAmt);                                           // crossfade
     else if (kind == 1) c = mixAmt < 0.5 ? a * (1.0 - mixAmt * 2.0) : b * (mixAmt * 2.0 - 1.0);   // dip to black
     else if (kind == 2) c = mixAmt < 0.5 ? mix(a, vec3(1.0), mixAmt * 2.0) : mix(vec3(1.0), b, mixAmt * 2.0 - 1.0); // flash
-    else if (kind == 3) c = mix(a, b, smoothstep(mixAmt * 1.2 - 0.1, mixAmt * 1.2, 1.0 - vUv.x));   // wipe left
-    else if (kind == 4) c = mix(a, b, smoothstep(mixAmt * 1.2 - 0.1, mixAmt * 1.2, vUv.x));         // wipe right
-    else if (kind == 5) c = mix(a, b, smoothstep(mixAmt * 1.2 - 0.1, mixAmt * 1.2, vUv.y));         // wipe up
+    else if (kind < 6) {                                                             // a wipe: b is what the soft edge has passed
+      float way = kind == 3 ? 1.0 - vUv.x : kind == 4 ? vUv.x : vUv.y;               // the edge travels left, right or up
+      c = mix(b, a, smoothstep(mixAmt * 1.1 - 0.1, mixAmt * 1.1, way));
+    }
     else c = mixAmt < 0.5 ? a : b;                                                   // cut
   }
   c *= exposure;
@@ -221,7 +224,7 @@ class Shot {
     // relief: a picture layer with a depth map. The first one is the shot's ground: a layer with "ground": [x, y]
     // stands on that point of it, at exactly the distance the depth map gives there.
     const grids = new Map();
-    for (const L of defs) if (L.type !== 'text' && L.depthMap) grids.set(L, await loadDepthGrid(new URL(L.depthMap, base).href, L));
+    for (const L of defs) if (L.type !== 'text' && L.depthMap) grids.set(L, await loadDepthGrid(fileUrl(L.depthMap, base), L));
     const floor = defs.find((L) => grids.has(L));
     const depthOf = (L) => (L.ground && floor && L !== floor
       ? reliefDepth(sampleGrid(grids.get(floor), L.ground[0], L.ground[1]), floor) : L.depth ?? 0.5);
@@ -237,7 +240,7 @@ class Shot {
         frameH = canvas.height / (2 * this.H);                  // canvas is drawn at 2x the output size
       } else {
         if (!L.src) throw new Error(`layer "${L.name}" has no src`);
-        const img = await loadImage(new URL(L.src, base).href);
+        const img = await loadImage(fileUrl(L.src, base));
         tex = makeTexture(img); aspect = img.width / img.height;
         if (grids.has(L)) ({ geo, nearD } = reliefGeometry(grids.get(L), L, D, (d) => this.dist(d), aspect));
       }
@@ -378,9 +381,10 @@ class Shot {
 
 // ------------------------------------------------------------------ main
 async function main() {
+  const file = decodeURIComponent(SCENE_URL.pathname.split('/').pop());
   const res = await fetch(SCENE_URL);
-  if (!res.ok) throw new Error(`cannot load ${SCENE_URL}`);
-  const S = await res.json();
+  if (!res.ok) throw new Error(`cannot load ${file}`);
+  const S = await res.json().catch((e) => { throw new Error(`${file}: ${e.message}`); });
   const scale = +(Q.get('scale') || 1);
   const W = Math.round((+Q.get('w') || S.width || 1920) * scale / 2) * 2;
   const H = Math.round((+Q.get('h') || S.height || 1080) * scale / 2) * 2;
@@ -388,10 +392,13 @@ async function main() {
   const shutter = Math.max(1, +(Q.get('shutter') || S.shutter || 1));
   const shutterAngle = S.shutterAngle ?? 0.5;
   const only = Q.get('shots') ? Q.get('shots').split(',') : null;
+  const problems = checkScene(S), ids = (S.shots || []).map((d) => String(d.id));
+  for (const id of only || []) if (!ids.includes(id)) problems.push(`there is no shot "${id}" (the scene has: ${ids.join(', ')})`);
+  if (problems.length) throw new Error(`this scene cannot be drawn:\n${problems.join('\n')}`);
 
   // fonts named by text layers or scene.fonts load before the first frame
   for (const f of S.fonts || []) {
-    const face = new FontFace(f.family, `url(${new URL(f.src, SCENE_URL).href})`, { weight: f.weight || 'normal', style: f.style || 'normal' });
+    const face = new FontFace(f.family, `url(${fileUrl(f.src, SCENE_URL)})`, { weight: f.weight || 'normal', style: f.style || 'normal' });
     document.fonts.add(await face.load());
   }
   await document.fonts.ready;
@@ -409,8 +416,7 @@ async function main() {
   const gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown';
 
   // timeline: a shot starts when the previous one ends minus the incoming transition
-  const defs = (S.shots || []).filter((d) => !only || only.includes(d.id));
-  if (!defs.length) throw new Error('scene has no shots');
+  const defs = S.shots.filter((d) => !only || only.includes(String(d.id)));
   const shots = [];
   let at = 0;
   for (const [i, d] of defs.entries()) {
@@ -486,36 +492,22 @@ async function main() {
     renderer.render(quadScene, orthoCam);
   }
 
-  const fmt = (Q.get('format') || 'png') === 'jpeg' ? 'image/jpeg' : 'image/png';
-  const quality = +(Q.get('quality') || 0.92);
+  const grab = frameGrabber(canvas, Q);
   window.renderAt = (t) => renderAt(t);
   window.captureFrame = (i) => {
     renderAt(i / fps, i);
-    // a lost context (a GPU process that failed to start, a crash, memory) draws black without an error: never return that
-    if (gl.isContextLost()) throw new Error(`WebGL context lost at frame ${i}`);
-    return canvas.toDataURL(fmt, quality);
+    return grab(i);
   };
   window.SCENE = { shots: shots.map((e) => ({ id: e.shot.def.id, start: e.start, end: e.end, overscan: +e.shot.overscan.toFixed(3) })), total };
 
-  if (!Q.get('capture')) startPreview(canvas, renderAt, total, fps, W, H);
+  // the sound of a scene is mixed by ffmpeg (audio.py): the preview plays the mix of the last draft, if there is one
+  const sound = async () => {
+    const mix = await fetch(new URL('audio/mix.wav', SCENE_URL));
+    return mix.ok && !only ? new OfflineAudioContext(2, 1, 48000).decodeAudioData(await mix.arrayBuffer()) : null;
+  };
+  if (!Q.get('capture')) startPreview({ canvas, draw: (t) => renderAt(t), total, fps, width: W, height: H, shots: window.SCENE.shots, sound: S.audio && sound });
   return { frames, fps, width: W, height: H, renderer: gpu, title: S.title, shots: window.SCENE.shots };
 }
 
-function startPreview(canvas, renderAt, total, fps, W, H) {
-  document.body.classList.add('preview');
-  const ui = document.createElement('div'); ui.id = 'ui';
-  ui.innerHTML = `<button id="play">▶</button><input id="scrub" type="range" min="0" max="${total}" step="${1 / fps}" value="0"><span id="time"></span>`;
-  document.body.appendChild(ui);
-  const fit = () => { const k = Math.min(innerWidth / W, (innerHeight - 48) / H); canvas.style.width = `${W * k}px`; canvas.style.height = `${H * k}px`; };
-  addEventListener('resize', fit); fit();
-  const scrub = ui.querySelector('#scrub'), time = ui.querySelector('#time'), btn = ui.querySelector('#play');
-  let playing = false, t0 = 0, from = 0;
-  const show = (t) => { renderAt(t); scrub.value = t; time.textContent = `${t.toFixed(2)} / ${total.toFixed(2)} s`; };
-  const loop = (now) => { if (!playing) return; const t = from + (now - t0) / 1000; show(t % total); requestAnimationFrame(loop); };
-  btn.onclick = () => { playing = !playing; btn.textContent = playing ? '❚❚' : '▶'; from = +scrub.value; t0 = performance.now(); if (playing) requestAnimationFrame(loop); };
-  scrub.oninput = () => { playing = false; btn.textContent = '▶'; show(+scrub.value); };
-  addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); btn.onclick(); } });
-  show(0);
-}
-
+if (!Q.get('capture')) watch();
 window.READY = main().catch((e) => { console.error(e); document.body.dataset.error = String(e.message || e); throw e; });

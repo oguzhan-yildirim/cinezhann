@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -12,12 +13,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 
 KIT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KIT / "scripts"))
 import make  # noqa: E402
 import nb3  # noqa: E402
+import qc  # noqa: E402
 
 
 def picture(path):
@@ -67,6 +69,25 @@ class Nb3Cache(unittest.TestCase):
             k1 = nb3.request_key("generate", prompt="x", refs=[str(style), str(hero)])
             hero.write_bytes(b"two")
             self.assertNotEqual(k1, nb3.request_key("generate", prompt="x", refs=[str(style), str(hero)]))
+
+
+class Nb3Key(unittest.TestCase):
+    def test_the_key_can_stand_in_the_file_that_the_voice_reads(self):
+        google = types.ModuleType("google")
+        google.genai = types.SimpleNamespace(Client=lambda **o: o)
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(sys.modules, google=google), mock.patch.dict(os.environ, {"HOME": home}), \
+                mock.patch.object(nb3, "KEYS", Path(home) / "keys.env"):
+            for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_CLOUD_PROJECT"):
+                os.environ.pop(name, None)
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as said:
+                nb3.client()
+            self.assertIn("keys.env", said.getvalue(), "says where a key can go")
+            nb3.KEYS.write_text('ELEVENLABS_API_KEY=other\nGEMINI_API_KEY="from the file"\n', encoding="utf-8")
+            self.assertEqual(nb3.client()["api_key"], "from the file")
+            os.environ["GOOGLE_CLOUD_PROJECT"] = "mine"
+            self.assertEqual(nb3.client()["project"], "mine", "what the environment says comes first")
+            os.environ["GOOGLE_API_KEY"] = "from the environment"
+            self.assertEqual(nb3.client()["api_key"], "from the environment")
 
 
 class Nb3Depth(unittest.TestCase):
@@ -357,7 +378,21 @@ class Make(unittest.TestCase):
             proj = Path(d) / "p"
             subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj)], check=True, capture_output=True)
             scene = json.loads((proj / "scene.json").read_text())
-            self.assertEqual(make.final_shutter(scene), 4)        # 4 samples a frame unless the scene asks for another number
+            self.assertIn("shutter=4", make.final_params(None, scene, film=False))        # 4 samples a frame unless the scene asks for another number
+
+    def test_sheets_shows_one_frozen_moment_of_a_film_from_the_side_and_comes_back(self):
+        """make.py sheets, a frame each from its start, middle and end (its film is one 5 s shot of the first set)."""
+        with tempfile.TemporaryDirectory() as d:
+            proj, out = Path(d) / "simit", Path(d) / "frames"
+            subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--example", "simit"], check=True, capture_output=True)
+            page = ["node", str(KIT / "scripts/capture.mjs"), "--root", str(proj), "--page", "engine/film.html", "--params", "film=../film.js&sheets=5&scale=0.15"]
+            info = json.loads(subprocess.run([*page, "--probe"], capture_output=True, encoding="utf-8", check=True).stdout)
+            self.assertEqual((info["frames"], [s["id"] for s in info["shots"]]), (5 * info["fps"], ["sheets"]))
+            subprocess.run([*page, "--frames", f"0,{info['frames'] // 2},{info['frames'] - 1}", "--out", str(out)], capture_output=True, check=True)
+            start, middle, end = (picture(f).convert("L").resize((32, 18), Image.BOX) for f in sorted(out.glob("*.png")))        # without the grain
+            apart = lambda a, b: ImageStat.Stat(ImageChops.difference(a, b)).mean[0]
+            self.assertGreater(apart(start, middle), 15, "the sheets are seen from the side")
+            self.assertLess(apart(start, end), 3, "and the camera comes back to the picture it left")
 
 
 class EngineMaths(unittest.TestCase):
@@ -421,6 +456,65 @@ class EndToEnd(unittest.TestCase):
 
 
 
+class Init(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+
+    def run_(self, script, *args, **env):
+        return subprocess.run([sys.executable, str(KIT / "scripts" / script), *map(str, args)], capture_output=True, encoding="utf-8",
+                              cwd=self.dir, env={**os.environ, **env})
+
+    def test_an_example_says_that_it_comes_with_its_own_frame_and_title(self):
+        for name, option in (("simit", ("--format", "9:16")), ("valley", ("--title", "Vadi")), ("simit", ("--fps", "24")), ("simit", ("--style", "ebru"))):
+            with self.subTest(option):
+                r = self.run_("init_project.py", self.dir / "p", "--example", name, *option)
+                self.assertNotEqual(r.returncode, 0, "the option would have been dropped without a word")
+                self.assertIn(option[0], r.stderr)
+                self.assertFalse((self.dir / "p").exists())
+        self.assertIn("make.py", self.run_("init_project.py", self.dir / "p", "--example", "simit", "--format", "9:16").stderr, "how to get the other frame")
+
+    def test_a_place_without_a_style_is_not_dropped_without_a_word(self):
+        r = self.run_("init_project.py", self.dir / "p", "--film", "--place", "a harbour")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("--style", r.stderr)
+
+    def test_a_folder_under_the_home_folder_can_be_written_with_a_tilde(self):
+        """A shell does not open a ~ in quotes, and Windows never does: without this a folder called "~" is made."""
+        home = self.dir / "home"
+        home.mkdir()
+        env = {"HOME": str(home), "USERPROFILE": str(home)}
+        self.assertEqual(self.run_("init_project.py", "~/My film", "--film", **env).returncode, 0)
+        self.assertTrue((home / "My film" / "film.js").is_file())
+        (home / "My film" / "art" / "plan.json").write_text('{"style": "ebru", "props": {"cup": "a cup"}}', encoding="utf-8")
+        for args in (("styles.py", "apply", "ebru", "~/My film"), ("art.py", "status", "~/My film"), ("art.py", "prompts", "~/My film"),
+                     ("formats.py", "save", "Mine", "--project", "~/My film")):
+            with self.subTest(args):
+                r = self.run_(*args, **env, CINEZHANN_FONTS_URL="http://127.0.0.1:9")
+                self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([f.name for f in self.dir.iterdir()], ["home"])
+        self.assertRegex((home / "My film" / "art" / "PROMPTS.md").read_text(encoding="utf-8"), r'art\.py take ".*/My film" props PICTURE', "ready to paste")
+
+
+class Labels(unittest.TestCase):
+    def test_a_label_is_as_large_on_a_computer_without_dejavu(self):
+        """A Mac or Windows has no DejaVu: Pillow's own font stands in for it, and that is 10 pixels high unless a size is asked for."""
+        import art
+
+        truetype = ImageFont.truetype
+
+        def without_dejavu(font=None, *a, **k):
+            if str(font).startswith("DejaVu"):
+                raise OSError("cannot open resource")
+            return truetype(font, *a, **k)
+        with mock.patch.object(ImageFont, "truetype", without_dejavu):
+            im = Image.new("L", (900, 450))
+            art._label(ImageDraw.Draw(im), (0, 0, 900, 450), "HOOK", 255)
+        left, top, right, bottom = im.getbbox()
+        self.assertGreater(bottom - top, 40)
+
+
 def probe(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration:format=duration", "-of", "json", str(path)],
                        capture_output=True, text=True, check=True)
@@ -454,6 +548,33 @@ class FilmProjects(unittest.TestCase):
             self.assertLessEqual(float(m["input_tp"]), -0.9)
             self.assertIn("linear", r.stdout, "the film's own dynamics are kept: the gain is one number")
 
+    def test_the_peaks_stay_under_the_ceiling_in_the_video(self):
+        """An AAC encoder that puts noise of its own in the place of noisy hits makes them peak over the master's ceiling."""
+        with tempfile.TemporaryDirectory() as d:
+            raw, out, silent, video = (Path(d) / n for n in ("raw.wav", "master.wav", "silent.mp4", "video.mp4"))
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=220:d=4:sample_rate=48000", "-f", "lavfi",
+                            "-i", "aevalsrc='0.8*(2*random(0)-1)*exp(-20*mod(t,0.5))':d=4:s=48000", "-filter_complex",
+                            "[1]lowpass=f=16000,lowpass=f=16000[b];[0][b]amix=inputs=2:normalize=0", "-ac", "2", str(raw)], check=True)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=s=64x36:d=4", str(silent)], check=True)
+            subprocess.run([sys.executable, str(KIT / "scripts/audio.py"), "master", str(raw), str(out)], capture_output=True, check=True)
+            make.mux(silent, out, video)
+            m = loudness(video)
+            self.assertLessEqual(float(m["input_tp"]), -0.9)
+            self.assertAlmostEqual(float(m["input_i"]), -14, delta=1)
+
+    def test_a_sound_with_nothing_to_level_is_kept_as_it_is(self):
+        """A film whose sound() is still empty, a quiet shot rendered alone, a hit shorter than ffmpeg can measure: the video is made."""
+        with tempfile.TemporaryDirectory() as d:
+            for name, source, secs in (("silent", "anullsrc=r=48000:cl=stereo", 2), ("short", "sine=f=330:r=48000,volume=-20dB", 0.2)):
+                with self.subTest(name):
+                    raw, out = Path(d) / f"{name}.raw.wav", Path(d) / f"{name}.wav"
+                    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", source, "-t", str(secs), str(raw)], check=True)
+                    r = subprocess.run([sys.executable, str(KIT / "scripts/audio.py"), "master", str(raw), str(out)], capture_output=True, text=True)
+                    self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+                    self.assertIn("nothing to level", r.stdout)
+                    self.assertAlmostEqual(float(probe(out)["format"]["duration"]), secs, delta=0.02)
+                    self.assertEqual(sorted(f.name for f in Path(d).glob(f"{name}*")), sorted([raw.name, out.name]), "nothing is left lying around")
+
     def test_draft_of_a_film_project_has_its_picture_and_its_sound(self):
         with tempfile.TemporaryDirectory() as d:
             proj = Path(d) / "tiny"
@@ -467,6 +588,25 @@ class FilmProjects(unittest.TestCase):
             self.assertEqual(sorted(s["codec_type"] for s in info["streams"]), ["audio", "video"])
             self.assertAlmostEqual(float(info["format"]["duration"]), 1.5, delta=0.1)
             self.assertIn("[qc] FAIL hook", r.stdout, "the draft is checked against the film's shots (this one never moves)")
+
+    def test_a_new_film_passes_its_own_checks(self):
+        """It is the first thing a person sees of the kit: a title that lands on frame 1, not one that is told off for barely moving."""
+        with tempfile.TemporaryDirectory() as d:
+            proj = Path(d) / "my film"
+            subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--film", "--title", "The last ferry of\nthe longest winter"], check=True, capture_output=True)
+            r = subprocess.run([sys.executable, str(KIT / "scripts/make.py"), "draft", str(proj)], capture_output=True, text=True)
+            said = r.stdout + r.stderr
+            self.assertIn("[qc] passed", said, said[-3000:])
+            self.assertNotIn("WARNING", said)
+            self.assertNotIn("check:", said)
+            still = Path(d) / "wide.png"                           # the wide shot, when the word stands: two lines, both inside the frame
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", "1.2", "-i", str(proj / "renders" / "draft-v1.mp4"), "-frames:v", "1", "-pix_fmt", "gray", str(still)], check=True)
+            from PIL import Image
+            with Image.open(still) as im:
+                x0, _, x1, _ = im.convert("L").point(lambda v: 255 * (v > 150)).getbbox()
+            self.assertGreater(x0, 0.05 * im.width)
+            self.assertLess(x1, 0.95 * im.width)
+            self.assertGreater(x1 - x0, 0.6 * im.width, "and as large as the frame has room for")
 
     def test_stills_of_a_film_come_from_its_own_page(self):
         with tempfile.TemporaryDirectory() as d:
@@ -585,7 +725,7 @@ class FilmProjects(unittest.TestCase):
 
     def test_the_short_films_come_ready_to_render(self):
         # Kirpi (storybook), Turna (origami), Dondurma (risograph), Lale (minyatür), Gece (neon-night), Gölge (noir-comic)
-        for name, frames in (("kirpi", 485), ("turna", 514), ("dondurma", 488), ("lale", 500), ("gece", 216), ("golge", 210)):
+        for name, frames in (("kirpi", 485), ("turna", 514), ("dondurma", 488), ("lale", 500), ("gece", 216), ("golge", 231)):
             with self.subTest(name), tempfile.TemporaryDirectory() as d:
                 proj = Path(d) / name
                 r = subprocess.run([sys.executable, str(KIT / "scripts/init_project.py"), str(proj), "--example", name],
@@ -653,6 +793,25 @@ class FilmQC(unittest.TestCase):
         clean = clip(self.tmp / "clean.mp4", f"{MOVING.format(d=3)}[v]", secs=3)
         self.assertNotIn("flash", self.qc(clean, "--shots", "a:0-3").stdout)
 
+    def test_a_black_frame_alone_is_named_in_any_video(self):
+        """What a render left when its graphics went away. A dark scene hides it from the look for flashes; a blackout is longer."""
+        dim = "testsrc2=s=160x90:r=30:d=3,colorlevels=romax=0.12:gomax=0.12:bomax=0.12,drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:enable='{when}'[v]"
+        v = clip(self.tmp / "one.mp4", dim.format(when="eq(n,45)"), secs=3)
+        for args in ((), ("--shots", "a:0-3")):
+            r = self.qc(v, *args)
+            self.assertEqual(re.findall(r"black frame at (\S+) s \(frame (\d+)\)", r.stdout), [("1.50", "45")], r.stdout)
+            self.assertNotIn("flash", r.stdout, "said once")
+        some = clip(self.tmp / "some.mp4", dim.format(when="between(n,45,49)"), secs=3)
+        self.assertNotIn("black frame", self.qc(some).stdout)
+
+    def test_a_dip_to_black_is_no_black_frame(self):
+        """Its darkest frame can be a single black one, but the light goes out and comes back over frames."""
+        light = "testsrc2=s=160x90:r=30:d=1.5,"
+        v = clip(self.tmp / "dip.mp4", f"{light}fade=t=out:s=35:n=9[a];{light}fade=t=in:s=0:n=9,trim=start_frame=1,setpts=PTS-STARTPTS[b];"
+                 "[a][b]concat=n=2:v=1[v]", secs=2.9)
+        self.assertEqual([i for i, f in enumerate(qc.gray_frames(v)) if max(f) < 8], [44], "one frame is black")
+        self.assertNotIn("black frame", self.qc(v).stdout)
+
     def test_a_shot_far_quieter_than_the_others_is_named(self):
         v = clip(self.tmp / "loud.mp4", f"{MOVING.format(d=6)}[v]",
                  "sine=f=330:d=2:sample_rate=48000,volume=-12dB[x];sine=f=330:d=2:sample_rate=48000,volume=-28dB[y];"
@@ -660,6 +819,26 @@ class FilmQC(unittest.TestCase):
         r = self.qc(v, "--shots", "a:0-2,b:2-4,c:4-6")
         self.assertRegex(r.stdout, r'shot "b" is 1[5-7]\.\d LU below')
         self.assertNotIn('shot "a" is', r.stdout)
+
+    def test_a_film_that_stops_moving_before_its_end_is_named(self):
+        v = clip(self.tmp / "stops.mp4", f"{MOVING.format(d=1.5)}[m];{STILL.format(d=4)}[s];[m][s]concat=n=2:v=1[v]", secs=5.5)
+        self.assertRegex(self.qc(v).stdout, r"WARNING still picture 1\.5-5\.5 s")
+
+    def test_every_still_stretch_is_named_with_its_own_end(self):
+        v = clip(self.tmp / "twice.mp4", f"{STILL.format(d=3)}[a];{MOVING.format(d=1)}[b];{STILL.format(d=3)}[c];[a][b][c]concat=n=3:v=1[v]", secs=7)
+        self.assertEqual(re.findall(r"still picture (\S+) s", self.qc(v).stdout), ["0.0-3.0", "4.0-7.0"])
+
+    def test_a_file_that_is_no_video_is_named(self):
+        text, sound = self.tmp / "text.mp4", self.tmp / "sound.wav"
+        text.write_text("not a video", encoding="utf-8")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=d=1", str(sound)], check=True)
+        for video, why in {self.tmp / "none.mp4": "there is no", text: "no video", sound: "no video"}.items():
+            with self.subTest(video.name):
+                r = self.qc(video)
+                self.assertEqual(r.returncode, 1)
+                self.assertNotIn("Traceback", r.stderr)
+                self.assertIn(why, r.stderr)
+                self.assertIn(video.name, r.stderr)
 
 
 if __name__ == "__main__":

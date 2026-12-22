@@ -15,7 +15,7 @@ run the command under it: it files them and cuts them into pieces. `art.py statu
 
 Look at it with the user before anything else: a wrong style is cheap to fix now.
 
-    python3 /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/scripts/art.py take /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/examples/golge test PICTURE
+    python3 scripts/art.py take golge test PICTURE
 
 ## 2. set:alley
 
@@ -29,7 +29,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 > #c1121f, halftone grey #9a9a9a, sodium light #f4d35e. No text, letters, signs with writing, logos, borders or
 > watermarks.
 
-    python3 /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/scripts/art.py take /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/examples/golge set:alley PICTURE
+    python3 scripts/art.py take golge set:alley PICTURE
 
 ## 3. layers:alley
 
@@ -40,7 +40,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 
 Save every picture of the answer, in order, into one empty folder.
 
-    python3 /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/scripts/art.py take /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/examples/golge layers:alley FOLDER
+    python3 scripts/art.py take golge layers:alley FOLDER
 
 ## 4. sheet:detective/poses
 
@@ -56,4 +56,4 @@ Save every picture of the answer, in order, into one empty folder.
 > #9a9a9a, sodium light #f4d35e. On a fully transparent background (a real alpha channel), no ground, no shadow, no
 > text.
 
-    python3 /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/scripts/art.py take /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/examples/golge sheet:detective/poses PICTURE
+    python3 scripts/art.py take golge sheet:detective/poses PICTURE

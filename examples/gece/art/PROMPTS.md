@@ -16,7 +16,7 @@ run the command under it: it files them and cuts them into pieces. `art.py statu
 
 Look at it with the user before anything else: a wrong style is cheap to fix now.
 
-    python3 /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/scripts/art.py take /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/examples/gece test PICTURE
+    python3 scripts/art.py take gece test PICTURE
 
 ## 2. set:street
 
@@ -31,7 +31,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 > Signs show shapes and symbols, no readable words. No text, letters, signs with writing, logos, borders or
 > watermarks.
 
-    python3 /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/scripts/art.py take /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/examples/gece set:street PICTURE
+    python3 scripts/art.py take gece set:street PICTURE
 
 ## 3. layers:street
 
@@ -42,7 +42,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 
 Save every picture of the answer, in order, into one empty folder.
 
-    python3 /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/scripts/art.py take /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/examples/gece layers:street FOLDER
+    python3 scripts/art.py take gece layers:street FOLDER
 
 ## 4. sheet:courier/poses
 
@@ -58,4 +58,4 @@ Save every picture of the answer, in order, into one empty folder.
 > #ff2fb1, neon cyan #1de9f6, sodium amber #ffb000, haze violet #3a2a7a. On a fully transparent background (a real
 > alpha channel), no ground, no shadow, no text.
 
-    python3 /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/scripts/art.py take /Users/oguzhanyildirim/.gemini/antigravity/scratch/cinezhann/examples/gece sheet:courier/poses PICTURE
+    python3 scripts/art.py take gece sheet:courier/poses PICTURE

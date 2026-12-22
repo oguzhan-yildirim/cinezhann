@@ -24,12 +24,15 @@ import json
 import re
 import sys
 import xml.etree.ElementTree as ET
+from os.path import expanduser
 from pathlib import Path
 
 try:
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 except ImportError:
     sys.exit("[layers] Pillow is missing: pip install pillow")
+
+from make import font_of  # noqa: E402
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
 XLINK = "{http://www.w3.org/1999/xlink}href"
@@ -130,7 +133,7 @@ def write_manifest(folder, entries, extra=None):
     doc = {"layers": entries}
     if extra:
         doc.update(extra)
-    (folder / "layers.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+    (folder / "layers.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"[layers] {len(entries)} layers -> {folder / 'layers.json'}")
     for e in entries:
         if e.get("type") == "text":
@@ -147,7 +150,7 @@ def cmd_analyze(a):
         sys.exit(f"[layers] no layer pictures in {folder}")
     old = {}
     if (folder / "layers.json").exists():
-        for e in json.loads((folder / "layers.json").read_text()).get("layers", []):
+        for e in json.loads((folder / "layers.json").read_text(encoding="utf-8")).get("layers", []):
             old[e.get("file")] = e
     entries = [{"name": p.stem, "file": p.name, "measure": measure(p)} for p in files]
     dname, dm = load_depth(folder)
@@ -368,7 +371,7 @@ def checker(w, h, s=16):
 
 def cmd_sheet(a):
     folder = Path(a.folder)
-    man = json.loads((folder / "layers.json").read_text())["layers"]
+    man = json.loads((folder / "layers.json").read_text(encoding="utf-8"))["layers"]
     tiles = [e for e in man if e.get("type") != "text"]
     if not tiles:
         sys.exit("[layers] nothing to show")
@@ -380,10 +383,7 @@ def cmd_sheet(a):
     rows = (len(tiles) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * tw + (cols + 1) * 12, rows * (th + 34) + 12), (24, 24, 28))
     d = ImageDraw.Draw(sheet)
-    try:
-        font = ImageFont.truetype("DejaVuSans.ttf", 16)
-    except OSError:
-        font = ImageFont.load_default()
+    font = font_of(15)
     for i, e in enumerate(tiles):
         im = Image.open(folder / e["file"]).convert("RGBA").resize((tw, th))
         bg = checker(tw, th)
@@ -400,7 +400,7 @@ def cmd_sheet(a):
 def cmd_add(a):
     folder = Path(a.folder)
     mpath = folder / "layers.json"
-    doc = json.loads(mpath.read_text()) if mpath.exists() else {"layers": []}
+    doc = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {"layers": []}
     src = Path(a.file)
     dst = folder / src.name
     if src.resolve() != dst.resolve():
@@ -422,9 +422,9 @@ DEFAULT_MOTION = {
 
 def cmd_scene(a):
     spath = Path(a.scene)
-    scene = json.loads(spath.read_text()) if spath.exists() else {"title": "Untitled", "width": 1920, "height": 1080, "fps": 30, "shots": []}
+    scene = json.loads(spath.read_text(encoding="utf-8")) if spath.exists() else {"title": "Untitled", "width": 1920, "height": 1080, "fps": 30, "shots": []}
     folder = Path(a.layers)
-    man = json.loads((folder / "layers.json").read_text())["layers"]
+    man = json.loads((folder / "layers.json").read_text(encoding="utf-8"))["layers"]
     rel = os.path.relpath(folder, spath.parent)
     layers = []
     for e in man:
@@ -454,26 +454,26 @@ def cmd_scene(a):
     shot = {"id": a.shot, "duration": a.duration, "camera": {"move": a.camera, "amount": 1.0, "ease": "inOutSine"},
             "layers": layers, "transition": {"type": "crossfade", "dur": 0.6}}
     scene["shots"] = [s for s in scene["shots"] if s.get("id") != a.shot] + [shot]
-    spath.write_text(json.dumps(scene, indent=2, ensure_ascii=False) + "\n")
+    spath.write_text(json.dumps(scene, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"[layers] shot {a.shot} ({len(layers)} layers, {a.duration}s, camera {a.camera}) -> {spath}")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    x = sub.add_parser("import"); x.add_argument("folder", help="layers folder of the shot, e.g. layers/s1")
-    x.add_argument("sources", nargs="+", help="downloaded pictures, or the folder they are in")
+    x = sub.add_parser("import"); x.add_argument("folder", type=expanduser, help="layers folder of the shot, e.g. layers/s1")
+    x.add_argument("sources", type=expanduser, nargs="+", help="downloaded pictures, or the folder they are in")
     x.add_argument("--order", choices=["time", "name"], default="time", help="order of a folder's pictures (default: as saved)")
-    x.add_argument("--plate"); x.add_argument("--depth"); x.add_argument("--source")
+    x.add_argument("--plate", type=expanduser); x.add_argument("--depth", type=expanduser); x.add_argument("--source", type=expanduser)
     x.add_argument("--force", action="store_true"); x.set_defaults(func=cmd_import)
-    x = sub.add_parser("analyze"); x.add_argument("folder"); x.set_defaults(func=cmd_analyze)
-    x = sub.add_parser("groundplane"); x.add_argument("folder"); x.add_argument("--horizon", type=float, default=0.5)
+    x = sub.add_parser("analyze"); x.add_argument("folder", type=expanduser); x.set_defaults(func=cmd_analyze)
+    x = sub.add_parser("groundplane"); x.add_argument("folder", type=expanduser); x.add_argument("--horizon", type=float, default=0.5)
     x.add_argument("--force", action="store_true"); x.set_defaults(func=cmd_groundplane)
-    x = sub.add_parser("svg"); x.add_argument("svg"); x.add_argument("--out"); x.set_defaults(func=cmd_svg)
-    x = sub.add_parser("sheet"); x.add_argument("folder"); x.add_argument("--out"); x.set_defaults(func=cmd_sheet)
-    x = sub.add_parser("add"); x.add_argument("folder"); x.add_argument("file"); x.add_argument("--name"); x.set_defaults(func=cmd_add)
-    x = sub.add_parser("scene"); x.add_argument("scene"); x.add_argument("--shot", required=True)
-    x.add_argument("--layers", required=True); x.add_argument("--duration", type=float, default=6.0)
+    x = sub.add_parser("svg"); x.add_argument("svg", type=expanduser); x.add_argument("--out", type=expanduser); x.set_defaults(func=cmd_svg)
+    x = sub.add_parser("sheet"); x.add_argument("folder", type=expanduser); x.add_argument("--out", type=expanduser); x.set_defaults(func=cmd_sheet)
+    x = sub.add_parser("add"); x.add_argument("folder", type=expanduser); x.add_argument("file", type=expanduser); x.add_argument("--name"); x.set_defaults(func=cmd_add)
+    x = sub.add_parser("scene"); x.add_argument("scene", type=expanduser); x.add_argument("--shot", required=True)
+    x.add_argument("--layers", type=expanduser, required=True); x.add_argument("--duration", type=float, default=6.0)
     x.add_argument("--camera", default="push-in"); x.set_defaults(func=cmd_scene)
     a = p.parse_args()
     a.func(a)

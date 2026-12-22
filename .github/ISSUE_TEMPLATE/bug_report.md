@@ -14,8 +14,5 @@ Describe the bug clearly.
 3. Exact error output
 
 ## Environment
-- OS (macOS / Linux / Windows):
-- Python version:
-- Node.js version:
-- Chrome / Chromium version:
-- ffmpeg version:
+- OS (macOS / Linux / Windows) and Python version:
+- What `python3 scripts/make.py doctor` prints (Node, ffmpeg, Pillow, Chrome, graphics):

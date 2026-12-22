@@ -8,18 +8,22 @@
 //   window.renderAt(T)      draws film time T (seconds) without reading pixels (preview)
 //   window.renderAudio()    the film's sound(S) as a 32-bit float WAV, base64 (null when the film has no sound)
 //
-// URL params: film=../film.js  w,h (output size)  scale=0.5 (draft)  capture=1 (no preview UI)  format=jpeg|png  quality=0.92
+// URL params: film=../film.js  w,h (output size)  scale=0.5 (draft)  shots=a,c (these shots alone, picture and sound)
+//   shutter=8 (motion blur: every frame is the mean of 8 moments; look.shutter)  captions=0  sheets=5 (5 s that show how a
+//   set is built, with set=NAME or at=SECONDS)  capture=1 (no preview UI)  format=jpeg|png  quality=0.92
 //
 // The film module's default export is the film, or a function that receives the kit's helpers (everything
 // motion.js and filmcore.js export) and returns it, so a film file needs no import path into the engine.
 import * as THREE from './vendor/three.module.js';
 import * as motion from './motion.js';
 import * as core from './filmcore.js';
-import { makeSound, wavBase64 } from './sound.js';
+import { makeSound, cutSound, wavBase64 } from './sound.js';
+import { startPreview, watch } from './preview.js';
+import { frameGrabber } from './grab.js';
 
-const { clamp, noise1, poseCamera, MOTION } = motion;
+const { clamp, noise1, poseCamera, nearest, fileUrl, MOTION } = motion;
 const { RIG, planeDistance, planeHeight, restCamera, cameraPose, shotAt, checkFilm, restOf, frameRests, restState, pieceMatrix,
-  matMul, matInv, matPoint, unitProgress } = core;
+  matMul, matInv, matPoint, unitProgress, brokenNumber } = core;
 // what a film written as a function receives: export default ({ MOTION, lerp, layers, poses, ... }) => ({ sets, shots })
 const KIT = { ...motion, ...core };
 
@@ -27,6 +31,29 @@ const Q = new URLSearchParams(location.search);
 const FILM_URL = new URL(Q.get('film') || '../film.js', location.href);
 const RAD = Math.PI / 180;
 const REACH = 4;                                // an extended piece runs this many picture widths past each side
+
+// ------------------------------------------------------------------ errors
+// An error in the film's own code, said with the place in the film's own files: "film.js:28: tt is not defined"
+const ENGINE = new URL('.', import.meta.url).href;
+const fileName = (url) => decodeURIComponent(new URL(url).pathname.split('/').pop());
+function told(e, more = '') {
+  const at = [...String(e.stack).matchAll(/(\w+:\/\/[^\s()]+?):(\d+):\d+/g)].find(([, url]) => !url.startsWith(ENGINE));
+  return new Error(`${at ? `${fileName(at[1])}:${at[2]}: ` : ''}${e.message}${more}`);
+}
+
+// Why a film could not be imported. The browser names the film alone, also when a file the film asks for is missing or broken.
+async function notImported(e, file) {
+  await new Promise((r) => { setTimeout(r, 100); });                    // the other files it asks for are still on their way
+  const asked = performance.getEntriesByType('resource').filter((r) => r.initiatorType === 'script' && !r.name.startsWith(ENGINE));
+  const path = (url) => decodeURIComponent(new URL(url).pathname.slice(1));
+  const gone = asked.filter((r) => r.responseStatus >= 400).map((r) => path(r.name));
+  if (gone.length) return new Error(`${gone.includes(path(FILM_URL)) ? '' : `${file}: `}${gone.join(', ')} ${gone.length > 1 ? 'are' : 'is'} not there`);
+  if (!(e instanceof SyntaxError)) return told(e);
+  for (const { name } of asked.filter((r) => r.name.endsWith('.json'))) {
+    try { JSON.parse(await (await fetch(name)).text()); } catch (broken) { return new Error(`${path(name)}: ${broken.message}`); }
+  }
+  return new SyntaxError(`${file}: ${e.message}`);
+}
 
 // ------------------------------------------------------------------ shaders
 // A piece is a quad in picture space (u right, v down, 0..1), grown by uPad so that a soft edge and a blur have
@@ -156,6 +183,7 @@ function loadPicture(url) {
   if (!pictures.has(url)) pictures.set(url, new Promise((ok, fail) => loader.load(url, ok, undefined, () => fail(new Error(`cannot load ${url}`)))));
   return pictures.get(url);
 }
+const picturesOf = (def) => (def.text !== undefined ? [] : def.frames ? Object.values(def.frames).map((f) => (typeof f === 'string' ? f : f.src)) : [def.src]);
 const WRAP = { mirror: THREE.MirroredRepeatWrapping, repeat: THREE.RepeatWrapping, clamp: THREE.ClampToEdgeWrapping };
 function finish(tex, extend) {
   tex.colorSpace = THREE.NoColorSpace;          // composite in sRGB like a 2D compositor (no hidden conversions)
@@ -224,16 +252,19 @@ const pieceMesh = (geo) => quad(geo, PIECE_FS, { map: { value: null }, uOpacity:
 // ------------------------------------------------------------------ type
 // A text piece is drawn on its own canvas, unit by unit (letters, words, lines or all at once). `h` is the height
 // of one line (the em) in frame units; `reveal` 0..1 brings the units in one after another, each rising into place.
+// `stroke` draws a line around the letters, `strokeWidth` ems wide; with `fill: 'none'` the line stands alone (a neon tube).
+// `maxWidth` and `maxHeight` (parts of the frame) are the room it has: type that is larger is set smaller, whatever the frame.
 function fontOf(def, px) {
   const font = def.font || 'sans-serif';
   return /\d(\.\d+)?px/.test(font) ? font.replace(/\d+(\.\d+)?px/, `${px}px`) : `${def.italic ? 'italic ' : ''}${def.weight ?? 700} ${px}px ${font}`;
 }
-function typeLayout(g, def, em, text) {
+function typeLayout(g, def, em, text, aspect) {
   const lines = String(text ?? '').split('\n'), lh = em * (def.lineHeight ?? 1.1), pad = Math.ceil(em * 0.75);
   g.font = fontOf(def, em);
   const wide = (s) => g.measureText(s).width;
   const widths = lines.map(wide), tw = Math.max(1, ...widths), th = lh * lines.length;
-  const W = Math.ceil(tw) + pad * 2, H = Math.ceil(th) + pad * 2, unit = (def.h ?? 0.08) / em;
+  const W = Math.ceil(tw) + pad * 2, H = Math.ceil(th) + pad * 2;
+  const unit = Math.min((def.h ?? 0.08) / em, ((def.maxWidth ?? Infinity) * aspect) / tw, (def.maxHeight ?? Infinity) / th);   // frame units a pixel is
   const align = def.align || 'center', by = def.by || 'letter', units = [];
   lines.forEach((line, i) => {
     const x0 = pad + (align === 'left' ? 0 : align === 'right' ? tw - widths[i] : (tw - widths[i]) / 2), y = pad + lh * i + lh / 2 + em * 0.35;
@@ -249,16 +280,21 @@ function drawType(p, text, reveal) {
   const t = p.type, key = `${reveal.toFixed(4)}|${text}`;
   if (t.drawn === key) return;
   t.drawn = key;
-  if (t.layout.text !== text) t.layout = typeLayout(t.g, p.def, t.em, text);
+  if (t.layout.text !== text) t.layout = typeLayout(t.g, p.def, t.em, text, t.aspect);
   const L = t.layout, g = t.g;
   if (t.canvas.width !== L.W || t.canvas.height !== L.H) { t.canvas.width = L.W; t.canvas.height = L.H; t.texture.dispose(); }   // a texture keeps the size it was made with
   g.clearRect(0, 0, L.W, L.H);
-  g.font = fontOf(p.def, t.em); g.textBaseline = 'alphabetic'; g.fillStyle = p.def.fill || '#ffffff';
-  for (const u of L.units) {
-    const k = unitProgress(u.group, L.count, reveal);
-    if (k <= 0) continue;
-    g.globalAlpha = clamp(k * 3);
-    g.fillText(u.str, u.x, u.y + (1 - MOTION.back(k, 1.4)) * 0.6 * t.em);
+  const { stroke, strokeWidth = 0.1 } = p.def, fill = p.def.fill || '#ffffff';
+  g.font = fontOf(p.def, t.em); g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+  g.fillStyle = fill; g.strokeStyle = stroke; g.lineWidth = strokeWidth * t.em;
+  // every line first, then every letter: the line around one letter never runs over its neighbour
+  for (const draw of [stroke && 'strokeText', fill !== 'none' && 'fillText'].filter(Boolean)) {
+    for (const u of L.units) {
+      const k = unitProgress(u.group, L.count, reveal);
+      if (k <= 0) continue;
+      g.globalAlpha = clamp(k * 3);
+      g[draw](u.str, u.x, u.y + (1 - MOTION.back(k, 1.4)) * 0.6 * t.em);
+    }
   }
   g.globalAlpha = 1;
   t.texture.needsUpdate = true;
@@ -339,24 +375,26 @@ async function buildSet(name, sdef, ctx) {
       const sizes = {};
       art.textures = {};
       for (const [f, v] of Object.entries(def.frames)) {
-        const url = new URL(typeof v === 'string' ? v : v.src, ctx.base).href, img = await loadPicture(url);
+        const url = fileUrl(typeof v === 'string' ? v : v.src, ctx.base), img = await loadPicture(url);
         sizes[f] = [img.width, img.height];
         art.textures[f] = textureOf(img, url, def.extend);
       }
       art.rests = frameRests(def, sizes);
       art.rest0 = art.rests[Object.keys(def.frames)[0]];
     } else {
-      const url = new URL(def.src, ctx.base).href, img = await loadPicture(url);
+      const url = fileUrl(def.src, ctx.base), img = await loadPicture(url);
       art.texture = textureOf(img, url, def.extend);
       art.rest0 = restOf(def, img.width, img.height);
     }
     const cast = def.shadow === false ? null : def.shadow && typeof def.shadow === 'object' ? { ...ctx.look.shadow, ...def.shadow } : ctx.look.shadow;
     const copies = [];
     for (let n = 0; n < (def.copies ?? 1); n++) {
-      const p = { name: pname, def, index: pieces.length, parent: null, ...art };
+      const own = /^[\p{L}$_][\p{L}\p{N}$_]*$/u.test(pname) ? `$.${pname}` : `$[${JSON.stringify(pname)}]`;   // how the film writes it
+      const p = { name: pname, own: def.copies === undefined ? own : `${own}[${n}]`, def, index: pieces.length, parent: null, ...art };
       if (def.text !== undefined) {
         const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
-        p.type = { canvas, g, em: art.em, layout: typeLayout(g, def, art.em, def.text), drawn: null, texture: null };
+        const aspect = ctx.W / ctx.H;
+        p.type = { canvas, g, em: art.em, aspect, layout: typeLayout(g, def, art.em, def.text, aspect), drawn: null, texture: null };
         canvas.width = p.type.layout.W; canvas.height = p.type.layout.H;
         p.type.texture = finish(new THREE.CanvasTexture(canvas));
         p.rest0 = p.type.layout.rest;
@@ -390,7 +428,10 @@ async function buildSet(name, sdef, ctx) {
     $[pname] = def.copies === undefined ? copies[0].state : copies.map((p) => p.state);
   }
   for (const p of pieces) if (p.def.parent !== undefined) p.parent = byName[p.def.parent];
-  return { name, rig, scene, camera, pieces, $, backdrop: plainColor(sdef.backdrop ?? ctx.look.backdrop ?? '#000000') };
+  const set = { name, rig, scene, camera, pieces, missed: null, backdrop: plainColor(sdef.backdrop ?? ctx.look.backdrop ?? '#000000') };
+  // $ remembers the last piece that a shot asked for and that is not there, for the error that follows
+  set.$ = new Proxy($, { get: (all, k) => { if (typeof k === 'string' && !(k in all)) set.missed = k; return all[k]; } });
+  return set;
 }
 
 // where a piece rests in the pose (or with the text) it shows now
@@ -404,7 +445,7 @@ function restNow(p) {
 // what a piece does since its rest, which carries its children along
 const moved = (p) => { const m = matMul(pieceMatrix(p.state, p.rest0), p.rest0Inv); return p.parent ? matMul(moved(p.parent), m) : m; };
 function worldOf(p) {
-  if (p.type && p.type.layout.text !== p.state.text) p.type.layout = typeLayout(p.type.g, p.def, p.type.em, p.state.text);
+  if (p.type && p.type.layout.text !== p.state.text) p.type.layout = typeLayout(p.type.g, p.def, p.type.em, p.state.text, p.type.aspect);
   const own = pieceMatrix(p.state, restNow(p));
   return p.parent ? matMul(moved(p.parent), own) : own;
 }
@@ -414,11 +455,13 @@ const alphaOf = (p) => p.state.opacity * (p.parent ? alphaOf(p.parent) : 1);
 
 // one piece into its meshes for this frame; `view` knows the camera (for sizes in screen pixels)
 function place(p, set, cam, view, ctx) {
-  const s = p.state, alpha = alphaOf(p), on = shown(p) && alpha > 0.001;
+  const s = p.state, alpha = alphaOf(p), on = shown(p) && !(alpha <= 0.001);
   p.mesh.visible = on;
   if (p.shade) p.shade.visible = on && s.shadow > 0;
   if (p.sheet) p.sheet.visible = on && cam.sheets > 0.001;
   if (!on) return;
+  const broken = brokenNumber(s, p.template);
+  if (broken) throw new Error(`${p.own}.${broken[0]} is ${broken[1]}, not a number`);
   if (p.type) drawType(p, s.text, s.reveal);
   const root = rootOf(p), depth = root.state.depth, rest = restNow(p), m = worldOf(p);
   const screen = !!root.def.screen;               // a piece on the glass of the lens: the frame is its sheet, whatever the camera does
@@ -460,22 +503,29 @@ function place(p, set, cam, view, ctx) {
 
 // ------------------------------------------------------------------ main
 async function main() {
-  const made = (await import(FILM_URL.href)).default;
-  const film = typeof made === 'function' ? await made(KIT) : made;
-  if (!film || typeof film !== 'object') throw new Error(`${FILM_URL.pathname} has no default export: export default { sets, shots, ... }`);
+  const file = fileName(FILM_URL);
+  let film;
+  try {
+    const made = (await import(FILM_URL.href)).default;
+    film = typeof made === 'function' ? await made(KIT) : made;
+  } catch (e) { throw await notImported(e, file); }
+  if (!film || typeof film !== 'object') throw new Error(`${file} has no default export: export default { sets, shots, ... }`);
   const problems = checkFilm(film);
   if (!(film.shots || []).length) problems.push('the film has no shots');
   if (problems.length) throw new Error(`this film cannot be drawn:\n${problems.join('\n')}`);
+  if (Q.get('sheets')) film = core.sheetsFilm(film, { seconds: +Q.get('sheets'), set: Q.get('set') ?? undefined, at: Q.has('at') ? +Q.get('at') : undefined });
 
   const scale = +(Q.get('scale') || 1), [fw, fh] = film.size || [1920, 1080];
   const W = Math.round(((+Q.get('w') || fw) * scale) / 2) * 2, H = Math.round(((+Q.get('h') || fh) * scale) / 2) * 2;
-  const fps = film.fps || 30, shots = film.shots, total = shots[shots.length - 1].to;
-  const frames = Math.max(1, Math.round(total * fps));
+  const fps = film.fps || 30, shots = film.shots, name = (s) => s.id ?? String(shots.indexOf(s));
+  const part = Q.get('shots') ? core.pickShots(shots, fps, Q.get('shots').split(',')) : null;   // these shots alone
+  const frames = part ? part.frames.length : Math.max(1, Math.round(shots[shots.length - 1].to * fps));
+  const total = part ? frames / fps : shots[shots.length - 1].to;
   const look = film.look || {};
   const grade = { exposure: 1, contrast: 1, saturation: 1, temperature: 0, lift: [0, 0, 0], gain: [1, 1, 1], ...(look.grade || {}) };
 
   for (const f of film.fonts || []) {
-    const face = new FontFace(f.family, `url(${new URL(f.src, FILM_URL).href})`, { weight: String(f.weight || 'normal'), style: f.style || 'normal' });
+    const face = new FontFace(f.family, `url(${fileUrl(f.src, FILM_URL)})`, { weight: String(f.weight || 'normal'), style: f.style || 'normal' });
     try { document.fonts.add(await face.load()); } catch { throw new Error(`cannot load the font "${f.family}" from ${f.src}`); }
   }
   await document.fonts.ready;
@@ -493,8 +543,12 @@ async function main() {
   const gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown';
 
   const ctx = { W, H, base: FILM_URL, look, sheet: { ink: '#ffffff', line: 3, fill: 0.06, ...(look.sheet || {}) } };
+  const build = Object.entries(film.sets).filter(([set]) => !part || part.sets.includes(set)), lost = [];
+  await Promise.all(build.flatMap(([set, sdef]) => Object.entries(sdef.pieces || {}).flatMap(([piece, def]) => picturesOf(def).map((src) =>   // all at once
+    loadPicture(fileUrl(src, FILM_URL)).catch(() => lost.push(`piece "${piece}" of set "${set}": cannot load ${src}`))))));
+  if (lost.length) throw new Error(`this film cannot be drawn:\n${lost.join('\n')}`);
   const sets = {};
-  for (const [name, sdef] of Object.entries(film.sets)) sets[name] = await buildSet(name, sdef, ctx);
+  for (const [set, sdef] of build) sets[set] = await buildSet(set, sdef, ctx);
 
   const rt = [0, 1].map(() => new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, colorSpace: THREE.NoColorSpace }));
   const postMat = new THREE.ShaderMaterial({ vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false,
@@ -508,17 +562,48 @@ async function main() {
   const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   const steps = Math.max(1, Math.round(look.steps ?? 1));
-  const composed = fw / fh;                                // the frame the film was composed for (film.size)
-  function drawShot(shot, t, T, target) {
-    const set = sets[shot.set], cam = restCamera();
-    cam.aspect = W / H; cam.composed = composed;
-    for (const p of set.pieces) Object.assign(p.state, p.template);
-    if (shot.act) shot.act(set.$, cam, t, T);
-    if (shot.act && steps > 1) {                            // on twos: the camera above, the pieces from the held pose
-      const held = core.heldTime(t, T, fps, steps);
-      for (const p of set.pieces) Object.assign(p.state, p.template);
-      shot.act(set.$, Object.assign(restCamera(), { aspect: W / H, composed }), held.t, held.T);
+  const CAMERA = { ...restCamera(), aspect: W / H, composed: fw / fh };   // what every frame starts from; composed: the frame the film was made for
+  // a field that nothing reads does nothing: said once, with the name it was probably meant to be (_names are the film's own)
+  const said = new Set();
+  function unread(shot, own, state, rest) {
+    for (const k of Object.keys(state)) {
+      if (k in rest || k.startsWith('_')) continue;
+      const near = nearest(k, Object.keys(rest)), text = `[cinezhann] shot "${name(shot)}": ${own}.${k} does nothing${near ? `: did you mean ${near}?` : ` (there is ${Object.keys(rest).join(', ')})`}`;
+      if (!said.has(text)) { said.add(text); console.warn(text); }
     }
+  }
+  // the set at rest, then the shot's act() at its time t; returns the camera it asks for
+  function pose(shot, set, t, T) {
+    const cam = { ...CAMERA };
+    for (const p of set.pieces) {
+      for (const k of Object.keys(p.state)) if (!(k in p.template)) delete p.state[k];
+      Object.assign(p.state, p.template);
+    }
+    if (!shot.act) return cam;
+    set.missed = null;
+    try { shot.act(set.$, cam, t, T); } catch (e) {
+      const gone = set.missed !== null && e instanceof TypeError ? `: there is no piece "${set.missed}" in set "${set.name}" (it has: ${Object.keys(set.$).join(', ')})` : '';
+      throw told(e, gone);
+    }
+    unread(shot, 'cam', cam, CAMERA);
+    for (const p of set.pieces) unread(shot, p.own, p.state, p.template);
+    return cam;
+  }
+  // one shot at its time t, film time T, into `target`. On twos the camera moves and the pieces keep the pose held at the
+  // time of the frame (`frame`: with an open shutter, one frame is drawn at several times).
+  function drawShot(shot, t, T, target, frame = { t, T }) {
+    try { return drawn(shot, t, T, target, frame); } catch (e) {
+      throw new Error(`shot "${name(shot)}" at ${t.toFixed(2)} s (${T.toFixed(2)} s of the film): ${e.message}`, { cause: e });
+    }
+  }
+  function drawn(shot, t, T, target, frame) {
+    const set = sets[shot.set], cam = pose(shot, set, t, T);
+    if (steps > 1) {
+      const held = core.heldTime(frame.t, frame.T, fps, steps);
+      pose(shot, set, held.t, held.T);
+    }
+    const broken = brokenNumber(cam, CAMERA);
+    if (broken) throw new Error(`cam.${broken[0]} is ${broken[1]}, not a number`);
     const view = cameraPose(cam, set.rig);
     if (cam.shake) {                                        // handheld: smooth, seeded by the film's clock
       const vf = planeHeight(cam.focus, set.rig);
@@ -534,6 +619,28 @@ async function main() {
     return target.texture;
   }
 
+  // the shutter: the mean of `open` moments around the frame's time, over `angle` of the time between two frames. It never
+  // looks across a cut; at a transition it goes on as far as the shot is seen.
+  const open = Math.max(1, Math.round(+(Q.get('shutter') || look.shutter || 1))), angle = look.shutterAngle ?? 0.5;
+  const light = open > 1 ? [0, 1].map(() => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false, colorSpace: THREE.NoColorSpace })) : [];
+  const lightMat = new THREE.ShaderMaterial({ vertexShader: POST_VS, fragmentShader: 'uniform sampler2D t; uniform float w; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb * w, 1.0); }',
+    uniforms: { t: { value: null }, w: { value: 1 / open } }, transparent: true, depthTest: false, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const lightScene = new THREE.Scene();
+  lightScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lightMat));
+  const over = (shot) => (shot && shot.in && shot.in.dur > 0 ? shot.in.dur / 2 : 0);       // how far a transition reaches to each side of its cut
+  function exposeShot(i, t, T, n) {
+    const shot = shots[i];
+    if (open === 1) return drawShot(shot, t, T, rt[n]);
+    renderer.setRenderTarget(light[n]); renderer.setClearColor(0x000000, 1); renderer.clear();
+    for (let k = 0; k < open; k++) {
+      const at = clamp(t + (((k + 0.5) / open - 0.5) * angle) / fps, -over(shot), shot.to - shot.from + over(shots[i + 1]));
+      lightMat.uniforms.t.value = drawShot(shot, at, T + at - t, rt[n], { t, T });
+      renderer.setRenderTarget(light[n]); renderer.render(lightScene, flat);
+    }
+    return light[n].texture;
+  }
+
   // captions: drawn over the finished frame, after the grade and the grain, like subtitles on a screen
   const caps = makeCaptions(film.captions, look, W, H);
 
@@ -541,12 +648,12 @@ async function main() {
     const at = shotAt(shots, T), u = postMat.uniforms;
     if (at.mix) {
       const how = shots[at.mix.to].in;
-      u.tA.value = drawShot(shots[at.mix.from], at.mix.tFrom, T, rt[0]);
-      u.tB.value = drawShot(shots[at.mix.to], at.mix.tTo, T, rt[1]);
+      u.tA.value = exposeShot(at.mix.from, at.mix.tFrom, T, 0);
+      u.tB.value = exposeShot(at.mix.to, at.mix.tTo, T, 1);
       u.uMix.value = at.mix.k; u.uKind.value = KINDS[how.type] ?? 1;
       u.uDir.value.set(...(WHIP_DIRS[how.dir] ?? WHIP_DIRS.left));
     } else {
-      u.tA.value = u.tB.value = drawShot(shots[at.i], at.t, T, rt[0]);
+      u.tA.value = u.tB.value = exposeShot(at.i, at.t, T, 0);
       u.uMix.value = 0; u.uKind.value = 0;
     }
     u.uFrame.value = frameNo % 997;
@@ -555,43 +662,29 @@ async function main() {
     if (caps && caps.draw(T)) renderer.render(caps.scene, flat);
   }
 
-  const fmt = (Q.get('format') || 'png') === 'jpeg' ? 'image/jpeg' : 'image/png';
-  const quality = +(Q.get('quality') || 0.92);
+  const grab = frameGrabber(canvas, Q);
   window.renderAt = (T) => renderAt(T);
   window.captureFrame = (i) => {
-    renderAt(i / fps, i);
-    // a lost context (a GPU process that failed to start, a crash, memory) draws black without an error: never return that
-    if (gl.isContextLost()) throw new Error(`WebGL context lost at frame ${i}`);
-    return canvas.toDataURL(fmt, quality);
+    const f = part ? part.frames[i] : i;                    // the film frame that frame i of the video shows
+    renderAt(f / fps, f);
+    return grab(i);
   };
-  const list = shots.map((s, n) => ({ id: s.id ?? String(n), start: s.from, end: s.to, size: s.size, move: s.move }));
+  const list = (part ? part.shots : shots.map((s, i) => ({ i, start: s.from, end: s.to })))
+    .map(({ i, start, end }) => ({ id: name(shots[i]), start, end, size: shots[i].size, move: shots[i].move }));
   window.FILM = { shots: list, total };
-  window.renderAudio = async () => {
+  async function sound() {
     if (typeof film.sound !== 'function') return null;
-    const S = makeSound(total, 48000, FILM_URL.href);
-    await film.sound(S, KIT);
-    return wavBase64(await S.render());
-  };
+    const S = makeSound(shots[shots.length - 1].to, 48000, FILM_URL.href);
+    try { await film.sound(S, KIT); } catch (e) { throw told(e); }
+    const whole = await S.render();
+    return part ? cutSound(whole, part.ranges) : whole;
+  }
+  window.renderAudio = async () => { const made = await sound(); return made && wavBase64(made); };
 
-  if (!Q.get('capture')) startPreview(canvas, renderAt, total, fps, W, H);
+  if (!Q.get('capture')) startPreview({ canvas, total, fps, width: W, height: H, shots: list, sound: film.sound && sound,
+    draw: (t) => renderAt(part ? core.filmTime(part.ranges, t) : t) });
   return { frames, fps, width: W, height: H, renderer: gpu, title: film.title, shots: list, warnings: core.filmWarnings(film) };
 }
 
-function startPreview(canvas, renderAt, total, fps, W, H) {
-  document.body.classList.add('preview');
-  const ui = document.createElement('div'); ui.id = 'ui';
-  ui.innerHTML = `<button id="play">▶</button><input id="scrub" type="range" min="0" max="${total}" step="${1 / fps}" value="0"><span id="time"></span>`;
-  document.body.appendChild(ui);
-  const fit = () => { const k = Math.min(innerWidth / W, (innerHeight - 48) / H); canvas.style.width = `${W * k}px`; canvas.style.height = `${H * k}px`; };
-  addEventListener('resize', fit); fit();
-  const scrub = ui.querySelector('#scrub'), time = ui.querySelector('#time'), btn = ui.querySelector('#play');
-  let playing = false, t0 = 0, from = 0;
-  const show = (t) => { renderAt(t); scrub.value = t; time.textContent = `${t.toFixed(2)} / ${total.toFixed(2)} s`; };
-  const loop = (now) => { if (!playing) return; show((from + (now - t0) / 1000) % total); requestAnimationFrame(loop); };
-  btn.onclick = () => { playing = !playing; btn.textContent = playing ? '❚❚' : '▶'; from = +scrub.value; t0 = performance.now(); if (playing) requestAnimationFrame(loop); };
-  scrub.oninput = () => { playing = false; btn.textContent = '▶'; show(+scrub.value); };
-  addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); btn.onclick(); } });
-  show(0);
-}
-
+if (!Q.get('capture')) watch();
 window.READY = main().catch((e) => { console.error(e); document.body.dataset.error = String(e.message || e); throw e; });

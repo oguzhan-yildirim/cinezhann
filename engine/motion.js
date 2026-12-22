@@ -26,6 +26,25 @@ export const ease = (name) => EASE[name] || EASE.inOutSine;
 // windowed progress: 0 before `at`, 1 after `at+dur`, eased in between
 export const prog = (t, at = 0, dur = 1, e = 'inOutCubic') => ease(e)(clamp((t - at) / Math.max(1e-6, dur)));
 
+// the name in `names` that a mistyped one was probably meant to be, or null when none is close enough
+export function nearest(name, names) {
+  let best = null, least = Infinity;
+  for (const to of names) {
+    let row = [...Array(to.length + 1).keys()];                // letters to change to turn `name` into `to`
+    for (let i = 1; i <= name.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= to.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (name[i - 1] === to[j - 1] ? 0 : 1));
+      row = next;
+    }
+    const far = row[to.length], long = Math.max(name.length, to.length);
+    if (far < least && far < long && far <= (long > 3 ? 2 : 1)) { best = to; least = far; }
+  }
+  return best;
+}
+
+// the address of a file that a film or a scene names: the name is taken as it is written ("%50 #2.png" is a file too)
+export const fileUrl = (name, base) => new URL(/^[a-z][\w+.-]*:/i.test(name) ? name : String(name).replace(/[%#?]/g, encodeURIComponent), base).href;
+
 function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123; return s - Math.floor(s); }
 // smooth 1D value noise, deterministic, in [-1, 1]
 export function noise1(x, seed = 0) {
@@ -132,6 +151,38 @@ export function layerAt(L, t, dur) {
     }
   }
   return s;
+}
+
+// ------------------------------------------------------------------ checks
+// Everything that can be said about a scene before a layer is loaded. Returns a list of messages (empty: fine). A name
+// the engine does not know would otherwise do nothing, and the shot would just stand still.
+export const TRANSITIONS = ['cut', 'crossfade', 'dip', 'flash', 'wipe-left', 'wipe-right', 'wipe-up'];
+const MOVES = ['static', 'push-in', 'pull-out', 'pan-left', 'pan-right', 'tilt-up', 'tilt-down', 'crane-up', 'orbit-left', 'orbit-right', 'drift', 'dolly-zoom', 'keys'];
+const MOTIONS = ['float', 'sway', 'breathe', 'wiggle', 'drift', 'spin', 'zoom', 'enter', 'exit', 'fade', 'pop', 'rise', 'flicker', 'focus', 'type', 'keys'];
+export function checkScene(scene) {
+  const out = [], shots = scene.shots || [], seen = new Set();
+  const oneOf = (list) => `(one of ${list.join(', ')})`;
+  if (!shots.length) out.push('the scene has no shots');
+  shots.forEach((s, n) => {
+    const name = `shot "${s.id ?? n + 1}"`, eases = [];
+    if (s.id !== undefined && seen.has(s.id)) out.push(`${name} is there twice: give every shot its own id`);
+    seen.add(s.id);
+    if (!(s.duration > 0)) out.push(`${name} needs a duration in seconds, like "duration": 6`);
+    const cam = s.camera || {}, tr = s.transition;
+    if (cam.move !== undefined && !MOVES.includes(cam.move)) out.push(`${name}: there is no camera move "${cam.move}" ${oneOf(MOVES)}`);
+    eases.push(cam.ease, ...(cam.keys || []).map((k) => k.ease));
+    if (tr !== undefined && tr !== null) {
+      if (typeof tr !== 'object') out.push(`${name}: a transition is written { "type": "${tr}", "dur": 0.6 }`);
+      else if (!TRANSITIONS.includes(tr.type ?? 'crossfade')) out.push(`${name}: there is no transition "${tr.type}" ${oneOf(TRANSITIONS)}`);
+      eases.push(tr.ease);
+    }
+    for (const [i, l] of (s.layers || []).entries()) for (const m of l.motion || []) {
+      if (!MOTIONS.includes(m.type)) out.push(`${name}, layer "${l.name ?? l.src ?? i + 1}": there is no motion "${m.type}" ${oneOf(MOTIONS)}`);
+      eases.push(m.ease, ...(m.keys || []).map((k) => k.ease));
+    }
+    for (const e of new Set(eases)) if (e !== undefined && !Object.hasOwn(EASE, e)) out.push(`${name}: there is no ease "${e}" ${oneOf(Object.keys(EASE))}`);
+  });
+  return out;
 }
 
 // ------------------------------------------------------------------ frame geometry

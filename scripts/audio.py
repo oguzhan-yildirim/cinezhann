@@ -19,18 +19,19 @@ import json
 import re
 import subprocess
 import sys
+from os.path import expanduser
 from pathlib import Path
 
 
 def run(cmd, capture=False):
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
     if r.returncode:
         sys.exit(f"[audio] ffmpeg failed:\n{r.stderr[-2000:]}")
     return r.stderr if capture else None
 
 
 def scene_length(project):
-    S = json.loads((project / "scene.json").read_text())
+    S = json.loads((project / "scene.json").read_text(encoding="utf-8"))
     at = 0.0
     for i, s in enumerate(S.get("shots", [])):
         tr = s.get("transition", {}) if i else {}
@@ -100,6 +101,9 @@ def master(raw, out, target=-14.0, tp=-1.0):
     linearly to the target. Returns the measurement of the result."""
     raw, out = Path(raw), Path(out)
     m = measure_loudness(raw)
+    if m and m["input_i"] == "-inf":              # silence, or less than the 0.4 s a loudness is measured over
+        run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw), "-ar", "48000", "-c:a", "pcm_s24le", str(out)])
+        return {**m, "mode": "nothing to level: silent, or shorter than 0.4 s"}
     src, lim = raw, out.with_name(out.stem + ".limited.wav")
     over = lambda m: float(m["input_tp"]) + target - float(m["input_i"]) - tp        # dB the peaks would end above the ceiling
     extra = 0.8                                   # the limiter holds sample peaks; true peaks sit a little higher
@@ -152,12 +156,12 @@ def cmd_pad(a):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    m = sub.add_parser("mix"); m.add_argument("project"); m.add_argument("--length", type=float); m.add_argument("--out")
+    m = sub.add_parser("mix"); m.add_argument("project", type=expanduser); m.add_argument("--length", type=float); m.add_argument("--out", type=expanduser)
     m.set_defaults(func=cmd_mix)
-    d = sub.add_parser("pad"); d.add_argument("out"); d.add_argument("--length", type=float, required=True)
+    d = sub.add_parser("pad"); d.add_argument("out", type=expanduser); d.add_argument("--length", type=float, required=True)
     d.add_argument("--key", default="A", choices=NOTES); d.add_argument("--mood", default="warm", choices=MOODS)
     d.set_defaults(func=cmd_pad)
-    s = sub.add_parser("master"); s.add_argument("raw"); s.add_argument("out"); s.add_argument("--lufs", type=float, default=-14)
+    s = sub.add_parser("master"); s.add_argument("raw", type=expanduser); s.add_argument("out", type=expanduser); s.add_argument("--lufs", type=float, default=-14)
     s.add_argument("--tp", type=float, default=-1); s.set_defaults(func=cmd_master)
     a = p.parse_args()
     a.func(a)

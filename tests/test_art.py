@@ -148,6 +148,21 @@ class StandIns(unittest.TestCase):
             right = sum(a.crop((w // 2, 0, w, h // 3)).tobytes())
         self.assertGreater(right, left * 1.1, "the nose is on the side it faces")
 
+    def test_a_stand_in_can_be_seen_and_its_name_read_in_every_style(self):
+        def light(rgb):
+            return sum(k * (v / 3294.6 if v <= 10 else ((v / 255 + 0.055) / 1.055) ** 2.4) for k, v in zip((0.2126, 0.7152, 0.0722), rgb))
+        (self.proj / "art" / "plan.json").write_text(json.dumps({"characters": {"hero": {"who": "a fox", "sheets": {"s": {"stand": "standing"}}}}}))
+        for style in art.styles.load_all().values():
+            with self.subTest(style=style["id"]):
+                (self.proj / "style.json").write_text(json.dumps({"id": style["id"]}))
+                with contextlib.redirect_stdout(io.StringIO()):
+                    art.stand_ins(self.proj)
+                with Image.open(self.proj / "art" / "hero-s" / "stand.png") as im:
+                    body = im.getpixel((im.width // 2, im.height * 9 // 10))[:3]
+                ground = next(c["hex"] for c in style["palette"] if c["role"] == "ground")
+                a, b = sorted((light(body), light(bytes.fromhex(ground[1:]))))
+                self.assertGreater((b + 0.05) / (a + 0.05), 4.5, "the name is written on the body in the colour of the ground")
+
     def test_stand_ins_are_not_done_and_real_art_replaces_them(self):
         self.art("stand-ins", self.proj)
         r = self.art("status", self.proj)
@@ -188,6 +203,23 @@ class Take(unittest.TestCase):
         pieces = json.loads((self.proj / "art" / "square" / "pieces.json").read_text())
         self.assertEqual(list(pieces["pieces"]), ["plate", "fountain", "tree"])
         self.assertEqual(pieces["pieces"]["fountain"]["box"][:2], [36, 56], "each piece remembers where it sat (pad 4)")
+
+    def test_layers_that_cannot_be_cut_leave_the_ones_that_are_there(self):
+        """The film plays with them, perhaps in a preview that is open: half a set must never stand in their place."""
+        dl = self.tmp / "answer"
+        dl.mkdir()
+        opaque(dl / "a.png")
+        layer(dl / "b.png", [40, 60, 120, 170], (200, 30, 30))
+        layer(dl / "c.png", [200, 20, 300, 170], (30, 160, 60))
+        self.assertEqual(self.take("layers:square", dl).returncode, 0)
+        there = lambda: {str(p.relative_to(self.proj / "art")): p.read_bytes() for p in (self.proj / "art").rglob("*") if p.is_file()}
+        before = there()
+        self.assertIn("square/pieces.json", before)
+        layer(dl / "c.png", [20, 20, 30, 40], (30, 160, 60), size=(160, 90))          # a layer of some other picture
+        r = self.take("layers:square", dl)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("layers of one picture share its canvas", r.stderr)
+        self.assertEqual(there(), before)
 
     def test_a_pose_sheet_is_cut_into_the_poses_the_plan_names(self):
         r = self.take("sheet:barber/stand", sheet(self.tmp / "s.png", 3))

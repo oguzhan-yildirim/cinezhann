@@ -20,7 +20,7 @@ run the command under it: it files them and cuts them into pieces. `art.py statu
 
 Look at it with the user before anything else: a wrong style is cheap to fix now.
 
-    python3 /home/user/cinezhann/scripts/art.py take . test PICTURE
+    python3 scripts/art.py take sinek test PICTURE
 
 ## 2. set:iskele
 
@@ -39,7 +39,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 > painted hide panel standing against the screen (a house, a tree, a mosque courtyard, a boat), with the bare
 > glowing screen around it. No text, letters, signs with writing, logos, borders or watermarks.
 
-    python3 /home/user/cinezhann/scripts/art.py take . set:iskele PICTURE
+    python3 scripts/art.py take sinek set:iskele PICTURE
 
 ## 3. layers:iskele
 
@@ -50,7 +50,7 @@ Look at it with the user before anything else: a wrong style is cheap to fix now
 
 Save every picture of the answer, in order, into one empty folder.
 
-    python3 /home/user/cinezhann/scripts/art.py take . layers:iskele FOLDER
+    python3 scripts/art.py take sinek layers:iskele FOLDER
 
 ## 4. sheet:boatman/poses
 
@@ -70,7 +70,7 @@ Save every picture of the answer, in order, into one empty folder.
 > lamp-lit screen #ecd5a0, hide outline #2b1a10, madder red #c0392b, indigo-teal dye #1f6f78, saffron dye #e0a526,
 > leaf green dye #6b8e23. On a fully transparent background (a real alpha channel), no ground, no shadow, no text.
 
-    python3 /home/user/cinezhann/scripts/art.py take . sheet:boatman/poses PICTURE
+    python3 scripts/art.py take sinek sheet:boatman/poses PICTURE
 
 ## 5. sheet:neighbour/poses
 
@@ -91,7 +91,7 @@ Save every picture of the answer, in order, into one empty folder.
 > #2b1a10, madder red #c0392b, indigo-teal dye #1f6f78, saffron dye #e0a526, leaf green dye #6b8e23. On a fully
 > transparent background (a real alpha channel), no ground, no shadow, no text.
 
-    python3 /home/user/cinezhann/scripts/art.py take . sheet:neighbour/poses PICTURE
+    python3 scripts/art.py take sinek sheet:neighbour/poses PICTURE
 
 ## 6. props
 
@@ -103,4 +103,4 @@ Save every picture of the answer, in order, into one empty folder.
 > #e0a526, leaf green dye #6b8e23. On a fully transparent background (a real alpha channel), no ground, no shadow,
 > no text.
 
-    python3 /home/user/cinezhann/scripts/art.py take . props PICTURE
+    python3 scripts/art.py take sinek props PICTURE

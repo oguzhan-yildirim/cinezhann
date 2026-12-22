@@ -50,8 +50,8 @@ All eight are in `examples/` with their pictures and sound, ready to render: `in
   <tr>
     <td width="25%"><a href="examples/dondurma"><img src="docs/media/stills/dondurma.jpg" alt="Dondurma: on a risograph street an ice-cream vendor teases a girl with the cone on a long paddle"></a><br><sub><b>Dondurma</b> · risograph · 16 s<br>A Maraş ice-cream vendor plays his tricks; the girl flips the coin into his fez.</sub></td>
     <td width="25%"><a href="examples/lale"><img src="docs/media/stills/lale.jpg" alt="Lale: in a miniature palace garden a goat eats the tulip while the gardener clasps his hands"></a><br><sub><b>Lale</b> · Ottoman miniature · 17 s<br>A goat eats the gardener's only tulip; a tear brings up a new bud.</sub></td>
-    <td width="25%"><a href="examples/gece"><img src="docs/media/stills/gece.jpg" alt="Gece: a hooded courier under a cyan umbrella looking up in a rain-slicked neon alley"></a><br><sub><b>Gece</b> · neon night · 7 s<br>A courier strides through neon rain, stops, and looks up into the skyline haze.</sub></td>
-    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: a monochrome detective turning in a rainy alley holding a crimson envelope"></a><br><sub><b>Gölge</b> · noir comic · 7 s<br>A trench-coated detective turns on a noir piano sting, revealing a crimson dossier.</sub></td>
+    <td width="25%"><a href="examples/gece"><img src="docs/media/stills/gece.jpg" alt="Gece: a courier under an umbrella in a rainy street, the neon sign GECE lit above"></a><br><sub><b>Gece</b> · neon night · 7 s<br>The power goes as a courier passes; the sign catches again letter by letter.</sub></td>
+    <td width="25%"><a href="examples/golge"><img src="docs/media/stills/golge.jpg" alt="Gölge: a detective in an alley lit by one yellow lamp, a giant shadow closing in on the wall behind"></a><br><sub><b>Gölge</b> · noir comic · 8 s<br>The shadow on the wall grows step by step; lightning strikes and nobody is there.</sub></td>
   </tr>
 </table>
 
@@ -87,9 +87,10 @@ brief ─► beat sheet ─► Nano Banana 3: places split into layers, pose she
   previous sheet, flying, five poses" give a cast that keeps its size and feet. Pivots, parents (a hand on an arm,
   steam on a glass), bend and wave meshes, squash and stretch.
 - **A real camera.** Dolly, zoom, orbit, crane, pan, focus and depth of field, handheld, whip pans and transitions
-  between shots, and a layer view that pulls back to show how the picture is built.
+  between shots, motion blur when a film asks for it. `make.py sheets` pulls the camera back and makes a separate video
+  of how the picture is built, sheet by sheet.
 - **Type that moves.** Titles letter by letter or word by word in the film's own font, on the glass
-  (`screen: true`) or inside the world.
+  (`screen: true`) or inside the world; letters can be a single line like a neon tube, or outlined like a comic's.
 - **Sound written inside the film.** `sound(S)` places tones, seeded noise, plucked strings and recordings on the
   same cues as the picture, into one shared room. The examples have a drum machine, kanun, ney, kudüm, marimba and
   guitar, all in code.
@@ -100,9 +101,9 @@ brief ─► beat sheet ─► Nano Banana 3: places split into layers, pose she
   an open-licence font checked for Turkish letters, the engine's look (grain, vignette, paper, shadow, on twos),
   camera and motion language, and a sound palette (tempo, rhythm, mode or scale, instruments). Nine come from Turkish
   tradition: Karagöz, miniature, ebru, çini, kilim, Yeşilçam poster, old postcard, coffeehouse painting, tezhip.
-- **A film before the pictures.** `art.py stand-ins` puts a labelled placeholder for every layer, pose and prop in
-  the plan: the film, its sound and the animatic are written on day one, and the real pictures slot in under the
-  same names.
+- **A film before the pictures.** A film started with a place and a character plays its first scene at once, with its
+  sound: a labelled placeholder stands for every layer, pose and prop in the plan, and the real pictures slot in under
+  the same names.
 - **One film, every frame shape.** A film made at 16:9 also comes out at 9:16: one `keep()` line per shot moves the
   camera just enough to keep the actor in the vertical frame. Titles are placed per frame shape with `orient()` and
   `pin()`.
@@ -111,14 +112,20 @@ brief ─► beat sheet ─► Nano Banana 3: places split into layers, pose she
 - **Animatic and saved formats.** `make.py animatic` holds one pose per beat over the film's sound: the whole timing
   in seconds. A film you like becomes a format with `formats.py save`; the next film starts in that language with
   `init_project.py --like`.
+- **Live preview.** `make.py serve` plays the film with its sound in the browser: space plays, the arrows step from frame
+  to frame and from shot to shot, `L` goes around one shot. Save the file and the film opens again where you were.
+- **It says where a mistake is.** A broken line stops the render with its place, `film.js:28`; a mistyped field or option
+  comes with the one that was meant, and missing pictures are listed with the pieces that want them.
 
 ## Requirements
 
 - Node 22+, Python 3.9+, ffmpeg, Google Chrome (or Chromium).
 - For the pictures: Nano Banana 3 in the Gemini app, or an optional Gemini API key (`art.py make` asks for them all
   itself).
-- No graphics card needed: Chrome draws in software. On a machine without one, a half-size draft renders at 15 to 30
-  frames per second and a 1080p final at 2 to 5 (a 16-second film in a few minutes).
+- No graphics card needed: Chrome draws in software. On a four-core machine without one, a half-size draft renders at 4
+  to 15 frames per second and a 1080p final at 1 to 5: a 16-second final takes 2 to 10 minutes, depending on how much
+  the scene holds.
+- Is everything there: `python3 scripts/make.py doctor` looks at each one and says where to get what is missing.
 
 ## Install
 
@@ -153,16 +160,26 @@ python3 scripts/make.py animatic ~/dondurma                     # one pose per b
 python3 scripts/make.py draft ~/dondurma                        # renders/draft-v1.mp4, half size, with sound, checked
 python3 scripts/make.py final ~/dondurma                        # dondurma.mp4, 1080p
 python3 scripts/make.py final ~/dondurma --format 9:16          # the same film, vertical
+python3 scripts/make.py sheets ~/dondurma                       # how the picture is built: its sheets in 3D
 ```
 
-Then change a number in `~/dondurma/film.js` (a cue, a camera move, a note) and render again.
-`python3 scripts/make.py serve ~/dondurma` opens a live preview in the browser. Your own film starts like this:
+Then open the live preview with `python3 scripts/make.py serve ~/dondurma`, change a number in `~/dondurma/film.js` (a
+cue, a camera move, a note) and save: the film plays with it. A draft can take just the shots you are working on:
+`--shots toss,fez`. Your own film starts like this:
 
 ```bash
-python3 scripts/init_project.py ~/myfilm --film --style minyatur   # style, plan and prompts in order (art/PROMPTS.md)
-python3 scripts/art.py stand-ins ~/myfilm                          # placeholders before the pictures arrive
-python3 scripts/art.py take ~/myfilm set:garden ~/Downloads/garden.png   # every answer from Gemini
+python3 scripts/init_project.py ~/myfilm --film --style minyatur --place "a palace garden" --character "an old gardener"
+python3 scripts/make.py serve ~/myfilm                             # the film plays already: its first scene, with labelled placeholders
+python3 scripts/art.py status ~/myfilm                             # which picture comes next; the prompts are in art/PROMPTS.md
+python3 scripts/art.py take ~/myfilm test ~/Downloads/test.png     # every answer from Gemini, under the name of its step
 ```
+
+<img src="docs/media/first-scene.webp" alt="The same first scene twice: with labelled placeholders above, with a drawn gardener, garden and hand below; he walks in, the hand pokes him, he starts, the title falls">
+
+Above, a film that has just been started; below, the same film once its pictures are in (these come from the examples Lale
+and Simit). Leave the preview open: every picture given to `take` shows up by itself, in the place of its placeholder. Where
+the floor is and where the hand lands are set by eye in `film.js`. The places, characters, poses and props are written in
+`art/plan.json`. After a change to the plan `art.py prompts` writes the prompts again and `art.py stand-ins` the placeholders.
 
 ## FAQ
 
@@ -179,6 +196,9 @@ the wrong number of poses before cutting it.
 
 **Vertical video?** `make.py final --format 9:16`. The film is not rewritten: the `keep()` line in each shot moves the
 camera in the vertical frame to keep the actor in it.
+
+**Does an update of the kit break my older films?** No. Every project runs on its own copy of the engine and goes on giving
+the same frames. To move one to the new engine: `init_project.py ~/myfilm --update-engine`.
 
 **Where do the music and effects come from?** In the examples everything is written in code inside `film.js` (tones,
 noise, plucked strings). `sounds.py` can fetch CC0 recorded instruments, and `S.sample` plays your own recording.
@@ -198,9 +218,14 @@ SKILL.md             the agent's workflow; AGENTS.md and GEMINI.md point to it
 engine/film.js       the film engine (three.js): layer sets, pieces, poses, camera, cuts, type, look
 engine/sound.js      the film's sound: tone, noise, pluck, samples, room, limiter (OfflineAudioContext)
 engine/filmcore.js   film maths that needs no browser (camera layout, timeline, checks), tested
+engine/motion.js     motion maths: easing, springs, anticipation, on twos, paths, seeded noise
+engine/preview.js    the live preview: sound, keys, around one shot, a saved change shows by itself
+engine/grab.js       hands finished frames to the render; one that a dead graphics process left black is drawn again
+engine/cinezhann.js  picture mode: a camera over the layers of a single picture
+scripts/init_project.py  a new project: a film, a style, a saved format or an example; --update-engine
 scripts/art.py       all of a film's pictures from one plan: prompts in order, take and cut answers, API automation
 scripts/pieces.py    cut pieces from layers (trim) and from pose or prop sheets (split)
-scripts/make.py      stills / animatic / draft / final / serve
+scripts/make.py      stills / animatic / draft / final / sheets / serve / doctor
 scripts/capture.mjs  deterministic frame and sound capture in headless Chrome, then ffmpeg
 scripts/qc.py        checks on the finished file
 scripts/styles.py    the style library (styles/*.json): list, show, board, prompts, apply, check
@@ -210,8 +235,9 @@ scripts/fonts.py     fonts with their licence from the Google Fonts collection (
 scripts/nb3.py       Nano Banana 3 by API: generate, decompose, isolate, plate, depth (cached)
 scripts/formats.py   saved formats; init_project.py --like
 scripts/audio.py     -14 LUFS mastering
+scripts/layers.py    picture mode: take in layers, measure them, split an SVG, put them in a scene
 templates/film.js    a new project's starting film
-examples/            simit, sinek, kirpi, turna, dondurma, lale (films); valley, demo (picture mode)
+examples/            simit, sinek, kirpi, turna, dondurma, lale, gece, golge (films); valley, demo (picture mode)
 references/          film craft, film format, sound, Nano Banana 3 notes
 tests/               python3 -m unittest discover -s tests; node --test tests/*.test.mjs
 ```
@@ -236,8 +262,8 @@ draft, -14 LUFS), the deterministic render contract (`window.READY` / `window.ca
 ask" rule come from Sarp Yıldız's [cinecode](https://github.com/sarpstar/cinecode) (MIT). The code was written for
 this project. three.js is MIT (`engine/vendor/THREE-LICENSE`). Fonts are under the SIL Open Font License 1.1, each with
 its own `fonts/OFL.txt`: Fraunces (simit), Rozha One (sinek), Lora (kirpi), Quicksand (turna), Space Grotesk
-(dondurma), Cormorant SC (lale), Inter (valley). The examples' pictures were made with Nano Banana 3; their
-characters were created for these films.
+(dondurma), Cormorant SC (lale), Righteous (gece), Bangers (golge), Inter (valley). The examples' pictures were made
+with Nano Banana 3; their characters were created for these films.
 
 ## License
 

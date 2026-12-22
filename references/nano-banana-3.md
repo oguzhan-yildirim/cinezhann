@@ -99,7 +99,7 @@ a style test, each set and its layers, each character's sheets, one prop sheet.
 - `art.py stand-ins PROJECT` draws labelled stand-ins for every layer, pose and prop not in yet, in the files `take`
   writes (`pieces.json` marked `stand_in`): the film can be written, scored and timed before the first picture.
   Poses face the way their description says ("facing left"). `status` shows them as `stand-in`; real art is never
-  replaced by one.
+  replaced by one. A film made with `--place` and `--character` has them from the start.
 
 ## Without an API key: the Gemini app
 
