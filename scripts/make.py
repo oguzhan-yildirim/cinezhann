@@ -127,8 +127,9 @@ def next_version(folder, stem):
 
 
 def mux(video, audio, out):
+    # without pns, which puts noise of the encoder's own in the place of noisy sounds: it peaks up to 2 dB over the master
     r = run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(video), "-i", str(audio), "-map", "0:v", "-map", "1:a",
-                        "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(out)])
+             "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-aac_pns", "0", "-shortest", "-movflags", "+faststart", str(out)])
     if r.returncode:
         sys.exit("[make] mux failed")
 
@@ -292,7 +293,8 @@ def label(src, dst, shot, t):
 def encode(pictures, fps, out):
     """JPEG pictures, each held for a number of frames, as a video in the colours capture.mjs encodes with."""
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", f"{fps:g}", "-i", "-",
-           "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p",
+           "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,"
+                  "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709",
            "-c:v", "libx264", "-crf", "23", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
            "-movflags", "+faststart", str(out)]
     if run(cmd, input=b"".join(p.read_bytes() * hold for p, hold in pictures)).returncode:

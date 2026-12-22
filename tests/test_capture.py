@@ -54,6 +54,12 @@ ws.onopen = () => { ws.send(JSON.stringify({ id: 1, method: how })); setTimeout(
 """
 
 
+# what makes a film hang: act() asks the project's server for a file, again and again, until it is gone
+STUCK = """
+const stuck = () => { const r = new XMLHttpRequest(); r.open('GET', '../stuck.txt', false); r.send(); return r.status === 200; };
+"""
+
+
 def script(path, text):
     path.write_text(text, encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
@@ -114,6 +120,12 @@ class Options(unittest.TestCase):
         said = self.refused_with(PATH=str(self.dir / "nothing"))
         self.assertIn("ffmpeg", said)
 
+    def test_a_wrong_path_to_chrome_is_named(self):
+        r = capture(self.dir, "--probe", env={"CHROME_PATH": str(self.dir / "no-chrome")}, timeout=30)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertRegex(r.stderr.strip(), r"^\[capture\] Chrome did not start: .*no-chrome")
+        self.assertNotIn("    at ", r.stderr, "a message, not a stack trace")
+
     def refused_with(self, **env):
         self.env.update(env)
         return self.refused("--video", self.dir / "x.mp4")
@@ -153,12 +165,28 @@ class Video(unittest.TestCase):
         self.assertEqual([s["color_space"], s["color_primaries"], s["color_transfer"], s["color_range"]], ["bt709", "bt709", "bt709", "tv"])
         self.assertEqual(int(s["nb_frames"]), FRAMES)
 
+    def test_nothing_is_left_in_the_temporary_folder(self):
+        tmp = Path(self.tmp.name) / "tmp"
+        tmp.mkdir()
+        r = capture(self.proj, "--out", Path(self.tmp.name) / "stills", "--frames", "0,30", "--workers", 2, env={"TMPDIR": str(tmp)})
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.assertEqual(sorted(p.name for p in tmp.iterdir()), [])
+
     def test_frames_of_a_few_hundred_bytes_make_a_video_too(self):
         # a plain first frame (a fade from black, a flat backdrop) is so small that ffmpeg cannot guess its format
         proj = project(Path(self.tmp.name) / "plain", "export default { size: [320, 180], fps: 30, look: { grain: 0, vignette: 0 }, sets: { s: { pieces: {} } }, shots: [{ set: 's', from: 0, to: 0.5 }] };")
         r = capture(proj, "--video", proj / "x.mp4", "--format", "jpeg", "--workers", 1, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
         self.assertGreater((proj / "x.mp4").stat().st_size, 500)
+
+
+    def test_workers_that_wait_for_a_slow_frame_share_the_last_one(self):
+        # 27 frames: while frame 1 takes its time the two other workers draw up to 25 and wait, and then only one frame is left for both
+        film = FILM.replace("to: 2", "to: 0.9").replace("act($, cam, t) {", "act($, cam, t) { if (Math.round(t * 30) === 1) for (const end = Date.now() + 2500; Date.now() < end;);")
+        proj = project(Path(self.tmp.name) / "slow", film)
+        r = capture(proj, "--video", proj / "x.mp4", "--workers", 3)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.assertIn("done: 27 frames", r.stderr)
 
 
 class Failures(unittest.TestCase):
@@ -189,10 +217,42 @@ class Failures(unittest.TestCase):
                 while not (out / "f00002.png").exists() and time.time() < until and run.poll() is None:
                     time.sleep(0.005)
                 subprocess.run([shutil.which("node"), "--input-type=module", "-e", CRASH, str(tmp), how], check=True, timeout=30)
-                log = run.communicate(timeout=120)[1]
+                log = self.said(run)
                 self.assertEqual(run.returncode, 0, log[-2000:])
-                self.assertIn("starting a new Chrome (1/3)", log)
+                self.assertRegex(log, r"Chrome closed the page \(crash or out of memory\) at frame \d+; starting a new Chrome \(\d/3\)")
                 self.assertEqual(len(list(out.glob("f*.png"))), FRAMES)
+
+    def said(self, run):
+        """The log of a render that has ended. One that does not end is stopped, and fails the test with what it said until then."""
+        try:
+            return run.communicate(timeout=120)[1]
+        except subprocess.TimeoutExpired:
+            run.terminate()
+            self.fail(f"still running after 120 s:\n{run.communicate()[1][-3000:]}")
+
+    def stuck(self, since, *args):
+        """A render of a film that hangs, from that second on, for as long as the project has a file stuck.txt."""
+        (self.proj / "film.js").write_text(STUCK + FILM.replace("act($, cam, t) {", f"act($, cam, t) {{ while (t >= {since} && stuck());"), encoding="utf-8")
+        (self.proj / "stuck.txt").write_text("", encoding="utf-8")
+        return subprocess.Popen([shutil.which("node"), str(CAPTURE), "--root", str(self.proj), "--page", "engine/film.html", "--params", "film=../film.js", "--out", str(self.dir / "out"),
+                                 "--workers", "1", *args], stderr=subprocess.PIPE, encoding="utf-8")
+
+    def test_a_chrome_that_stops_answering_is_started_again(self):
+        run = self.stuck(0.32, "--patience", "2")
+        log = ""
+        while "no answer" not in log and (line := run.stderr.readline()):
+            log += line
+        (self.proj / "stuck.txt").unlink()
+        log += self.said(run)
+        self.assertRegex(log, r"no answer in \d+ s at frame 10; starting a new Chrome \(\d/3\)")
+        self.assertEqual(run.returncode, 0, log[-2000:])
+        self.assertEqual(len(list((self.dir / "out").glob("f*.png"))), FRAMES)
+
+    def test_a_frame_that_never_ends_is_named(self):
+        run = self.stuck(0, "--patience", "0.5")
+        log = self.said(run)
+        self.assertEqual(run.returncode, 1, log[-2000:])
+        self.assertRegex(log.strip().splitlines()[-1], r"^\[capture\] frame 0 \(shot a\) is never finished: no answer in 3 s\. .*act\(\)")
 
 
 if __name__ == "__main__":

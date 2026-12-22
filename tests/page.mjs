@@ -12,15 +12,18 @@ const CHROME = process.env.CHROME_PATH || (process.platform === 'darwin' ? '/App
 const profile = mkdtempSync(join(tmpdir(), 'cinezhann-page-'));
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--ignore-gpu-blocklist',
   '--enable-unsafe-swiftshader', '--window-size=900,640', 'about:blank'], { stdio: 'ignore' });
-const end = () => { chrome.kill('SIGKILL'); try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch { /* a temporary folder */ } };
-process.on('exit', end);
+const gone = new Promise((ok) => chrome.on('exit', ok));
+process.on('exit', () => { chrome.kill('SIGKILL'); try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch { /* a temporary folder */ } });
+let ws, id = 0;
+// the tests end this program with SIGTERM: without this its Chrome would go on running
+const leave = async () => { ws?.send(JSON.stringify({ id: ++id, method: 'Browser.close' })); await Promise.race([gone, sleep(2000)]); process.exit(0); };
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, leave);
 let port;
 for (let n = 0; !port && n < 400; n++) try { port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { await sleep(50); }
 let tab;
 while (!tab) { tab = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page'); if (!tab) await sleep(50); }
-const ws = new WebSocket(tab.webSocketDebuggerUrl);
+ws = new WebSocket(tab.webSocketDebuggerUrl);
 await new Promise((ok) => { ws.onopen = ok; });
-let id = 0;
 const waiting = new Map();
 ws.onmessage = (m) => { const msg = JSON.parse(m.data); waiting.get(msg.id)?.(msg); waiting.delete(msg.id); };
 const send = (method, params = {}) => new Promise((ok) => { waiting.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
@@ -43,4 +46,4 @@ for await (const line of createInterface({ input: process.stdin })) {
   const ask = JSON.parse(line);
   try { console.log(JSON.stringify({ ok: ask.key ? await press(ask.key) ?? null : ask.until ? await until(ask.until) : await value(ask.js) ?? null })); } catch (e) { console.log(JSON.stringify({ error: e.message })); }
 }
-process.exit(0);
+await leave();

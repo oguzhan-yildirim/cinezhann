@@ -547,6 +547,20 @@ class FilmProjects(unittest.TestCase):
             self.assertLessEqual(float(m["input_tp"]), -0.9)
             self.assertIn("linear", r.stdout, "the film's own dynamics are kept: the gain is one number")
 
+    def test_the_peaks_stay_under_the_ceiling_in_the_video(self):
+        """An AAC encoder that puts noise of its own in the place of noisy hits makes them peak over the master's ceiling."""
+        with tempfile.TemporaryDirectory() as d:
+            raw, out, silent, video = (Path(d) / n for n in ("raw.wav", "master.wav", "silent.mp4", "video.mp4"))
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=220:d=4:sample_rate=48000", "-f", "lavfi",
+                            "-i", "aevalsrc='0.8*(2*random(0)-1)*exp(-20*mod(t,0.5))':d=4:s=48000", "-filter_complex",
+                            "[1]lowpass=f=16000,lowpass=f=16000[b];[0][b]amix=inputs=2:normalize=0", "-ac", "2", str(raw)], check=True)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=s=64x36:d=4", str(silent)], check=True)
+            subprocess.run([sys.executable, str(KIT / "scripts/audio.py"), "master", str(raw), str(out)], capture_output=True, check=True)
+            make.mux(silent, out, video)
+            m = loudness(video)
+            self.assertLessEqual(float(m["input_tp"]), -0.9)
+            self.assertAlmostEqual(float(m["input_i"]), -14, delta=1)
+
     def test_a_sound_with_nothing_to_level_is_kept_as_it_is(self):
         """A film whose sound() is still empty, a quiet shot rendered alone, a hit shorter than ffmpeg can measure: the video is made."""
         with tempfile.TemporaryDirectory() as d:

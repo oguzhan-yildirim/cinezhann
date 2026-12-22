@@ -26,7 +26,10 @@ An audit of the whole kit. The engine draws the eight films of 0.7.0 as before: 
 
 ### Fixed
 - **Colours of every video**: frames were stored as BT.601 and played as BT.709, so reds and greens shifted. Videos are now encoded and tagged as BT.709. The animatic had the same fault.
-- **Renders that failed silently or without a reason**: an encoder that stops, a Chrome that crashes (restarted, up to three times), a missing `ffmpeg`, Chrome, Node or page.
+- **Renders that failed silently or without a reason**: an encoder that stops, a Chrome that crashes or stops answering (a new one takes over, up to three times), a frame that is never finished, a missing `ffmpeg`, Chrome, Node or page.
+- A render with several workers could stop at its very last frame, after two of them had waited for a slow one.
+- **The sound of a video peaked above its master**, by up to 1.2 dB: ffmpeg's AAC encoder put noise of its own in the place of noisy sounds.
+- Every render left folders of Chrome's in the temporary folder.
 - **Mistyped options** of `capture.mjs` (`--vidoe`) rendered a whole film and wrote nothing; they are refused with the nearest one.
 - `--shots` and `--shutter` were ignored for films.
 - Wipes in picture mode ran backwards: they began on the new shot and ended on the old one.
