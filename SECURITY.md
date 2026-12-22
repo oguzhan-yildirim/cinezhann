@@ -21,8 +21,8 @@ These commands are the only ones that go out, and only when you run them:
 
 | Version | Supported |
 | ------- | --------- |
-| `0.7.x` | Yes       |
-| `< 0.7` | Best-effort |
+| `0.8.x` | Yes       |
+| `< 0.8` | Best-effort |
 
 ## Reporting a Vulnerability
 

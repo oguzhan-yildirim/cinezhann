@@ -4,7 +4,7 @@ All notable changes to **cinezhann** are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-22
 
 An audit of the whole kit. The engine draws the eight films of 0.7.0 as before: 1,219 of their frames (every third one) compared pixel by pixel, all of them the same. What changed is what went wrong around it.
 
