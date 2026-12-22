@@ -2,6 +2,7 @@
 python3 -m unittest discover -s tests   (needs Chrome and ffmpeg; no network)"""
 import ast
 import json
+import os
 import re
 import shutil
 import socket
@@ -257,6 +258,25 @@ class Doctor(Folder):
         self.assertNotIn("Traceback", r.stderr)
         for part, url in {"Node": "nodejs.org", "ffmpeg": "ffmpeg.org", "Chrome": "CHROME_PATH"}.items():
             self.assertRegex(r.stdout, rf"(?m)^\[make\] missing +{part}.*{url}")
+
+    def test_what_an_old_node_cannot_try_is_not_called_missing(self):
+        self.node("v18.20.0", "ReferenceError: WebSocket is not defined")
+        r = run("doctor", env={"PATH": f"{self.dir}{os.pathsep}{os.environ['PATH']}"})
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertRegex(r.stdout, r"(?m)^\[make\] missing +Node +v18\.20\.0 +Node 22 or newer")
+        self.assertRegex(r.stdout, r"(?m)^\[make\] missing +Chrome +not tried: that takes Node 22")
+
+    def test_a_renderer_that_ends_in_an_unknown_way_is_quoted(self):
+        self.node("v22.11.0", "TypeError: something nobody thought of")
+        r = run("doctor", env={"PATH": f"{self.dir}{os.pathsep}{os.environ['PATH']}"})
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertRegex(r.stdout, r"(?m)^\[make\] missing +Chrome +TypeError: something nobody thought of")
+
+    def node(self, version, error):
+        """A Node on the PATH that is `version` and fails with `error` whatever it has to run."""
+        f = self.dir / "node"
+        f.write_text(f'#!/bin/sh\n[ "$1" = --version ] && echo {version} && exit\necho "{error}" >&2\nexit 1\n', encoding="utf-8")
+        f.chmod(0o755)
 
 
 if __name__ == "__main__":

@@ -451,7 +451,8 @@ def cmd_doctor(a):
         print(f"[make] {'ok     ' if good else 'missing'}  {name:9}{told or ''}{'' if good else ('   ' if told else '') + get}")
 
     node = tool_says("node", "--version")
-    line("Node", node and int(re.search(r"\d+", node).group()) >= 22, node, "Node 22 or newer: https://nodejs.org")
+    runs = node and int(re.search(r"\d+", node).group()) >= 22
+    line("Node", runs, node, "Node 22 or newer: https://nodejs.org")
     ffmpeg = tool_says("ffmpeg", "-version")
     x264 = ffmpeg and "libx264" in subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, encoding="utf-8", errors="replace").stdout
     line("ffmpeg", x264 and tool_says("ffprobe", "-version"), ffmpeg and ffmpeg.split(" Copyright")[0], "ffmpeg with ffprobe and libx264: https://ffmpeg.org/download.html")
@@ -460,16 +461,16 @@ def cmd_doctor(a):
         line("Pillow", int(PIL.__version__.split(".")[0]) >= 10, PIL.__version__, "Pillow 10 or newer: pip install -r requirements.txt")
     except ImportError:
         line("Pillow", False, None, "pip install -r requirements.txt")
-    drawn = None
-    if node:
+    drawn, said = None, "not tried: that takes Node 22"
+    if runs:
         with tempfile.TemporaryDirectory(prefix="cinezhann-doctor-") as d:
             shutil.copytree(KIT.parent / "engine", Path(d) / "engine")
             (Path(d) / "film.js").write_text("export default { size: [64, 36], sets: { s: {} }, shots: [{ id: 'a', set: 's', from: 0, to: 1 }] };", encoding="utf-8")
             r = subprocess.run(["node", str(KIT / "capture.mjs"), "--root", d, "--page", "engine/film.html", "--params", "film=../film.js", "--probe"],
                                capture_output=True, encoding="utf-8", errors="replace")
             drawn = json.loads(r.stdout) if r.returncode == 0 else None
-    said = None if drawn or not node else re.findall(r"^\[capture\] (.*)", r.stderr, re.M)[-1]
-    line("Chrome", drawn, said or ("draws" if drawn else None), "Google Chrome (https://www.google.com/chrome), or its path in CHROME_PATH")
+            said = "draws" if drawn else (re.findall(r"^\[capture\] (.*)", r.stderr, re.M) or [r.stderr.strip()])[-1]
+    line("Chrome", drawn, said, "Google Chrome (https://www.google.com/chrome), or its path in CHROME_PATH")
     if drawn:
         slow = re.search(r"swiftshader|llvmpipe|software", drawn["renderer"], re.I)
         line("graphics", True, drawn["renderer"] + ("   (software: it works, a render takes much longer than with a GPU)" if slow else ""), "")
