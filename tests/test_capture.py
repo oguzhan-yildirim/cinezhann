@@ -219,7 +219,8 @@ class Failures(unittest.TestCase):
                 subprocess.run([shutil.which("node"), "--input-type=module", "-e", CRASH, str(tmp), how], check=True, timeout=30)
                 log = self.said(run)
                 self.assertEqual(run.returncode, 0, log[-2000:])
-                self.assertRegex(log, r"Chrome closed the page \(crash or out of memory\) at frame \d+; starting a new Chrome \(\d/3\)")
+                # on some machines (GitHub's runners) Chrome never says that its tab has crashed: there the time limit finds it
+                self.assertRegex(log, r"(Chrome closed the page \(crash or out of memory\)|no answer in \d+ s) at frame \d+; starting a new Chrome \(\d/3\)")
                 self.assertEqual(len(list(out.glob("f*.png"))), FRAMES)
 
     def said(self, run):
