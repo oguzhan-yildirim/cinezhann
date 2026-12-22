@@ -1,6 +1,6 @@
 // cinezhann film core: the maths of a film that needs no browser (camera rig, timeline, checks).
 // engine/film.js draws with it; tests/film.test.mjs holds it to three.js's own camera.
-import { clamp, lerp } from './motion.js';
+import { clamp, lerp, prog } from './motion.js';
 
 const RAD = Math.PI / 180;
 
@@ -69,22 +69,64 @@ export function shotAt(shots, T) {
 }
 const transitionOf = (shot) => (shot && shot.in && typeof shot.in === 'object' && shot.in.dur > 0 ? shot.in : null);
 
+// The part of a film that a render of some shots draws (?shots=a,c): the film frames that belong to them, in film order,
+// where each of them lies in the shorter video ({ i, start, end } in its seconds), the pieces of film time to keep of the
+// sound and the sets to build. The shots play as they do in the film, so a shot looked at alone shows the frames the
+// whole film shows.
+export function pickShots(shots, fps, only) {
+  const ids = shots.map((s, n) => String(s.id ?? n)), lost = only.filter((id) => !ids.includes(id));
+  if (lost.length) throw new Error(`the film has no shot ${lost.map((id) => `"${id}"`).join(', ')} (it has: ${ids.join(', ')})`);
+  const count = Math.max(1, Math.round(shots[shots.length - 1].to * fps)), frames = [], list = [], ranges = [];
+  for (let f = 0; f < count; f++) {
+    const { i } = shotAt(shots, f / fps);
+    if (!only.includes(ids[i])) continue;
+    if (list[list.length - 1]?.i !== i) list.push({ i, start: frames.length / fps });
+    if (f !== frames[frames.length - 1] + 1) ranges.push([f / fps]);
+    frames.push(f);
+    list[list.length - 1].end = frames.length / fps;
+    ranges[ranges.length - 1][1] = (f + 1) / fps;
+  }
+  // a transition shows both of its shots: the one it leaves and the one it goes to
+  const near = list.flatMap(({ i }) => [i, transitionOf(shots[i]) ? i - 1 : i, transitionOf(shots[i + 1]) ? i + 1 : i]);
+  return { frames, shots: list, ranges, sets: [...new Set(near.map((i) => shots[Math.max(0, i)].set))] };
+}
+// the film time that time t of that shorter video shows
+export function filmTime(ranges, t) {
+  for (const [a, b] of ranges) { if (t < b - a - TICK) return a + Math.max(0, t); t -= b - a; }
+  return ranges[ranges.length - 1][1] - TICK;
+}
+
 // ------------------------------------------------------------------ checks
 // Everything that can be said about a film before a frame is drawn. Returns a list of messages (empty: fine).
+export const TRANSITIONS = ['dissolve', 'whip'], WHIPS = ['left', 'right', 'up', 'down'];
 export function checkFilm(film) {
   const out = [];
-  const sets = film.sets || {}, shots = film.shots || [];
+  const sets = film.sets || {}, shots = film.shots || [], seen = new Set();
   shots.forEach((s, n) => {
-    const name = s.id ?? n;
+    const name = s.id ?? n, prev = shots[n - 1], how = s.in;
+    if (seen.has(name)) out.push(`shot "${name}" is there twice: give every shot its own id`);
+    seen.add(name);
     if (!(s.set in sets)) out.push(`shot "${name}" uses set "${s.set}", which the film does not define`);
-    const prev = shots[n - 1];
+    if (!Number.isFinite(s.from) || !Number.isFinite(s.to)) { out.push(`shot "${name}" needs from and to, in seconds of the film`); return; }
+    if (s.to <= s.from) out.push(`shot "${name}" ends at ${s.to} but starts at ${s.from}`);
+    if (!prev && Math.abs(s.from) > 1e-6) out.push(`shot "${name}" is the first one and starts at ${s.from}: a film starts at 0`);
     if (prev && Math.abs(s.from - prev.to) > 1e-6) out.push(`shot "${name}" starts at ${s.from} but "${prev.id ?? n - 1}" ends at ${prev.to}: shots run back to back`);
+    if (!how || how === 'cut' || how.type === 'cut') return;
+    const type = typeof how === 'object' ? how.type : how;
+    if (!TRANSITIONS.includes(type)) out.push(`shot "${name}" arrives by "${type}": there is ${TRANSITIONS.join(', ')} or a cut`);
+    else if (!(how.dur > 0)) out.push(`shot "${name}" arrives by "${type}" without a length: in: { type: '${type}', dur: 0.4 }`);
+    if (type === 'whip' && how.dir !== undefined && !WHIPS.includes(how.dir)) out.push(`shot "${name}" whips "${how.dir}": dir is one of ${WHIPS.join(', ')}`);
   });
   for (const [setName, set] of Object.entries(sets)) {
     const pieces = set.pieces || {};
     for (const [name, p] of Object.entries(pieces)) {
       if (!p.src && !p.frames && p.text === undefined) out.push(`piece "${name}" of set "${setName}" needs one of src, frames or text`);
+      if (p.frames && !Object.keys(p.frames).length) out.push(`piece "${name}" of set "${setName}" has frames with no poses in it`);
       if (p.parent !== undefined && !(p.parent in pieces)) out.push(`piece "${name}" of set "${setName}" names parent "${p.parent}", which is not a piece of that set`);
+      const line = new Set();
+      let up = name;
+      while (up in pieces && !line.has(up)) { line.add(up); up = pieces[up].parent; }
+      if (up === name) out.push(`piece "${name}" of set "${setName}" is its own parent (${[...line, name].join(' > ')})`);
     }
   }
   return out;
@@ -138,6 +180,19 @@ export const restState = (rest, def = {}) => ({
 //   shadow   0..1 strength of the piece's shadow     lift   how far it is thrown (1: as the look says)
 //   reveal   0..1 of a text piece's entrance
 
+// The first field of a pose that should hold a number and does not: [field, what it holds], or null. `rest` is what the
+// pose started from (restState or restCamera). A NaN is drawn as nothing, or as a picture in the wrong place, without a word.
+const WAVE = { amp: 0, len: 1, phase: 0, pin: 0 };
+export function brokenNumber(state, rest) {
+  for (const k of Object.keys(rest)) {
+    const v = state[k];
+    if (typeof rest[k] !== 'number' || Number.isFinite(v) || typeof v === 'boolean') continue;
+    return [k, typeof v === 'string' ? JSON.stringify(v) : String(v)];
+  }
+  const wave = state.wave && brokenNumber({ ...WAVE, ...state.wave, wave: null }, WAVE);
+  return wave ? [`wave.${wave[0]}`, wave[1]] : null;
+}
+
 // The 2D matrix [a, b, c, d, e, f] that takes a picture point (u, v) of the piece to the frame:
 // x = a u + c v + e, y = b u + d v + f.
 export function pieceMatrix(s, r) {
@@ -188,11 +243,6 @@ export function poses(art, dir, want) {
   return out;
 }
 
-// ------------------------------------------------------------------ film rules
-// What a film's cut and words should keep to (references/film-craft.md), said before a frame is drawn. Warnings,
-// not errors: fix each, or keep it and say why in STATE.md. Shots may declare `size` ('wide', 'medium', 'close' ...)
-// and `move` ('push', 'pan', 'orbit', 'still' ...) for these checks; the runtime does not use them.
-const STILL = new Set(['still', 'none', 'locked']);
 // ------------------------------------------------------------------ one film, every frame
 // keep(cam, points): the camera holds these points ([x, y] in frame units, as $.piece.point() gives them) inside
 // the frame, with a margin. In the frame the film was composed for it does nothing (the film's own camera is the
@@ -232,6 +282,68 @@ export function orient(cam, v) {
   return a > 1.05 ? v.wide : a < 0.95 ? v.tall : (v.square ?? v.tall);
 }
 
+// seen(cam, [x, y], depth): where that point of the sheet at `depth` shows in the frame (frame units, the centre 0, y up),
+// whatever the camera does; null when it is behind the camera.
+export function seen(cam, [x, y], depth, rig = RIG) {
+  const c = cameraPose(cam, rig), [X, Y, Z] = framePoint(x, y, depth, rig), dx = X - c.x, dy = Y - c.y, dz = Z - c.z;
+  const x1 = Math.cos(c.yaw) * dx - Math.sin(c.yaw) * dz, z1 = Math.sin(c.yaw) * dx + Math.cos(c.yaw) * dz;      // the turns of
+  const y1 = Math.cos(c.pitch) * dy + Math.sin(c.pitch) * z1, z2 = Math.cos(c.pitch) * z1 - Math.sin(c.pitch) * dy;   // poseCamera, undone
+  if (z2 > -1e-6) return null;
+  const span = -z2 * 2 * Math.tan((c.fov * RAD) / 2), cr = Math.cos(c.roll), sr = Math.sin(c.roll);
+  return [(cr * x1 + sr * y1) / span, (cr * y1 - sr * x1) / span];
+}
+
+// ------------------------------------------------------------------ how a set is built
+// The camera that sees a whole stack of sheets, from depth lo to hi, from `orbit` and `rise`: centred, and as near as the
+// corners of the sheets allow.
+function stackCamera({ aspect, composed }, [lo, hi], orbit, rise, rig) {
+  const cam = { ...restCamera(), orbit, rise, focus: (lo + hi) / 2 }, w = composed / 2, room = 0.46;
+  const corners = [lo, hi].flatMap((d) => [[-w, -0.5, d], [w, -0.5, d], [-w, 0.5, d], [w, 0.5, d]]);
+  const fits = (k) => {
+    let half = [0, 0];
+    Object.assign(cam, { k, x: 0, y: 0 });
+    for (let n = 0; n < 8; n++) {                     // move it to the middle; every pass leaves a third of the way
+      const at = corners.map(([x, y, d]) => seen(cam, [x, y], d, rig));
+      if (at.includes(null)) return false;
+      const span = [0, 1].map((i) => { const v = at.map((p) => p[i]); return [Math.min(...v), Math.max(...v)]; });
+      cam.x += (span[0][0] + span[0][1]) / 2 / k; cam.y += (span[1][0] + span[1][1]) / 2 / k;
+      half = span.map(([a, b]) => (b - a) / 2);
+    }
+    return half[0] <= room * aspect && half[1] <= room;
+  };
+  let near = 1.5, far = 0.02;
+  for (let n = 0; n < 24; n++) { const k = (near + far) / 2; if (fits(k)) far = k; else near = k; }
+  fits(far);
+  return cam;
+}
+
+// A film of one moment of another (?sheets=5, make.py sheets): the action stands still, the camera leaves the frame of the
+// film, swings round until the set stands there as the stack of sheets it is, and comes back to the frame. The moment is
+// time `at` of the film, else the middle of the first shot (of `set`, when one is named).
+export function sheetsFilm(film, { seconds = 5, set, at } = {}) {
+  const names = Object.keys(film.sets);
+  if (set && !names.includes(set)) throw new Error(`the film has no set "${set}" (it has: ${names.join(', ')})`);
+  const shot = (at !== undefined ? film.shots[shotAt(film.shots, at).i] : film.shots.find((s) => !set || s.set === set)) ?? { set, from: 0, to: 0 };
+  const t0 = at !== undefined ? clamp(at - shot.from, 0, shot.to - shot.from) : (shot.to - shot.from) / 2;
+  const { pieces = {}, fov = RIG.fov, near = RIG.near, far = RIG.far } = film.sets[shot.set], rig = { fov, near, far };
+  const glass = Object.keys(pieces).filter((n) => pieces[n].screen);
+  const views = {};                                   // by the shape of the frame
+  function act($, cam, t) {
+    if (shot.act) shot.act($, cam, t0, shot.from + t0);
+    for (const n of glass) for (const p of [$[n]].flat()) p.visible = false;
+    const { aspect = 16 / 9, composed = aspect } = cam;
+    const depths = Object.values($).flat().filter((p) => p.visible && p.opacity > 0).map((p) => p.depth);
+    const range = depths.length ? [Math.min(...depths), Math.max(...depths)] : [0, 1];
+    const [a, b] = views[aspect] ??= [[32, 13], [48, 17]].map(([orbit, rise]) => stackCamera({ aspect, composed }, range, orbit, rise, rig));
+    const away = prog(t, 0.08 * seconds, 0.34 * seconds) * (1 - prog(t, 0.72 * seconds, 0.24 * seconds));
+    const turn = clamp((t / seconds - 0.3) / 0.5);
+    for (const f of Object.keys(restCamera())) cam[f] = f === 'k' || f === 'zoom' ? cam[f] : lerp(cam[f], lerp(a[f], b[f], turn), away);
+    cam.k *= (Math.min(a.k, b.k) / cam.k) ** away; cam.zoom **= 1 - away;      // a dolly and a lens go by factors
+    cam.sheets = clamp(away * 1.5);
+  }
+  return { ...film, sound: undefined, captions: undefined, shots: [{ id: 'sheets', set: shot.set, from: 0, to: seconds, size: 'wide', move: 'orbit', act }] };
+}
+
 // On twos (steps 2) or threes: the pose a shot shows at shot time t, film time T. Each pose is held `steps` frames,
 // counted from the shot's own first frame, so every cut lands on a fresh pose. The camera is not held.
 export function heldTime(t, T, fps, steps = 1) {
@@ -241,6 +353,11 @@ export function heldTime(t, T, fps, steps = 1) {
   return { t: r(held), T: r(T - (t - held)) };
 }
 
+// ------------------------------------------------------------------ film rules
+// What a film's cut and words should keep to (references/film-craft.md), said before a frame is drawn. Warnings,
+// not errors: fix each, or keep it and say why in STATE.md. Shots may declare `size` ('wide', 'medium', 'close' ...)
+// and `move` ('push', 'pan', 'orbit', 'still' ...) for these checks; the runtime does not use them.
+const STILL = new Set(['still', 'none', 'locked']);
 const GENERATED = [
   [/\bdeğil,\s/iu, '"X değil, Y"'], [/\badeta\b/iu, '"adeta"'], [/fısıld/iu, '"fısıldıyor"'], [/\bpeki ya\b/iu, '"peki ya"'],
   [/\bnot just\b/i, '"not just"'], [/\bit'?s not\b[^.]*\bit'?s\b/i, '"it\'s not X, it\'s Y"'], [/\bdelve/i, '"delve"'],

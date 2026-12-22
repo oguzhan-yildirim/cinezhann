@@ -192,6 +192,65 @@ test('checkFilm() names what is wrong with a film before anything renders', () =
   assert.match(F.checkFilm(empty).join('\n'), /piece "e".*src, frames or text/);
 });
 
+test('checkFilm() names a timeline, a cut or a family of pieces that cannot work', () => {
+  const film = (shots, pieces = {}) => ({ sets: { s: { pieces } }, shots: shots.map((x) => ({ set: 's', ...x })) });
+  const says = (f, re) => assert.match(F.checkFilm(f).join('\n'), re);
+  says(film([{ id: 'a', from: 0, to: 2 }, { id: 'b', from: 2, to: 2 }]), /shot "b" ends at 2.*starts at 2/);
+  says(film([{ id: 'a', from: 0 }]), /shot "a".*from and to/);
+  says(film([{ id: 'a', from: 0.5, to: 2 }]), /starts at 0/);
+  says(film([{ id: 'a', from: 0, to: 1 }, { id: 'a', from: 1, to: 2 }]), /"a".*twice/);
+  says(film([{ id: 'a', from: 0, to: 1 }, { id: 'b', from: 1, to: 2, in: { type: 'wipe', dur: 0.4 } }]), /shot "b".*"wipe".*dissolve.*whip/);
+  says(film([{ id: 'a', from: 0, to: 1 }, { id: 'b', from: 1, to: 2, in: 'dissolve' }]), /shot "b".*"dissolve".*dur/);     // a bare word used to be a hard cut
+  says(film([{ id: 'a', from: 0, to: 1 }, { id: 'b', from: 1, to: 2, in: { type: 'whip', dur: 0.4, dir: 'sideways' } }]), /shot "b".*"sideways".*left/);
+  says(film([{ id: 'a', from: 0, to: 1 }], { arm: { src: 'a.png', parent: 'hand' }, hand: { src: 'b.png', parent: 'arm' } }), /"arm".*own parent/);
+  says(film([{ id: 'a', from: 0, to: 1 }], { bird: { frames: {} } }), /piece "bird".*no poses/);
+  assert.deepEqual(F.checkFilm(film([{ id: 'a', from: 0, to: 1 }, { id: 'b', from: 1, to: 2, in: 'cut' }, { id: 'c', from: 2, to: 3, in: { type: 'whip', dur: 0.3, dir: 'up' } }])), []);
+});
+
+test('pickShots() keeps the film frames of the shots asked for, in film order', () => {
+  const shots = [{ id: 'a', from: 0, to: 1 }, { id: 'b', from: 1, to: 1.5 }, { id: 'c', from: 1.5, to: 2.5 }];
+  const run = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+  const p = F.pickShots(shots, 10, ['c', 'a']);
+  assert.deepEqual(p.frames, [...run(0, 10), ...run(15, 25)]);
+  assert.deepEqual(p.shots, [{ i: 0, start: 0, end: 1 }, { i: 2, start: 1, end: 2 }], 'where each one lies in the shorter video');
+  assert.deepEqual(p.ranges, [[0, 1], [1.5, 2.5]], 'and what to keep of the sound');
+  assert.deepEqual(F.pickShots(shots, 10, ['a', 'b']).ranges, [[0, 1.5]], 'neighbours stay one piece of sound');
+  assert.throws(() => F.pickShots(shots, 10, ['a', 'kapi']), /no shot "kapi".*a, b, c/);
+  const t = (x) => F.filmTime(p.ranges, x);
+  assert.deepEqual([t(0), t(0.5), t(1), t(1.25)], [0, 0.5, 1.5, 1.75], 'the film time that a time of the shorter video shows');
+  assert.ok(t(9) < 2.5 && t(9) > 2.49, 'never past the end');
+});
+
+test('pickShots() names the sets its frames show, a transition with the shot it comes from', () => {
+  const shots = [{ id: 'a', set: 'x', from: 0, to: 1 }, { id: 'b', set: 'y', from: 1, to: 2, in: { type: 'whip', dur: 0.4 } }, { id: 'c', set: 'z', from: 2, to: 3 }];
+  assert.deepEqual(F.pickShots(shots, 10, ['c']).sets, ['z']);
+  assert.deepEqual(F.pickShots(shots, 10, ['b']).sets.sort(), ['x', 'y'], 'the whip begins in shot a');
+  assert.deepEqual(F.pickShots(shots, 10, ['a']).sets.sort(), ['x', 'y'], 'and ends in shot b');
+});
+
+test('brokenNumber() finds the field of a pose that holds no number', () => {
+  const rest = F.restState({ x: 0, y: 0 });
+  assert.equal(F.brokenNumber({ ...rest }, rest), null);
+  assert.deepEqual(F.brokenNumber({ ...rest, rot: NaN }, rest), ['rot', 'NaN']);
+  assert.deepEqual(F.brokenNumber({ ...rest, x: undefined }, rest), ['x', 'undefined']);
+  assert.deepEqual(F.brokenNumber({ ...rest, scale: '2' }, rest), ['scale', '"2"']);
+  assert.deepEqual(F.brokenNumber({ ...rest, y: 1 / 0 }, rest), ['y', 'Infinity']);
+  assert.equal(F.brokenNumber({ ...rest, shadow: false, flip: true, frame: 'fly', text: 'a', tint: ['#fff', 1] }, rest), null, 'false is a fine 0, and the rest are no numbers');
+  assert.deepEqual(F.brokenNumber({ ...rest, wave: { amp: 0.1, len: 1, phase: NaN } }, rest), ['wave.phase', 'NaN']);
+  assert.equal(F.brokenNumber({ ...rest, wave: { amp: 0.1, len: 1, axis: 'x' } }, rest), null);
+  assert.deepEqual(F.brokenNumber({ ...F.restCamera(), k: NaN }, F.restCamera()), ['k', 'NaN']);
+});
+
+test('cutSound() keeps the parts asked for and joins them without a click', async () => {
+  const { cutSound } = await import('../engine/sound.js');
+  const loud = new Float32Array(1000).fill(0.5), buf = { numberOfChannels: 1, length: 1000, sampleRate: 1000, getChannelData: () => loud };
+  const out = cutSound(buf, [[0, 0.2], [0.5, 0.9]]), d = out.getChannelData(0);
+  assert.equal(out.length, 600); assert.equal(d.length, 600); assert.equal(out.sampleRate, 1000);
+  near(d[0], 0.5, 1e-6, 'the start of the film stays as it is');
+  near(d[100], 0.5, 1e-6); near(d[400], 0.5, 1e-6);
+  assert.ok(Math.abs(d[199]) < 0.2 && Math.abs(d[200]) < 0.2 && Math.abs(d[599]) < 0.2, 'each cut goes through silence');
+});
+
 // ------------------------------------------------------------------ pieces: where a cut-out sits and how it moves
 const GLASS = { box: [874, 647, 236, 349], canvas: [2720, 1530], pivot: [0.5, 1] };
 
@@ -427,4 +486,100 @@ test('pin finds the place on a sheet that shows at a given point of the frame', 
   const t = 2 * Math.tan((pose.fov * Math.PI) / 360), d = pose.z - Z;
   assert.ok(Math.abs((X - pose.x) / (d * t) - 0.25) < 1e-9);
   assert.ok(Math.abs((Y - pose.y) / (d * t) + 0.1) < 1e-9);
+});
+
+// ------------------------------------------------------------------ the preview's playhead
+import { playhead } from '../engine/preview.js';
+
+test('the playhead runs with the clock, stands, and goes around at the end', () => {
+  const h = playhead(4);
+  assert.deepEqual(h.look(100), { t: 0, around: false }, 'it stands until it is told to run');
+  h.run(100);
+  assert.deepEqual(h.look(101.5), { t: 1.5, around: false });
+  h.stand(102);
+  assert.deepEqual(h.look(150), { t: 2, around: false });
+  h.run(150);
+  assert.deepEqual(h.look(152.5), { t: 0, around: true }, 'past the end it starts over and says so');
+  assert.deepEqual(h.look(153), { t: 0.5, around: false });
+});
+
+test('the playhead waits for a sound that needs time to reach the speakers', () => {
+  const h = playhead(4);
+  h.seek(1, 0); h.run(10); h.seek(1, 10.2);                   // the sound that starts now is heard in 0.2 s
+  assert.equal(h.look(10.1).t, 1); near(h.look(10.7).t, 1.5, 1e-9);
+});
+
+test('the playhead can go around one shot', () => {
+  const h = playhead(10);
+  h.seek(1, 0); h.within(0, 4, 6);
+  assert.equal(h.look(0).t, 4, 'it goes to the shot');
+  h.run(0);
+  assert.deepEqual(h.look(1.5), { t: 5.5, around: false });
+  assert.deepEqual(h.look(2.25), { t: 4, around: true });
+  h.within(2.25);
+  assert.deepEqual(h.look(7.25), { t: 9, around: false }, 'and around the whole film again');
+  h.stand(7.25); h.seek(99, 8);
+  assert.equal(h.look(8).t, 10, 'never past the end');
+});
+
+// ------------------------------------------------------------------ how a set is built
+test('seen() is the place in the frame where a point of a sheet shows', () => {
+  for (const c of [{}, { x: 0.2, y: -0.1, k: 1.2, focus: 0.3 }, { orbit: 40, rise: 15, k: 0.4 }, { pan: 8, tilt: -5, roll: 12, zoom: 1.4 }]) {
+    const cam = { ...F.restCamera(), ...c };
+    for (const [x, y, d] of [[0.3, -0.2, 0], [-0.8, 0.5, 0.5], [0.1, 0.1, 1]]) {
+      const [a, b] = F.seen(cam, [x, y], d, RIG), [p, q] = onScreen(cam, x, y, d);
+      near(a, p, 1e-9); near(b, q, 1e-9);
+    }
+  }
+  assert.equal(F.seen({ ...F.restCamera(), k: 4 }, [0, 0], 1, RIG), null, 'a sheet behind the camera is nowhere');
+});
+
+const BUILT = {
+  size: [1920, 1080], fps: 30, sound() {}, captions: { cues: [] },
+  sets: {
+    sea: { pieces: { sky: { src: 'a', depth: 0 }, boat: { src: 'b', depth: 0.5 }, spray: { src: 'c', depth: 0.9 }, logo: { text: 'x', screen: true } } },
+    deck: { pieces: { wall: { src: 'd', depth: 0.2 }, cat: { src: 'e', depth: 0.6 } } },
+  },
+  shots: [
+    { id: 'a', set: 'sea', from: 0, to: 2, act($, cam, t) { $.boat.x = t; cam.x = 0.1; cam.k = 1.3; cam.aperture = 0.2; } },
+    { id: 'b', set: 'deck', from: 2, to: 4, act($, cam, t) { $.cat.rot = 10 * t; } }],
+};
+// the pieces and the camera of the derived film at its time t, in a frame of this aspect
+function built(film, t, aspect = 16 / 9) {
+  const shot = film.shots[0], $ = {}, cam = { ...F.restCamera(), aspect, composed: 16 / 9 };
+  for (const [n, def] of Object.entries(film.sets[shot.set].pieces)) $[n] = F.restState({ x: 0, y: 0 }, def);
+  shot.act($, cam, t, t);
+  return { $, cam };
+}
+
+test('sheetsFilm() leaves one moment of the film, shows its set as a stack of sheets and comes back', () => {
+  const film = F.sheetsFilm(BUILT, { seconds: 5 });
+  assert.deepEqual([film.shots.length, film.shots[0].set, film.shots[0].to], [1, 'sea', 5]);
+  assert.deepEqual(F.checkFilm(film), []);
+  assert.deepEqual(F.filmWarnings(film), []);
+  assert.ok(!film.sound && !film.captions);
+  const first = built(film, 0), mid = built(film, 2.8), last = built(film, 5);
+  for (const { cam } of [first, last]) assert.deepEqual([cam.sheets, cam.orbit, cam.x, cam.k, cam.aperture], [0, 0, 0.1, 1.3, 0.2], 'the frame of the film itself');
+  assert.equal(mid.cam.sheets, 1);
+  assert.ok(mid.cam.orbit > 25 && mid.cam.rise > 5 && mid.cam.aperture === 0);
+  assert.ok(built(film, 3.4).cam.orbit > mid.cam.orbit, 'it keeps turning');
+  for (const t of [0, 1.7, 2.8, 5]) assert.equal(built(film, t).$.boat.x, 1, 'nothing on it moves: the middle of the first shot');
+  assert.equal(mid.$.logo.visible, false, 'what sits on the lens is no part of the stack');
+});
+
+test('sheetsFilm() steps back until every sheet is in the frame, whatever its shape', () => {
+  const film = F.sheetsFilm(BUILT, { seconds: 5 });
+  for (const aspect of [16 / 9, 1, 9 / 16]) for (const t of [2.2, 2.8, 3.4]) {
+    const { cam } = built(film, t, aspect);
+    const at = [0, 0.9].flatMap((d) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => F.seen(cam, [(i * 16) / 18, j / 2], d)));
+    const w = Math.max(...at.map((p) => Math.abs(p[0]))) / (aspect / 2), h = Math.max(...at.map((p) => Math.abs(p[1]))) / 0.5;
+    assert.ok(w <= 1 && h <= 1, `aspect ${aspect.toFixed(2)} at ${t}: ${w.toFixed(3)} ${h.toFixed(3)}`);
+    assert.ok(Math.max(w, h) > 0.8, 'and no farther than it has to');
+  }
+});
+
+test('sheetsFilm() shows the moment or the set asked for', () => {
+  assert.equal(built(F.sheetsFilm(BUILT, { at: 3 }), 1).$.cat.rot, 10);
+  assert.equal(built(F.sheetsFilm(BUILT, { set: 'deck' }), 1).$.cat.rot, 10);
+  assert.throws(() => F.sheetsFilm(BUILT, { set: 'dek' }), /no set "dek".*sea, deck/);
 });

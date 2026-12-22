@@ -17,6 +17,7 @@
 // stops with 5 ms fades. pan runs from -1 (left) to 1 (right); space (0..1) is how much of it goes to the room.
 // filter is { type: 'lowpass' | 'highpass' | 'bandpass' | 'peaking' | 'notch', f, q, gain } or a list of them; f may be
 // a list of [t, hz] points too. `duck: true` puts a sound (music, a bed) on the bus that steps back under S.voice lines.
+import { fileUrl } from './motion.js';
 
 const NOTE = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
 export function hz(name) {
@@ -63,7 +64,7 @@ export function makeSound(duration, rate = 48000, base = location.href) {
   const loading = [];                             // recordings still being fetched and decoded; render() waits for them
   const spoken = [];                              // [start, end] of every voice line, for the ducking
   const ducking = { depth: -9, attack: 0.12, release: 0.4 };
-  let duckIn = null;                              // the bus of the sounds marked duck: true (music, beds)
+  let duckIn = null, duckRoom = null;             // the buses of the sounds marked duck: true (music, beds): what is heard straight, and what goes to the room
 
   function room({ decay = 1.2, tone = 5000, gain = 0, seed = 7, pre = 0.012 } = {}) {
     const n = Math.round((decay + pre) * rate), ir = ctx.createBuffer(2, n, rate);
@@ -125,7 +126,9 @@ export function makeSound(duration, rate = 48000, base = location.href) {
     if (o.space) {
       if (!roomIn) room();
       const send = ctx.createGain(); send.gain.value = o.space;
-      pan.connect(send); send.connect(roomIn);
+      pan.connect(send);
+      if (o.duck && !duckRoom) { duckRoom = ctx.createGain(); duckRoom.connect(roomIn); }
+      send.connect(o.duck ? duckRoom : roomIn);         // its echo steps back with it
     }
     return at;
   }
@@ -174,7 +177,7 @@ export function makeSound(duration, rate = 48000, base = location.href) {
   // a recording: `from` seconds into the file, `dur` seconds of it (to its end by default), resampled to the film's rate
   function sample(o, voice = false) {
     if (!o.src) throw new Error(`S.${voice ? 'voice' : 'sample'}(): needs src, the path of a sound file relative to film.js`);
-    const url = new URL(o.src, base).href;
+    const url = fileUrl(o.src, base);
     loading.push((async () => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`S.sample(): cannot load ${o.src} (HTTP ${res.status})`);
@@ -226,17 +229,19 @@ export function makeSound(duration, rate = 48000, base = location.href) {
   // than that share one dip
   function duckAll() {
     if (!duckIn || !spoken.length) return;
-    const { depth, attack, release } = ducking, low = db(depth), g = duckIn.gain;
+    const { depth, attack, release } = ducking, low = db(depth);
     const runs = [];
     for (const [a, b] of [...spoken].sort((x, y) => x[0] - y[0])) {
       const last = runs[runs.length - 1];
       if (last && a - attack <= last[1] + release) last[1] = Math.max(last[1], b);
       else runs.push([a, b]);
     }
-    g.setValueAtTime(1, 0);
-    for (const [a, b] of runs) {
-      g.setValueAtTime(1, Math.max(0, a - attack)); g.linearRampToValueAtTime(low, Math.max(a, 1e-4));
-      g.setValueAtTime(low, b); g.linearRampToValueAtTime(1, b + release);
+    for (const { gain: g } of [duckIn, duckRoom].filter(Boolean)) {
+      g.setValueAtTime(1, 0);
+      for (const [a, b] of runs) {
+        g.setValueAtTime(1, Math.max(0, a - attack)); g.linearRampToValueAtTime(low, Math.max(a, 1e-4));
+        g.setValueAtTime(low, b); g.linearRampToValueAtTime(1, b + release);
+      }
     }
   }
 
@@ -244,6 +249,26 @@ export function makeSound(duration, rate = 48000, base = location.href) {
     duration, rate, hz, db, tone, noise, pluck, sample, voice, instrument, duck, room, limit,
     render: async () => { await Promise.all(loading); duckAll(); return ctx.startRendering(); },
   };
+}
+
+// The parts [from, to] (seconds) of an AudioBuffer, one after another: the sound of a render of some shots. Every cut goes
+// through a 3 ms fade, except at the film's own start and end.
+export function cutSound(buf, ranges) {
+  const rate = buf.sampleRate, fade = Math.max(1, Math.round(0.003 * rate));
+  const parts = ranges.map(([a, b]) => [Math.round(a * rate), Math.min(buf.length, Math.round(b * rate))]);
+  const length = parts.reduce((n, [a, b]) => n + b - a, 0);
+  const chans = [...Array(buf.numberOfChannels).keys()].map((c) => {
+    const from = buf.getChannelData(c), to = new Float32Array(length);
+    let at = 0;
+    for (const [a, b] of parts) {
+      to.set(from.subarray(a, b), at);
+      if (a > 0) for (let i = 0; i < fade; i++) to[at + i] *= i / fade;
+      if (b < buf.length) for (let i = 0; i < fade; i++) to[at + b - a - 1 - i] *= i / fade;
+      at += b - a;
+    }
+    return to;
+  });
+  return { numberOfChannels: chans.length, length, sampleRate: rate, getChannelData: (c) => chans[c] };
 }
 
 // an AudioBuffer as a 32-bit float WAV, base64 (what window.renderAudio() hands to capture.mjs)

@@ -27,6 +27,13 @@ function cornersOnPlane(c, D) {
   return { x, y };
 }
 
+test('a file name is taken as it is written, an address stays one', () => {
+  const base = 'http://x/p/film.js', at = (name) => M.fileUrl(name, base);
+  assert.equal(at('art/gull.webp'), 'http://x/p/art/gull.webp');
+  for (const name of ['%50 indirim.png', '100%.png', 'çay #2?.png']) assert.equal(decodeURIComponent(new URL(at(name)).pathname), `/p/${name}`);
+  for (const url of ['data:image/svg+xml,%3Csvg/%3E#a', 'https://y/z%20.png?v=1']) assert.equal(at(url), url);
+});
+
 test('orbit keeps the focus distance in the middle of the frame', () => {
   for (const move of ['orbit-left', 'orbit-right']) {
     for (const t of [0, 1.5, 3, 6]) {
@@ -118,4 +125,36 @@ test('depthGrid blur softens a step and leaves a flat field alone', () => {
   assert.ok(row[0] < 0.01 && row[w - 1] > 0.99, 'far from the step nothing changes');
   const f = M.depthGrid(flat, w, h, 2);
   for (const v of f.data) assert.ok(Math.abs(v - 200 / 255) < 1e-5);
+});
+
+// ------------------------------------------------------------------ the scene, before a layer is loaded
+const scene = (...shots) => ({ shots: shots.map((s, n) => ({ id: `s${n + 1}`, duration: 2, layers: [], ...s })) });
+
+test('checkScene() names what is wrong with a scene', () => {
+  const says = (s, re) => assert.match(M.checkScene(s).join('\n'), re);
+  assert.deepEqual(M.checkScene(scene({}, { transition: { type: 'wipe-left', dur: 0.5 }, camera: { move: 'push-in', ease: 'outCubic' } })), []);
+  says({}, /no shots/);
+  says(scene({ duration: undefined }), /shot "s1".*duration/);                 // a shot with "dur" instead used to crash the capture
+  says(scene({}, { transition: 'wipe-left' }), /shot "s2".*transition.*"type"/);   // a bare word used to be a crossfade
+  says(scene({}, { transition: { type: 'wipe-down' } }), /shot "s2".*"wipe-down".*wipe-left/);
+  says(scene({ camera: { move: 'push_in' } }), /shot "s1".*"push_in".*push-in/);
+  says(scene({ camera: { move: 'push-in', ease: 'outCubik' } }), /shot "s1".*"outCubik".*outCubic/);
+  says(scene({ layers: [{ name: 'tree', motion: [{ type: 'swing' }] }] }), /shot "s1".*layer "tree".*"swing".*sway/);
+  says({ shots: [{ id: 'a', duration: 1 }, { id: 'a', duration: 1 }] }, /"a".*twice/);
+});
+
+test('checkScene() finds nothing in the scenes the kit ships', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const name of ['valley', 'demo']) {
+    const s = JSON.parse(readFileSync(new URL(`../examples/${name}/scene.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(M.checkScene(s), [], name);
+  }
+});
+
+test('nearest() finds the name a typo was meant to be', () => {
+  assert.equal(M.nearest('vidoe', ['video', 'root', 'out']), 'video');
+  assert.equal(M.nearest('zom', ['x', 'k', 'zoom', 'roll']), 'zoom');
+  assert.equal(M.nearest('colour', ['video', 'root', 'out']), null, 'nothing close: no guess');
+  assert.equal(M.nearest('kk', ['x', 'k', 'zoom']), 'k');
+  assert.equal(M.nearest('a', ['x', 'k', 'zoom']), null, 'one letter for another is no typo');
 });
